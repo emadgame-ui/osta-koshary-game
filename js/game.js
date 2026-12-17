@@ -44,6 +44,9 @@ window.KosharyShop = window.KosharyShop || {};
   const hubHostBtn = document.getElementById("hubHostBtn");
   const hubJoinBtn = document.getElementById("hubJoinBtn");
   const hubQuickCopyBtn = document.getElementById("hubQuickCopyBtn");
+  const hubFriendNameInput = document.getElementById("hubFriendNameInput");
+  const hubFriendCodeInput = document.getElementById("hubFriendCodeInput");
+  const hubAddFriendBtn = document.getElementById("hubAddFriendBtn");
   const savedFriendsList = document.getElementById("savedFriendsList");
 
   const hostRoomBtn = document.getElementById("hostRoomBtn");
@@ -141,6 +144,8 @@ window.KosharyShop = window.KosharyShop || {};
     renderCoopRosters();
   }
 
+  let editingFriendCode = null;
+
   function renderSavedFriends() {
     if (!savedFriendsList) return;
     const friends = CoopManager.getSavedFriends();
@@ -159,12 +164,44 @@ window.KosharyShop = window.KosharyShop || {};
 
       const meta = document.createElement("div");
       meta.className = "saved-friend-meta";
-      const nameEl = document.createElement("strong");
-      nameEl.textContent = f.name;
+
+      const favBtn = document.createElement("button");
+      favBtn.type = "button";
+      favBtn.className = `ui-btn fav-btn${f.favorite ? " is-fav" : ""}`;
+      favBtn.title = I18n.t("coopFavoriteToggle");
+      favBtn.textContent = f.favorite ? "★" : "☆";
+      favBtn.addEventListener("click", () => {
+        CoopManager.toggleFavoriteFriend(f.code);
+        renderSavedFriends();
+      });
+      meta.appendChild(favBtn);
+
+      if (editingFriendCode === f.code) {
+        const renameInput = document.createElement("input");
+        renameInput.type = "text";
+        renameInput.maxLength = 20;
+        renameInput.className = "friend-rename-input";
+        renameInput.value = f.name;
+        const saveRenameBtn = document.createElement("button");
+        saveRenameBtn.type = "button";
+        saveRenameBtn.className = "ui-btn";
+        saveRenameBtn.textContent = "✓";
+        saveRenameBtn.addEventListener("click", () => {
+          CoopManager.renameFriend(f.code, renameInput.value);
+          editingFriendCode = null;
+          renderSavedFriends();
+        });
+        meta.appendChild(renameInput);
+        meta.appendChild(saveRenameBtn);
+      } else {
+        const nameEl = document.createElement("strong");
+        nameEl.textContent = f.name;
+        meta.appendChild(nameEl);
+      }
+
       const codeEl = document.createElement("span");
       codeEl.className = "friend-code-tag";
       codeEl.textContent = f.code;
-      meta.appendChild(nameEl);
       meta.appendChild(codeEl);
 
       const btns = document.createElement("div");
@@ -181,16 +218,42 @@ window.KosharyShop = window.KosharyShop || {};
         coop.joinRoom(f.code);
       });
 
+      const renameBtn = document.createElement("button");
+      renameBtn.type = "button";
+      renameBtn.className = "ui-btn";
+      renameBtn.title = I18n.t("coopRenameFriend");
+      renameBtn.textContent = "✏️";
+      renameBtn.addEventListener("click", () => {
+        editingFriendCode = editingFriendCode === f.code ? null : f.code;
+        renderSavedFriends();
+      });
+
+      const copyFBtn = document.createElement("button");
+      copyFBtn.type = "button";
+      copyFBtn.className = "ui-btn";
+      copyFBtn.title = I18n.t("coopCopyCode");
+      copyFBtn.textContent = "📋";
+      copyFBtn.addEventListener("click", () => {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(f.code).catch(() => {});
+        }
+        copyFBtn.textContent = "✓";
+        setTimeout(() => { copyFBtn.textContent = "📋"; }, 1200);
+      });
+
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "danger-btn small-btn";
       delBtn.textContent = I18n.t("coopRemoveFriend");
       delBtn.addEventListener("click", () => {
+        if (editingFriendCode === f.code) editingFriendCode = null;
         CoopManager.removeFriend(f.code);
         renderSavedFriends();
       });
 
       btns.appendChild(joinBtn);
+      btns.appendChild(renameBtn);
+      btns.appendChild(copyFBtn);
       btns.appendChild(delBtn);
       row.appendChild(meta);
       row.appendChild(btns);
@@ -1534,6 +1597,17 @@ window.KosharyShop = window.KosharyShop || {};
   if (hubQuickCopyBtn) {
     hubQuickCopyBtn.addEventListener("click", () => {
       copyWithFeedback(hubQuickCopyBtn, coop.getShareURL(), "coopCopyLink");
+    });
+  }
+  if (hubAddFriendBtn) {
+    hubAddFriendBtn.addEventListener("click", () => {
+      const code = CoopManager.extractCode(hubFriendCodeInput ? hubFriendCodeInput.value : "");
+      if (!code) return;
+      const name = hubFriendNameInput ? hubFriendNameInput.value : code;
+      CoopManager.saveFriend(name, code);
+      if (hubFriendNameInput) hubFriendNameInput.value = "";
+      if (hubFriendCodeInput) hubFriendCodeInput.value = "";
+      renderSavedFriends();
     });
   }
 

@@ -94,36 +94,67 @@ window.KosharyShop.CoopManager = class CoopManager {
     } catch (_) {}
   }
 
+  static _sortFriends(list) {
+    return list.slice().sort((a, b) => {
+      const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+      if (favDiff !== 0) return favDiff;
+      return (b.savedAt || 0) - (a.savedAt || 0);
+    });
+  }
+
   static getSavedFriends() {
     try {
       const raw = localStorage.getItem(CoopManager.FRIENDS_KEY);
       const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? list : [];
+      return Array.isArray(list) ? CoopManager._sortFriends(list) : [];
     } catch (_) {
       return [];
     }
   }
 
-  static saveFriend(name, code) {
+  static _persistFriends(list) {
+    const sorted = CoopManager._sortFriends(list);
+    try {
+      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(sorted));
+    } catch (_) {}
+    return sorted;
+  }
+
+  static saveFriend(name, code, favorite = null) {
     const cleanCode = CoopManager.extractCode(code);
     if (!cleanCode) return CoopManager.getSavedFriends();
-    const cleanName = String(name || "").trim().slice(0, 20) || cleanCode;
+    const existing = CoopManager.getSavedFriends().find((f) => f.code === cleanCode);
+    const cleanName = String(name || "").trim().slice(0, 20) || (existing ? existing.name : cleanCode);
+    const isFav = favorite !== null ? Boolean(favorite) : Boolean(existing && existing.favorite);
     const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
-    list.unshift({ name: cleanName, code: cleanCode, savedAt: Date.now() });
-    if (list.length > 8) list.length = 8;
-    try {
-      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(list));
-    } catch (_) {}
-    return list;
+    list.unshift({ name: cleanName, code: cleanCode, favorite: isFav, savedAt: Date.now() });
+    if (list.length > 10) list.length = 10;
+    return CoopManager._persistFriends(list);
+  }
+
+  static renameFriend(code, newName) {
+    const cleanCode = CoopManager.extractCode(code);
+    const cleanName = String(newName || "").trim().slice(0, 20);
+    if (!cleanCode || !cleanName) return CoopManager.getSavedFriends();
+    const list = CoopManager.getSavedFriends().map((f) =>
+      f.code === cleanCode ? { ...f, name: cleanName } : f
+    );
+    return CoopManager._persistFriends(list);
+  }
+
+  static toggleFavoriteFriend(code) {
+    const cleanCode = CoopManager.extractCode(code);
+    if (!cleanCode) return CoopManager.getSavedFriends();
+    const list = CoopManager.getSavedFriends().map((f) =>
+      f.code === cleanCode ? { ...f, favorite: !f.favorite } : f
+    );
+    return CoopManager._persistFriends(list);
   }
 
   static removeFriend(code) {
     const cleanCode = CoopManager.extractCode(code);
     const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
-    try {
-      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(list));
-    } catch (_) {}
-    return list;
+    return CoopManager._persistFriends(list);
   }
 
   setProfile(name, station) {
