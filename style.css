@@ -624,6 +624,136 @@ body {
   background: #d8f5ea;
 }
 
+/* Online Co-op Modal & Status Pills */
+.coop-btn,
+.coop-start-btn {
+  background: #d8f5ea;
+  color: var(--ink);
+}
+
+.coop-status-chip,
+.coop-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  background: #e6d7be;
+  color: var(--ink);
+}
+
+.coop-status-chip.status-connected,
+.coop-status-pill.status-connected {
+  background: var(--mint);
+}
+
+.coop-status-chip.status-waiting,
+.coop-status-chip.status-connecting,
+.coop-status-chip.status-reconnecting,
+.coop-status-pill.status-waiting,
+.coop-status-pill.status-connecting,
+.coop-status-pill.status-reconnecting {
+  background: var(--gold);
+}
+
+.coop-status-chip.status-disconnected,
+.coop-status-chip.status-error,
+.coop-status-pill.status-disconnected,
+.coop-status-pill.status-error {
+  background: var(--coral);
+  color: #fff;
+}
+
+.coop-card {
+  width: min(560px, 100%);
+}
+
+.coop-status-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.coop-error-text {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #b01d26;
+}
+
+.coop-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.coop-box {
+  background: #f5e6cc;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.host-code-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+}
+
+.room-code-badge {
+  font-size: 1.35rem;
+  letter-spacing: 2px;
+  background: #fff9ec;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 3px 12px;
+  direction: ltr;
+}
+
+.coop-join-label {
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.coop-join-row {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+}
+
+.coop-input {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.95rem;
+  text-align: center;
+  text-transform: uppercase;
+  padding: 8px;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (max-width: 640px) {
+  .coop-panels {
+    grid-template-columns: 1fr;
+  }
+}
+
 .shop-item {
   background: #f5e6cc;
   border: 3px solid var(--ink);

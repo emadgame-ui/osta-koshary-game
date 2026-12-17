@@ -81,6 +81,40 @@ window.KosharyShop.I18n = (function () {
       mistakeNotice: "راح الكومبو!",
       mistakeFee: "-{fee} ج.م",
 
+      // Co-op Multiplayer
+      coopMenuBtn: "🤝 العب مع صديقك",
+      coopTopBtn: "🤝 تعاوني",
+      coopTag: "لعب تعاوني أونلاين",
+      coopTitle: "العب مع صديقك في نفس العربة!",
+      coopDesc: "استضف غرفة وشارك الكود أو الرابط مع صديقك لتعملا معاً في نفس اللحظة.",
+      coopHostBtn: "إنشاء غرفة (مضيف)",
+      coopJoinTitle: "أو انضم لغرفة صديقك:",
+      coopCodePlaceholder: "أدخل كود الغرفة",
+      coopJoinBtn: "انضمام",
+      coopRoomLabel: "كود الغرفة:",
+      coopCopyLink: "نسخ رابط الدعوة",
+      coopCopied: "تم نسخ الرابط ✓",
+      coopStartGame: "ابدأ الوردية معاً!",
+      coopLeaveBtn: "العودة للعب الفردي",
+      coopReconnectBtn: "إعادة الاتصال",
+      coopBackBtn: "إغلاق",
+      coopPartnerAction: "🤝 شريكك: {msg}",
+      coopStatus: {
+        off: "فردي",
+        connecting: "جاري الاتصال...",
+        waiting: "في انتظار صديقك...",
+        connected: "متصل مع صديقك ✓",
+        reconnecting: "جاري إعادة الاتصال...",
+        disconnected: "انقطع الاتصال",
+        error: "تعذر الاتصال",
+      },
+      coopErrors: {
+        peerjs_missing: "مكتبة PeerJS غير محملة (تأكد من الاتصال بالإنترنت).",
+        invalid_code: "أدخل كود غرفة صحيح (4 إلى 10 أحرف).",
+        room_not_found: "لم يتم العثور على الغرفة — تأكد من الكود أو أن المضيف فتح الغرفة.",
+        network: "حدث خطأ في الشبكة، حاول مجدداً.",
+      },
+
       // Footer controls
       ctrlBowl: "<strong>اضغط/اسحب الطبق</strong> ← مكان التحضير",
       ctrlPots: "<strong>اضغط القدور</strong> ← إضافة المكونات",
@@ -273,6 +307,39 @@ window.KosharyShop.I18n = (function () {
       goalMetBadge: "GOAL MET! ✓",
       mistakeNotice: "Combo Reset!",
       mistakeFee: "-{fee} EGP",
+
+      coopMenuBtn: "🤝 Play with Friend",
+      coopTopBtn: "🤝 Co-op",
+      coopTag: "ONLINE CO-OP",
+      coopTitle: "Play Together in One Shop!",
+      coopDesc: "Host a room and share the code or invite link so your friend can cook & serve live with you.",
+      coopHostBtn: "Host Game",
+      coopJoinTitle: "Or join a friend's room:",
+      coopCodePlaceholder: "Enter room code",
+      coopJoinBtn: "Join",
+      coopRoomLabel: "Room Code:",
+      coopCopyLink: "Copy Invite Link",
+      coopCopied: "Link Copied ✓",
+      coopStartGame: "Start Co-op Shift!",
+      coopLeaveBtn: "Leave to Solo",
+      coopReconnectBtn: "Reconnect",
+      coopBackBtn: "Close",
+      coopPartnerAction: "🤝 Partner: {msg}",
+      coopStatus: {
+        off: "Solo",
+        connecting: "Connecting...",
+        waiting: "Waiting for friend...",
+        connected: "Connected ✓",
+        reconnecting: "Reconnecting...",
+        disconnected: "Disconnected",
+        error: "Connection error",
+      },
+      coopErrors: {
+        peerjs_missing: "PeerJS failed to load (check your internet connection).",
+        invalid_code: "Enter a valid room code (4-10 characters).",
+        room_not_found: "Room not found — verify the code or make sure Host is open.",
+        network: "Network error — please try again.",
+      },
 
       ctrlBowl: "<strong>Click/Drag Bowl</strong> → Prep Mat",
       ctrlPots: "<strong>Click Pots</strong> → Add Ingredients",
@@ -467,6 +534,10 @@ window.KosharyShop.I18n = (function () {
     document.querySelectorAll("[data-i18n-html]").forEach((el) => {
       const key = el.getAttribute("data-i18n-html");
       el.innerHTML = t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      el.setAttribute("placeholder", t(key));
     });
   }
 

@@ -26,6 +26,8 @@
           <span data-i18n="sidePanelBtn">التطويرات</span>
           <span id="affordableCountBadge" class="badge-dot" hidden>0</span>
         </button>
+        <button id="coopTopBtn" class="ui-btn coop-btn" type="button" data-i18n="coopTopBtn">🤝 تعاوني</button>
+        <span id="coopStatusChip" class="coop-status-chip" hidden></span>
         <button id="deviceModeBtn" class="ui-btn device-btn" type="button" title="Switch Device Mode">💻 لابتوب</button>
         <button id="fullscreenBtn" class="ui-btn fs-btn" type="button" title="Toggle Fullscreen">⛶ ملء الشاشة</button>
         <button id="langBtn" class="ui-btn lang-btn" type="button" data-i18n="langToggleBtn">English</button>
@@ -86,6 +88,7 @@
 
             <div class="card-actions">
               <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">افتح العربة!</button>
+              <button id="startCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
               <button id="startLangBtn" class="secondary-btn" type="button" data-i18n="langToggleBtn">English</button>
               <button id="startResetBtn" class="danger-btn" type="button" data-i18n="resetBtn" hidden>إعادة ضبط
                 التقدم</button>
@@ -102,6 +105,7 @@
             <div class="card-actions">
               <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resumeBtn">استئناف العمل</button>
               <button id="pauseUpgradesBtn" class="secondary-btn" type="button" data-i18n="sidePanelBtn">التطويرات</button>
+              <button id="pauseCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
               <button id="pauseDeviceBtn" class="secondary-btn" type="button">💻 لابتوب</button>
               <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط التقدم</button>
             </div>
@@ -156,6 +160,46 @@
             </div>
           </div>
         </section>
+
+        <!-- ONLINE CO-OP (PLAY WITH FRIEND) OVERLAY -->
+        <section id="coopOverlay" class="overlay" aria-modal="true">
+          <div class="card coop-card">
+            <div class="card-tag mint-tag" data-i18n="coopTag">لعب تعاوني أونلاين</div>
+            <h2 data-i18n="coopTitle">العب مع صديقك في نفس العربة!</h2>
+            <p class="subtitle" data-i18n="coopDesc">استضف غرفة وشارك الكود أو الرابط مع صديقك لتعملا معاً في نفس اللحظة.</p>
+
+            <div class="coop-status-row">
+              <span id="coopModalStatusPill" class="coop-status-pill status-off">فردي</span>
+              <span id="coopErrorText" class="coop-error-text" hidden></span>
+            </div>
+
+            <div class="coop-panels">
+              <div class="coop-box">
+                <button id="hostRoomBtn" class="primary-btn" type="button" data-i18n="coopHostBtn">إنشاء غرفة (مضيف)</button>
+                <div id="hostCodeArea" class="host-code-area" hidden>
+                  <span data-i18n="coopRoomLabel">كود الغرفة:</span>
+                  <strong id="coopRoomCodeText" class="room-code-badge">------</strong>
+                  <button id="copyInviteBtn" class="ui-btn" type="button" data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+                </div>
+              </div>
+
+              <div class="coop-box">
+                <span class="coop-join-label" data-i18n="coopJoinTitle">أو انضم لغرفة صديقك:</span>
+                <div class="coop-join-row">
+                  <input id="joinCodeInput" class="coop-input" type="text" maxlength="10" autocomplete="off" data-i18n-placeholder="coopCodePlaceholder" placeholder="أدخل كود الغرفة" />
+                  <button id="joinRoomBtn" class="primary-btn" type="button" data-i18n="coopJoinBtn">انضمام</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ الوردية معاً!</button>
+              <button id="coopReconnectBtn" class="secondary-btn" type="button" hidden data-i18n="coopReconnectBtn">إعادة الاتصال</button>
+              <button id="coopLeaveBtn" class="danger-btn" type="button" hidden data-i18n="coopLeaveBtn">العودة للعب الفردي</button>
+              <button id="coopBackBtn" class="secondary-btn" type="button" data-i18n="coopBackBtn">إغلاق</button>
+            </div>
+          </div>
+        </section>
       </main>
 
       <!-- COLLAPSIBLE SIDE UPGRADES PANEL (never overlaps Canvas) -->
@@ -190,7 +234,8 @@
     </footer>
   </div>
 
-  <!-- Relative modular scripts (ready for file:// or any static HTTPS host) -->
+  <!-- PeerJS (serverless WebRTC for GitHub Pages Co-op) + Relative modular scripts -->
+  <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script defer src="./js/i18n.js"></script>
   <script defer src="./js/config.js"></script>
   <script defer src="./js/audio.js"></script>
@@ -199,6 +244,7 @@
   <script defer src="./js/customers.js"></script>
   <script defer src="./js/helpers.js"></script>
   <script defer src="./js/shop.js"></script>
+  <script defer src="./js/coop.js"></script>
   <script defer src="./js/game.js"></script>
 </body>
 
