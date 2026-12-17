@@ -13,6 +13,8 @@ window.KosharyShop = window.KosharyShop || {};
   const SAVE_KEY = "ostaKosharySaveV1";
   const DEVICE_KEY = "ostaKosharyDeviceMode";
   const shopShell = document.getElementById("shopShell");
+  const stageWrapper = document.getElementById("stageWrapper");
+  const stageExitFsBtn = document.getElementById("stageExitFsBtn");
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
@@ -166,7 +168,9 @@ window.KosharyShop = window.KosharyShop || {};
 
   function enterFullscreenSafe() {
     try {
-      const target = shopShell || document.documentElement;
+      // Fullscreen ONLY the game stage so no top bar, side upgrades panel, or footer appear
+      toggleSidePanel(false);
+      const target = stageWrapper || shopShell || document.documentElement;
       if (!target || isFullscreenActive()) return;
       const req = target.requestFullscreen || target.webkitRequestFullscreen;
       if (typeof req === "function") {
@@ -199,8 +203,14 @@ window.KosharyShop = window.KosharyShop || {};
 
   function syncFullscreenState() {
     const active = isFullscreenActive();
+    if (stageWrapper) {
+      stageWrapper.classList.toggle("is-fullscreen", active);
+    }
     if (shopShell) {
       shopShell.classList.toggle("is-fullscreen", active);
+    }
+    if (stageExitFsBtn) {
+      stageExitFsBtn.hidden = !active;
     }
     if (fullscreenBtn) {
       fullscreenBtn.textContent = active ? I18n.t("fullscreenExit") : I18n.t("fullscreenEnter");
@@ -743,6 +753,9 @@ window.KosharyShop = window.KosharyShop || {};
 
   if (fullscreenBtn) {
     fullscreenBtn.addEventListener("click", toggleFullscreen);
+  }
+  if (stageExitFsBtn) {
+    stageExitFsBtn.addEventListener("click", exitFullscreenSafe);
   }
 
   if (devicePickerStart && typeof devicePickerStart.querySelectorAll === "function") {
