@@ -62,6 +62,7 @@ window.KosharyShop = window.KosharyShop || {};
   const counter = new CounterStation();
   const customers = new CustomerManager();
   const helpers = new HelperCrew();
+  window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
     document.getElementById("shopWallet"),
@@ -86,6 +87,9 @@ window.KosharyShop = window.KosharyShop || {};
       prepAssistant: 0,
       cashierHelper: 0,
       deliveryRider: 0,
+      rozBelLaban: 0,
+      omAli: 0,
+      qashouta: 0,
     };
   }
 
@@ -437,13 +441,24 @@ window.KosharyShop = window.KosharyShop || {};
       counter.autoRefillTakleya = true;
       counter.takleyaStock = counter.takleyaMax;
     } else if (upgradeId === "prepAssistant") {
-      particles.emitCoins(942, 230, 10);
-      particles.addReaction(942, 195, I18n.t("upgrades.prepAssistant.name"), "#38d399", 0.95);
+      const px = view.isPortrait ? 470 : 942;
+      const py = view.isPortrait ? counter.counterTopY - 85 : 195;
+      particles.emitCoins(px, py + 30, 10);
+      particles.addReaction(px, py, I18n.t("upgrades.prepAssistant.name"), "#38d399", 0.95);
     } else if (upgradeId === "cashierHelper") {
-      particles.emitCoins(80, 230, 10);
-      particles.addReaction(80, 195, I18n.t("upgrades.cashierHelper.name"), "#38d399", 0.95);
+      const cx = view.isPortrait ? 60 : 80;
+      const cy = view.isPortrait ? counter.counterTopY - 85 : 195;
+      particles.emitCoins(cx, cy + 30, 10);
+      particles.addReaction(cx, cy, I18n.t("upgrades.cashierHelper.name"), "#38d399", 0.95);
     } else if (upgradeId === "deliveryRider") {
       helpers.riderSpawnTimer = Math.min(helpers.riderSpawnTimer, 2.0);
+    } else if (upgradeId === "rozBelLaban" || upgradeId === "omAli" || upgradeId === "qashouta") {
+      counter.unlockedDesserts[upgradeId] = game.upgrades[upgradeId];
+      counter.setLayout(view.isPortrait, view.worldW, view.worldH);
+      customers.setLayout(view.isPortrait, view.worldH);
+      helpers.setLayout(view.isPortrait, view.worldH);
+      if (typeof soundFX.playDessert === "function") soundFX.playDessert();
+      particles.addReaction(counter.slots[0].x, counter.slots[0].y - 60, I18n.t(`upgrades.${upgradeId}.name`), "#ffca3a", 0.98);
     }
 
     saveProgress();
@@ -517,11 +532,14 @@ window.KosharyShop = window.KosharyShop || {};
     if (!shouldCollapse) renderSidePanel();
   }
 
-  /** Light, fun penalty on wrong order or impatient customer — never closes the shop! */
+  /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
   function applyMistakePenalty(fx, fy) {
-    game.combo = 0;
+    const sobeyLvl = game.upgrades.prepAssistant || 0;
+    game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
     game.shakeTimer = 0.22;
-    const fee = Math.min(5, game.wallet);
+
+    const maxFee = sobeyLvl >= 3 ? 0 : sobeyLvl === 2 ? 2 : 5;
+    const fee = Math.min(maxFee, game.wallet);
     if (fee > 0) {
       game.wallet -= fee;
       particles.addReaction(fx, fy, I18n.t("mistakeFee", { fee }), "#ff9f1c", 0.92);
@@ -614,10 +632,11 @@ window.KosharyShop = window.KosharyShop || {};
     slot.pouring = null;
 
     if (result.accurate) {
-      awardSuccessfulServe(result.earned);
+      const earned = awardSuccessfulServe(result.earned);
+      helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
     } else {
       const cust = customers.slots[customerIdx];
-      applyMistakePenalty(cust ? cust.x : slot.x, 150);
+      applyMistakePenalty(cust ? cust.x : slot.x, cust ? cust.y - 120 : 150);
     }
     return true;
   }
@@ -643,7 +662,8 @@ window.KosharyShop = window.KosharyShop || {};
     slot.pouring = null;
 
     if (result.accurate) {
-      awardSuccessfulServe(result.earned);
+      const earned = awardSuccessfulServe(result.earned);
+      helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
     } else {
       game.combo = 0;
       game.shakeTimer = 0.2;
@@ -822,6 +842,13 @@ window.KosharyShop = window.KosharyShop || {};
     const potIndex = Number(e.key) - 1;
     if (potIndex >= 0 && potIndex < CONFIG.INGREDIENTS.length) {
       counter.usePot(CONFIG.INGREDIENTS[potIndex].id, game.upgrades, soundFX, particles);
+      return;
+    }
+
+    // Keys 8, 9, 0 for unlocked Desserts
+    const dessertMatch = (CONFIG.DESSERTS || []).find((d) => d.hotkey === e.key);
+    if (dessertMatch && (game.upgrades[dessertMatch.id] || 0) > 0) {
+      counter.usePot(dessertMatch.id, game.upgrades, soundFX, particles);
     }
   });
 
@@ -1045,91 +1072,155 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.direction = rtl ? "rtl" : "ltr";
 
     if (view.isPortrait) {
-      // Compact 2-row Portrait HUD above customer bubbles (y=12..94)
+      // Compact 2-row Portrait HUD + Order Ticket strip (y=12..118)
       ctx.font = I18n.getFont(900, 14.5);
       ctx.fillStyle = "rgba(26, 17, 13, 0.86)";
       ctx.strokeStyle = outline;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(14, 12, 512, 74, 12);
+      ctx.roundRect(14, 12, 512, 70, 12);
       ctx.fill();
       ctx.stroke();
 
       if (rtl) {
         ctx.textAlign = "right";
         ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-        ctx.fillText(timeText, 508, 37);
+        ctx.fillText(timeText, 508, 36);
         ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-        ctx.fillText(cashText, 385, 37);
+        ctx.fillText(cashText, 385, 36);
         ctx.fillStyle = "#ffca3a";
-        ctx.fillText(walletText, 508, 69);
+        ctx.fillText(walletText, 508, 66);
         ctx.textAlign = "left";
         ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-        ctx.fillText(statusText, 32, 69);
+        ctx.fillText(statusText, 32, 66);
       } else {
         ctx.textAlign = "left";
         ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-        ctx.fillText(timeText, 32, 37);
+        ctx.fillText(timeText, 32, 36);
         ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-        ctx.fillText(cashText, 145, 37);
+        ctx.fillText(cashText, 145, 36);
         ctx.fillStyle = "#ffca3a";
-        ctx.fillText(walletText, 32, 69);
+        ctx.fillText(walletText, 32, 66);
         ctx.textAlign = "right";
         ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-        ctx.fillText(statusText, 508, 69);
+        ctx.fillText(statusText, 508, 66);
       }
+
+      drawOrderTicketBoard(14, 88, 512, 28);
       ctx.restore();
       return;
     }
 
     const hudY = 12;
-    ctx.font = I18n.getFont(900, 15.5);
+    ctx.font = I18n.getFont(900, 14.5);
 
-    // Left HUD pill: Day Timer & Cash Target
+    // Left HUD pill: Day Timer & Cash Target (x=24..348)
     ctx.fillStyle = "rgba(26, 17, 13, 0.84)";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(38, hudY, 424, 44, 12);
+    ctx.roundRect(24, hudY, 326, 44, 12);
     ctx.fill();
     ctx.stroke();
 
     if (rtl) {
       ctx.textAlign = "right";
       ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-      ctx.fillText(timeText, 444, hudY + 27);
+      ctx.fillText(timeText, 336, hudY + 27);
       ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-      ctx.fillText(cashText, 316, hudY + 27);
+      ctx.fillText(cashText, 232, hudY + 27);
     } else {
       ctx.textAlign = "left";
       ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-      ctx.fillText(timeText, 54, hudY + 27);
+      ctx.fillText(timeText, 38, hudY + 27);
       ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-      ctx.fillText(cashText, 168, hudY + 27);
+      ctx.fillText(cashText, 132, hudY + 27);
     }
 
-    // Right HUD pill: Wallet + Combo / Goal Met badge
+    // Center Cashier Order Ticket Board (x=358..666)
+    drawOrderTicketBoard(358, hudY, 308, 44);
+
+    // Right HUD pill: Wallet + Combo / Goal Met badge (x=674..1000)
     ctx.fillStyle = "rgba(26, 17, 13, 0.84)";
     ctx.beginPath();
-    ctx.roundRect(574, hudY, 412, 44, 12);
+    ctx.roundRect(674, hudY, 326, 44, 12);
     ctx.fill();
     ctx.stroke();
 
     if (rtl) {
       ctx.textAlign = "right";
       ctx.fillStyle = "#ffca3a";
-      ctx.fillText(walletText, 970, hudY + 27);
+      ctx.fillText(walletText, 986, hudY + 27);
       ctx.textAlign = "left";
       ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-      ctx.fillText(statusText, 592, hudY + 27);
+      ctx.fillText(statusText, 690, hudY + 27);
     } else {
       ctx.textAlign = "left";
       ctx.fillStyle = "#ffca3a";
-      ctx.fillText(walletText, 592, hudY + 27);
+      ctx.fillText(walletText, 690, hudY + 27);
       ctx.textAlign = "right";
       ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-      ctx.fillText(statusText, 968, hudY + 27);
+      ctx.fillText(statusText, 986, hudY + 27);
     }
+
+    ctx.restore();
+  }
+
+  /** Renders Cashier's live Order Ticket Board (#101 preparing / ready / paid). */
+  function drawOrderTicketBoard(bx, by, bw, bh) {
+    const outline = CONFIG.OUTLINE;
+    const tickets = helpers.getOrderTickets(customers, counter);
+    ctx.save();
+    ctx.fillStyle = "rgba(26, 17, 13, 0.84)";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 11);
+    ctx.fill();
+    ctx.stroke();
+
+    if (tickets.length === 0) {
+      ctx.fillStyle = "#cad3f5";
+      ctx.font = I18n.getFont(800, 11.5);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(I18n.t("ordersBoard.title"), bx + bw / 2, by + bh / 2);
+      ctx.restore();
+      return;
+    }
+
+    const maxShow = Math.min(3, tickets.length);
+    const slice = tickets.slice(-maxShow);
+    const gap = 6;
+    const pillW = (bw - 14 - gap * (maxShow - 1)) / maxShow;
+
+    slice.forEach((tk, idx) => {
+      const px = bx + 7 + idx * (pillW + gap);
+      const py = by + 4;
+      const ph = bh - 8;
+
+      const bg =
+        tk.status === "paid"
+          ? "#38d399"
+          : tk.status === "ready"
+          ? "#ffca3a"
+          : "#fff6e5";
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pillW, ph, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      const statusLabel = I18n.t(`ordersBoard.${tk.status}`);
+      ctx.fillStyle = "#1a110d";
+      ctx.font = I18n.getFont(900, bh >= 40 ? 11 : 10);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`#${tk.orderNum} ${statusLabel}`, px + pillW / 2, py + ph / 2 + 0.5);
+    });
 
     ctx.restore();
   }

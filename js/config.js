@@ -1,7 +1,7 @@
 /**
  * config.js
- * Central tuning for ingredients, Egyptian street reactions, day goals,
- * customer pacing, and end-of-day shop upgrades.
+ * Central tuning for Koshary ingredients, Desserts, Egyptian street reactions,
+ * day goals, customer pacing, and categorized shop upgrades.
  */
 window.KosharyShop = window.KosharyShop || {};
 
@@ -31,7 +31,7 @@ window.KosharyShop.CONFIG = {
   DAY_DURATION: 75, // seconds per shift
   STARTING_LIVES: 4,
 
-  // Ordered counter ingredients (keys 1-7)
+  // Ordered counter Koshary ingredients (keys 1-7)
   INGREDIENTS: [
     {
       id: "rice",
@@ -113,6 +113,40 @@ window.KosharyShop.CONFIG = {
     },
   ],
 
+  // Unlockable Desserts menu items (keys 8-0 when unlocked)
+  DESSERTS: [
+    {
+      id: "rozBelLaban",
+      upgradeId: "rozBelLaban",
+      hotkey: "8",
+      type: "dessert",
+      basePrice: 32,
+      color: "#fffdf5",
+      accent: "#c77d3e",
+      trayColor: "#8ecae6",
+    },
+    {
+      id: "omAli",
+      upgradeId: "omAli",
+      hotkey: "9",
+      type: "dessert",
+      basePrice: 44,
+      color: "#f2b866",
+      accent: "#8d4d1e",
+      trayColor: "#e07a5f",
+    },
+    {
+      id: "qashouta",
+      upgradeId: "qashouta",
+      hotkey: "0",
+      type: "dessert",
+      basePrice: 56,
+      color: "#ffe8a3",
+      accent: "#d62828",
+      trayColor: "#f4a261",
+    },
+  ],
+
   // Floating Egyptian-style comic reactions
   REACTIONS: {
     add: ["Tamam!", "Yalla!", "Helw!", "Zay El Fol!", "Ayooon!"],
@@ -123,10 +157,72 @@ window.KosharyShop.CONFIG = {
     impatient: ["Yalla Bsor'a!", "Ana Ga'an!", "Et'akhart!"],
   },
 
-  // Shop upgrades available after each completed day
+  UPGRADE_CATEGORIES: ["helpers", "desserts", "cart"],
+
+  // Categorized shop upgrades (available anytime in Side Panel or End-of-Day Shop)
   UPGRADES: [
+    // Helpers
+    {
+      id: "prepAssistant",
+      category: "helpers",
+      icon: "👨‍🍳",
+      name: "Prep Assistant (Sobey)",
+      desc: "Actively preps orders, refills Takleya & reduces mistake penalties.",
+      maxLevel: 3,
+      costs: [85, 155, 240],
+    },
+    {
+      id: "cashierHelper",
+      category: "helpers",
+      icon: "😎",
+      name: "Cashier",
+      desc: "Manages order tickets, speeds checkout, slows patience drain & boosts tips.",
+      maxLevel: 3,
+      costs: [95, 170, 260],
+    },
+    {
+      id: "deliveryRider",
+      category: "helpers",
+      icon: "🛵",
+      name: "Delivery Rider",
+      desc: "Brings high-value phone orders with huge cash bonuses!",
+      maxLevel: 2,
+      costs: [120, 210],
+    },
+
+    // Desserts Section
+    {
+      id: "rozBelLaban",
+      category: "desserts",
+      icon: "🍚",
+      name: "Roz Bel Laban (Rice Pudding)",
+      desc: "Unlocks creamy Rice Pudding orders (+32 EGP base, Lv2 +35% profit).",
+      maxLevel: 2,
+      costs: [80, 150],
+    },
+    {
+      id: "omAli",
+      category: "desserts",
+      icon: "🥧",
+      name: "Om Ali",
+      desc: "Unlocks warm baked Om Ali with nuts (+44 EGP base, Lv2 +35% profit).",
+      maxLevel: 2,
+      costs: [115, 195],
+    },
+    {
+      id: "qashouta",
+      category: "desserts",
+      icon: "🍨",
+      name: "Qashouta",
+      desc: "Unlocks loaded Qashouta dessert cups (+56 EGP base, Lv2 +35% profit).",
+      maxLevel: 2,
+      costs: [150, 245],
+    },
+
+    // Cart Upgrades
     {
       id: "pourSpeed",
+      category: "cart",
       icon: "🥄",
       name: "Turbo Ladle",
       desc: "Pours Salsa & Da'a 30% faster per level.",
@@ -135,6 +231,7 @@ window.KosharyShop.CONFIG = {
     },
     {
       id: "extraSlot",
+      category: "cart",
       icon: "🍽️",
       name: "Extra Prep Slot",
       desc: "Adds a 2nd prep mat to build two bowls at once.",
@@ -143,6 +240,7 @@ window.KosharyShop.CONFIG = {
     },
     {
       id: "patience",
+      category: "cart",
       icon: "🎵",
       name: "Street Oud Vibes",
       desc: "Customers wait +20% longer per level.",
@@ -151,6 +249,7 @@ window.KosharyShop.CONFIG = {
     },
     {
       id: "bigTips",
+      category: "cart",
       icon: "💰",
       name: "Generous Tips",
       desc: "Boosts customer cash & speed tips by +25% per level.",
@@ -159,35 +258,12 @@ window.KosharyShop.CONFIG = {
     },
     {
       id: "autoTakleya",
+      category: "cart",
       icon: "🧅",
       name: "Takleya Auto-Refill",
       desc: "Crispy Fried Onions never run empty!",
       maxLevel: 1,
       costs: [95],
-    },
-    {
-      id: "prepAssistant",
-      icon: "👨‍🍳",
-      name: "Prep Assistant",
-      desc: "Refills crispy Takleya automatically & speeds up prep!",
-      maxLevel: 2,
-      costs: [90, 165],
-    },
-    {
-      id: "cashierHelper",
-      icon: "😎",
-      name: "Charmer Cashier",
-      desc: "Cheers up customers, slows patience drain & boosts tips!",
-      maxLevel: 2,
-      costs: [100, 175],
-    },
-    {
-      id: "deliveryRider",
-      icon: "🛵",
-      name: "Delivery Rider",
-      desc: "Brings high-value phone orders with huge cash bonuses!",
-      maxLevel: 2,
-      costs: [120, 210],
     },
   ],
 

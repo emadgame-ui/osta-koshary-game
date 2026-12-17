@@ -114,6 +114,22 @@ window.KosharyShop.I18n = (function () {
         daa: { label: "دقة بالثوم", short: "دقة" },
         shatta: { label: "شطة حارة", short: "شطة" },
         takleya: { label: "بصل مقرمش", short: "تقلية" },
+        rozBelLaban: { label: "أرز باللبن", short: "رز بلبن" },
+        omAli: { label: "أم علي", short: "أم علي" },
+        qashouta: { label: "قشوطة", short: "قشوطة" },
+      },
+
+      upgradeCategories: {
+        helpers: "👨‍🍳 طاقم المساعدة",
+        desserts: "🍮 قسم الحلويات",
+        cart: "🛒 تطويرات العربة",
+      },
+
+      ordersBoard: {
+        title: "الطلبات",
+        preparing: "تحضير",
+        ready: "جاهز!",
+        paid: "مدفوع ✓",
       },
 
       // Upgrades
@@ -140,20 +156,34 @@ window.KosharyShop.I18n = (function () {
         },
         prepAssistant: {
           name: "صبي التجهيز",
-          desc: "يقف خلف العربة، يملأ التقلية تلقائياً ويسرّع الغرف والتحضير.",
+          desc: "يجهز المكونات تلقائياً، يملأ التقلية، ويسرّع التحضير ويقلل غرامات الخطأ.",
         },
         cashierHelper: {
-          name: "الكاشير اللطيف",
-          desc: "يهدئ الزبائن بنكت مصرية، يبطئ نفاد الصبر ويزيد البقشيش.",
+          name: "الكاشير",
+          desc: "يدير أرقام الطلبات والتحصيل السريع، يهدئ الزبائن ويزيد الأرباح والبقشيش.",
         },
         deliveryRider: {
           name: "طيار الدليفري",
           desc: "يجلب طلبات هاتف سريعة بمكافآت مالية مضاعفة!",
         },
+        rozBelLaban: {
+          name: "أرز باللبن",
+          desc: "يفتح طلبات الأرز باللبن (+32 ج.م ربح، والمستوى 2 يزيد الربح 35%).",
+        },
+        omAli: {
+          name: "أم علي",
+          desc: "يفتح طواجن أم علي بالمكسرات (+44 ج.م ربح، والمستوى 2 يزيد الربح 35%).",
+        },
+        qashouta: {
+          name: "قشوطة",
+          desc: "يفتح كاسات القشوطة الفاخرة (+56 ج.م ربح، والمستوى 2 يزيد الربح 35%).",
+        },
       },
 
       helpers: {
         prepRefill: "تقلية طازة!",
+        prepAssist: "صبي جهّز {item}!",
+        cashierCollect: "تحصيل #{num}! +{cash} ج.م",
         deliveryBadge: "طلب دليفري",
         deliveryReward: "دليفري ممتاز! +{cash} ج.م",
         deliveryMissed: "فاتت التوصيلة!",
@@ -170,6 +200,7 @@ window.KosharyShop.I18n = (function () {
         add: ["تمام!", "يلا!", "حلو!", "زي الفل!", "أيووه!"],
         shatta: ["شطة!", "نار يا أسطى!", "حراق!!"],
         takleya: ["قرمشة!", "مقرمش!", "تقلية!"],
+        dessert: ["يا سيدي على الحلو!", "تحلية ملوكي!", "قشطة يا أسطى!"],
         serveGreat: ["مية مية!", "ألف هنا!", "أسطى كبير!", "جامد جداً!"],
         serveWrong: ["مش كده!", "لأ يا أسطى!", "فين الصلصة؟!"],
         impatient: ["يلا بسرعة!", "أنا جعان!", "اتأخرت!"],
@@ -273,6 +304,22 @@ window.KosharyShop.I18n = (function () {
         daa: { label: "Garlic Da'a", short: "Da'a" },
         shatta: { label: "Hot Shatta", short: "Shatta" },
         takleya: { label: "Fried Onions", short: "Takleya" },
+        rozBelLaban: { label: "Roz Bel Laban", short: "Roz Laban" },
+        omAli: { label: "Om Ali", short: "Om Ali" },
+        qashouta: { label: "Qashouta", short: "Qashouta" },
+      },
+
+      upgradeCategories: {
+        helpers: "👨‍🍳 Helper Crew",
+        desserts: "🍮 Desserts Menu",
+        cart: "🛒 Cart Upgrades",
+      },
+
+      ordersBoard: {
+        title: "ORDERS",
+        preparing: "Prep",
+        ready: "Ready!",
+        paid: "Paid ✓",
       },
 
       upgrades: {
@@ -297,21 +344,35 @@ window.KosharyShop.I18n = (function () {
           desc: "Crispy Fried Onions never run empty!",
         },
         prepAssistant: {
-          name: "Prep Assistant",
-          desc: "Refills crispy Takleya automatically & speeds up prep!",
+          name: "Prep Assistant (Sobey)",
+          desc: "Actively adds missing items, refills Takleya & reduces mistake penalties.",
         },
         cashierHelper: {
-          name: "Charmer Cashier",
-          desc: "Cheers up customers with jokes, slows patience drain & boosts tips!",
+          name: "Cashier",
+          desc: "Speeds order checkout, boosts revenue/tips & slows customer patience drain.",
         },
         deliveryRider: {
           name: "Delivery Rider",
           desc: "Brings special high-value phone orders with huge cash bonuses!",
         },
+        rozBelLaban: {
+          name: "Roz Bel Laban (Rice Pudding)",
+          desc: "Unlocks creamy Rice Pudding orders (+32 EGP base, Lv2 +35% profit).",
+        },
+        omAli: {
+          name: "Om Ali",
+          desc: "Unlocks warm baked Om Ali orders (+44 EGP base, Lv2 +35% profit).",
+        },
+        qashouta: {
+          name: "Qashouta",
+          desc: "Unlocks rich Qashouta dessert cups (+56 EGP base, Lv2 +35% profit).",
+        },
       },
 
       helpers: {
         prepRefill: "Fresh Takleya!",
+        prepAssist: "Sobey + {item}!",
+        cashierCollect: "Paid #{num}! +{cash} EGP",
         deliveryBadge: "PHONE ORDER",
         deliveryReward: "VIP Delivery! +{cash} EGP",
         deliveryMissed: "Delivery Missed!",
@@ -327,6 +388,7 @@ window.KosharyShop.I18n = (function () {
         add: ["Tamam!", "Yalla!", "Helw!", "Zay El Fol!", "Ayooon!"],
         shatta: ["Shattaaa!", "Nar Ya Osta!", "Spicy!!"],
         takleya: ["Armasha!", "Crispy!", "Takleya!"],
+        dessert: ["Sweet Treat!", "Helw Gedan!", "Royal Dessert!"],
         serveGreat: ["Meya Meya!", "Alf Hana!", "Osta Kbeer!", "Gamed Gedan!"],
         serveWrong: ["Msh Keda!", "La Ya Osta!", "Feen El Salsa?!"],
         impatient: ["Yalla Bsor'a!", "Ana Ga'an!", "Et'akhart!"],

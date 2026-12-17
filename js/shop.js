@@ -1,7 +1,7 @@
 /**
  * shop.js
- * Renders both the collapsible Side Upgrades Panel (always accessible mid-shift)
- * and the optional End-of-Day Upgrade Shop overlay.
+ * Renders both the collapsible Side Upgrades Panel and the End-of-Day Upgrade Shop,
+ * organized into clean categories: Helper Crew, Desserts Menu, and Cart Upgrades.
  */
 window.KosharyShop = window.KosharyShop || {};
 
@@ -12,7 +12,6 @@ window.KosharyShop.UpgradeShop = class UpgradeShop {
     this.soundFX = soundFX;
   }
 
-  /** Counts how many non-maxed upgrades the player can currently afford. */
   countAffordable(wallet, upgrades) {
     let count = 0;
     for (const item of window.KosharyShop.CONFIG.UPGRADES) {
@@ -31,52 +30,65 @@ window.KosharyShop.UpgradeShop = class UpgradeShop {
   renderInto(containerEl, walletEl, wallet, upgrades, onBuy) {
     if (!containerEl) return;
     const I18n = window.KosharyShop.I18n;
+    const cfg = window.KosharyShop.CONFIG;
     const curr = I18n.t("currency");
     if (walletEl) walletEl.textContent = `${wallet} ${curr}`;
     containerEl.innerHTML = "";
 
-    for (const item of window.KosharyShop.CONFIG.UPGRADES) {
-      const level = upgrades[item.id] || 0;
-      const maxed = level >= item.maxLevel;
-      const nextCost = maxed ? 0 : item.costs[level];
-      const canAfford = !maxed && wallet >= nextCost;
+    const categories = cfg.UPGRADE_CATEGORIES || ["helpers", "desserts", "cart"];
 
-      const card = document.createElement("div");
-      card.className = `shop-item${canAfford ? " affordable" : ""}`;
+    for (const cat of categories) {
+      const items = cfg.UPGRADES.filter((u) => u.category === cat);
+      if (items.length === 0) continue;
 
-      const left = document.createElement("div");
-      left.className = "shop-item-left";
+      const header = document.createElement("div");
+      header.className = `shop-category-header cat-${cat}`;
+      header.textContent = I18n.t(`upgradeCategories.${cat}`);
+      containerEl.appendChild(header);
 
-      const iconBox = document.createElement("div");
-      iconBox.className = "shop-icon";
-      iconBox.textContent = item.icon || "⭐";
+      for (const item of items) {
+        const level = upgrades[item.id] || 0;
+        const maxed = level >= item.maxLevel;
+        const nextCost = maxed ? 0 : item.costs[level];
+        const canAfford = !maxed && wallet >= nextCost;
 
-      const info = document.createElement("div");
-      info.className = "shop-item-info";
-      info.innerHTML = `
-        <h3>${I18n.t(`upgrades.${item.id}.name`)}</h3>
-        <p>${I18n.t(`upgrades.${item.id}.desc`)}</p>
-        <span class="shop-level">${I18n.t("levelLabel", { level, max: item.maxLevel })}</span>
-      `;
+        const card = document.createElement("div");
+        card.className = `shop-item${canAfford ? " affordable" : ""}`;
 
-      left.appendChild(iconBox);
-      left.appendChild(info);
+        const left = document.createElement("div");
+        left.className = "shop-item-left";
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "buy-btn";
-      btn.textContent = maxed ? I18n.t("maxedBtn") : I18n.t("buyBtn", { cost: nextCost });
-      btn.disabled = !canAfford;
+        const iconBox = document.createElement("div");
+        iconBox.className = "shop-icon";
+        iconBox.textContent = item.icon || "⭐";
 
-      btn.addEventListener("click", () => {
-        if (onBuy(item.id, nextCost)) {
-          this.soundFX.playUpgrade();
-        }
-      });
+        const info = document.createElement("div");
+        info.className = "shop-item-info";
+        info.innerHTML = `
+          <h3>${I18n.t(`upgrades.${item.id}.name`)}</h3>
+          <p>${I18n.t(`upgrades.${item.id}.desc`)}</p>
+          <span class="shop-level">${I18n.t("levelLabel", { level, max: item.maxLevel })}</span>
+        `;
 
-      card.appendChild(left);
-      card.appendChild(btn);
-      containerEl.appendChild(card);
+        left.appendChild(iconBox);
+        left.appendChild(info);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "buy-btn";
+        btn.textContent = maxed ? I18n.t("maxedBtn") : I18n.t("buyBtn", { cost: nextCost });
+        btn.disabled = !canAfford;
+
+        btn.addEventListener("click", () => {
+          if (onBuy(item.id, nextCost)) {
+            this.soundFX.playUpgrade();
+          }
+        });
+
+        card.appendChild(left);
+        card.appendChild(btn);
+        containerEl.appendChild(card);
+      }
     }
   }
 };

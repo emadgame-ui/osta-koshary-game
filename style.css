@@ -69,9 +69,8 @@ body {
 
 .stage-exit-fs-btn {
   position: absolute;
-  top: max(8px, env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: max(10px, env(safe-area-inset-bottom));
+  right: max(10px, env(safe-area-inset-right));
   z-index: 25;
   font-family: inherit;
   font-weight: 900;
@@ -600,6 +599,29 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-inline-end: 4px;
+}
+
+.shop-category-header {
+  grid-column: 1 / -1;
+  background: #e6d2b3;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  padding: 4px 10px;
+  font-size: 0.84rem;
+  font-weight: 900;
+  margin-top: 2px;
+}
+
+.shop-category-header.cat-desserts {
+  background: #ffe3b3;
+}
+
+.shop-category-header.cat-helpers {
+  background: #d8f5ea;
 }
 
 .shop-item {

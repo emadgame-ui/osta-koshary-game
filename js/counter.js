@@ -98,6 +98,68 @@ window.KosharyShop.drawIngredientIcon = function drawIngredientIcon(ctx, id, x, 
       ctx.strokeStyle = "#6e3512";
       ctx.lineWidth = 3.5;
     }
+  } else if (id === "rozBelLaban") {
+    // Creamy rice pudding cup with cinnamon & pistachio
+    ctx.fillStyle = "#8ecae6";
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.65, -r * 0.25, r * 1.3, r * 0.95, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fffdf5";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.25, r * 0.72, r * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#c77d3e";
+    ctx.beginPath();
+    ctx.arc(-2, -r * 0.26, r * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#52b788";
+    ctx.beginPath();
+    ctx.arc(3, -r * 0.24, r * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === "omAli") {
+    // Warm golden clay tagine of Om Ali with toasted nuts
+    ctx.fillStyle = "#b55228";
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.25, r * 0.72, r * 0.48, 0, 0, Math.PI);
+    ctx.lineTo(-r * 0.78, -r * 0.18);
+    ctx.lineTo(r * 0.78, -r * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#f2b866";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.18, r * 0.78, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff6e5";
+    for (const [dx, dy] of [[-4, -3], [4, -1], [0, 2]]) {
+      ctx.beginPath();
+      ctx.ellipse(dx * (r / 14), dy * (r / 14), 2.5, 1.4, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (id === "qashouta") {
+    // Rich layered Qashouta cup with cream & mango/berry topping
+    ctx.fillStyle = "#ffd166";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.58, -r * 0.2);
+    ctx.lineTo(r * 0.58, -r * 0.2);
+    ctx.lineTo(r * 0.42, r * 0.78);
+    ctx.lineTo(-r * 0.42, r * 0.78);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff9ec";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.24, r * 0.66, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#e63946";
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.35, r * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -134,7 +196,19 @@ window.KosharyShop.CounterStation = class CounterStation {
       r: 44,
       bounce: 0,
     }));
+    this.desserts = (window.KosharyShop.CONFIG.DESSERTS || []).map((d) => ({
+      ...d,
+      x: 200,
+      y: 365,
+      r: 36,
+      bounce: 0,
+    }));
+    this.unlockedDesserts = { rozBelLaban: 0, omAli: 0, qashouta: 0 };
     this.setLayout(false, 1024, 600);
+  }
+
+  hasAnyDessertUnlocked() {
+    return this.desserts.some((d) => (this.unlockedDesserts[d.id] || 0) > 0);
   }
 
   /** Switches counter positions cleanly between widescreen (1024x600) and portrait mobile (540xH). */
@@ -161,15 +235,24 @@ window.KosharyShop.CounterStation = class CounterStation {
         takleya: { x: 852, y: 486, r: 48 },
       };
       for (const p of this.pots) Object.assign(p, coords[p.id]);
+
+      const dCoords = {
+        rozBelLaban: { x: 204, y: 365, r: 35 },
+        omAli:       { x: 314, y: 365, r: 35 },
+        qashouta:    { x: 424, y: 365, r: 35 },
+      };
+      for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
       return;
     }
 
-    // Portrait mobile (540px wide): full-width 3-row counter right under customers
-    const custY = Math.round(Math.max(320, worldH * 0.35));
-    this.counterTopY = custY + 32;
-    const row0Y = this.counterTopY + 74;
-    const row1Y = row0Y + 124;
-    const row2Y = row1Y + 124;
+    // Portrait mobile (540px wide): full-width 3-row counter (or 4-row when desserts unlocked)
+    const hasDesserts = this.hasAnyDessertUnlocked();
+    const custY = Math.round(Math.max(308, worldH * (hasDesserts ? 0.32 : 0.35)));
+    this.counterTopY = custY + 30;
+    const row0Y = this.counterTopY + 72;
+    const row1Y = row0Y + 120;
+    const row2Y = row1Y + 120;
+    const row3Y = row2Y + 110;
 
     this.bowlStack.x = 76;
     this.bowlStack.y = row0Y;
@@ -190,6 +273,13 @@ window.KosharyShop.CounterStation = class CounterStation {
       takleya: { x: 404, y: row2Y, r: 45 },
     };
     for (const p of this.pots) Object.assign(p, pCoords[p.id]);
+
+    const dCoords = {
+      rozBelLaban: { x: 136, y: row3Y, r: 36 },
+      omAli:       { x: 270, y: row3Y, r: 36 },
+      qashouta:    { x: 404, y: row3Y, r: 36 },
+    };
+    for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
   }
 
   _createSlot(index, x, y) {
@@ -208,6 +298,11 @@ window.KosharyShop.CounterStation = class CounterStation {
   resetDay(upgrades) {
     this.extraSlotUnlocked = (upgrades.extraSlot || 0) > 0;
     this.autoRefillTakleya = (upgrades.autoTakleya || 0) > 0;
+    this.unlockedDesserts = {
+      rozBelLaban: upgrades.rozBelLaban || 0,
+      omAli: upgrades.omAli || 0,
+      qashouta: upgrades.qashouta || 0,
+    };
     this.takleyaStock = this.takleyaMax;
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
@@ -247,9 +342,11 @@ window.KosharyShop.CounterStation = class CounterStation {
     return slot;
   }
 
-  /** Adds an ingredient to the currently active prep bowl (or refills Takleya if empty). */
-  usePot(potId, upgrades, soundFX, particles) {
-    const pot = this.pots.find((p) => p.id === potId);
+  /** Adds an ingredient or unlocked dessert to a prep bowl (or refills Takleya if empty). */
+  usePot(potId, upgrades, soundFX, particles, targetSlotIndex = null) {
+    const pot =
+      this.pots.find((p) => p.id === potId) ||
+      this.desserts.find((d) => d.id === potId && (upgrades[d.id] || 0) > 0);
     if (!pot) return { ok: false };
     pot.bounce = 1;
 
@@ -264,9 +361,12 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
 
     const I18n = window.KosharyShop.I18n;
-    const slot = this.getActiveSlot();
-    if (!slot.hasBowl) {
-      particles.addReaction(slot.x, slot.y - 50, I18n.t("grabBowlFirst"), "#ff595e", 0.9);
+    const slot =
+      targetSlotIndex !== null ? this.slots[targetSlotIndex] : this.getActiveSlot();
+    if (!slot || !slot.hasBowl) {
+      const fx = slot ? slot.x : this.getActiveSlot().x;
+      const fy = slot ? slot.y : this.getActiveSlot().y;
+      particles.addReaction(fx, fy - 50, I18n.t("grabBowlFirst"), "#ff595e", 0.9);
       return { ok: false, reason: "no_bowl" };
     }
 
@@ -283,7 +383,7 @@ window.KosharyShop.CounterStation = class CounterStation {
       this.takleyaStock = Math.max(0, this.takleyaStock - 1);
     }
 
-    // Sauce pouring animation vs instant scoop/sprinkle
+    // Sauce pouring animation vs instant scoop/sprinkle/dessert
     if (pot.type === "pour") {
       const speedMult =
         1 + (upgrades.pourSpeed || 0) * 0.35 + (upgrades.prepAssistant || 0) * 0.25;
@@ -309,7 +409,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     particles.emitSplash(slot.x, slot.y - 12, pot.color, 10);
 
     const I18n = window.KosharyShop.I18n;
-    if (pot.id === "shatta") {
+    if (pot.type === "dessert") {
+      particles.addReaction(slot.x, slot.y - 58, I18n.t("reactions.dessert"), "#ffca3a", 0.95);
+      if (typeof soundFX.playDessert === "function") soundFX.playDessert();
+    } else if (pot.id === "shatta") {
       particles.addReaction(slot.x, slot.y - 58, I18n.t("reactions.shatta"), "#ff595e", 0.95);
       soundFX.playSprinkle();
     } else if (pot.id === "takleya") {
@@ -359,6 +462,9 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const p of this.pots) {
       if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 5);
     }
+    for (const d of this.desserts) {
+      if (d.bounce > 0) d.bounce = Math.max(0, d.bounce - dt * 5);
+    }
 
     for (const slot of this.slots) {
       if (slot.bounce > 0) slot.bounce = Math.max(0, slot.bounce - dt * 5);
@@ -402,6 +508,16 @@ window.KosharyShop.CounterStation = class CounterStation {
       const dy = y - pot.y;
       if (dx * dx + dy * dy <= (pot.r + 4) * (pot.r + 4)) {
         return { type: "pot", id: pot.id, pot };
+      }
+    }
+
+    // 5. Unlocked Dessert trays
+    for (const d of this.desserts) {
+      if ((this.unlockedDesserts[d.id] || 0) <= 0) continue;
+      const dx = x - d.x;
+      const dy = y - d.y;
+      if (dx * dx + dy * dy <= (d.r + 4) * (d.r + 4)) {
+        return { type: "pot", id: d.id, pot: d };
       }
     }
 
@@ -469,6 +585,39 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const pot of this.pots) {
       this._drawPot(ctx, pot, outline);
     }
+
+    // 6. Unlocked Dessert Display Trays
+    for (const d of this.desserts) {
+      if ((this.unlockedDesserts[d.id] || 0) > 0) {
+        this._drawDessertTray(ctx, d, outline);
+      }
+    }
+  }
+
+  _drawDessertTray(ctx, d, outline) {
+    const I18n = window.KosharyShop.I18n;
+    const pop = Math.sin(d.bounce * Math.PI) * 0.13;
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.scale(1 + pop, 1 - pop * 0.5);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+
+    ctx.fillStyle = d.trayColor;
+    ctx.beginPath();
+    ctx.ellipse(0, 8, d.r * 0.96, d.r * 0.48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff9ec";
+    ctx.beginPath();
+    ctx.ellipse(0, 4, d.r * 0.82, d.r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    window.KosharyShop.drawIngredientIcon(ctx, d.id, 0, -2, 13.5);
+    this._drawLabelPill(ctx, 0, 34, `[${d.hotkey}] ${I18n.t(`ingredients.${d.id}.short`)}`, "#ffe8a3");
+    ctx.restore();
   }
 
   _drawBowlStack(ctx, outline) {
@@ -687,6 +836,16 @@ window.KosharyShop.CounterStation = class CounterStation {
         ctx.lineWidth = 4;
       }
     }
+
+    // Side dessert cups rendered cleanly next to the Koshary bowl
+    const sideDesserts = ingredients.filter(
+      (id) => id === "rozBelLaban" || id === "omAli" || id === "qashouta"
+    );
+    sideDesserts.forEach((dId, idx) => {
+      const sx = idx % 2 === 0 ? r * 0.92 : -r * 0.92;
+      const sy = idx >= 2 ? -r * 0.52 : -r * 0.12;
+      window.KosharyShop.drawIngredientIcon(ctx, dId, sx, sy, 13);
+    });
 
     ctx.restore();
   }

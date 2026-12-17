@@ -98,6 +98,17 @@ window.KosharyShop.SoundFX = class SoundFX {
     this._tone({ type: "sine", f1: 680, f2: 880, dur: 0.07, gain: 0.16, delay: 0.02 });
   }
 
+  playDessert() {
+    // Sweet creamy bell chime for Roz Bel Laban, Om Ali, Qashouta
+    this._tone({ type: "sine", f1: 784, f2: 988, dur: 0.11, gain: 0.2 });
+    this._tone({ type: "triangle", f1: 1175, f2: 1319, dur: 0.14, gain: 0.18, delay: 0.05 });
+  }
+
+  playCheckout() {
+    this._tone({ type: "triangle", f1: 988, f2: 1319, dur: 0.08, gain: 0.2 });
+    this._tone({ type: "sine", f1: 1568, f2: 1568, dur: 0.16, gain: 0.22, delay: 0.06 });
+  }
+
   playPourSauce() {
     this._noise({ dur: 0.22, freq: 650, type: "lowpass", gain: 0.28 });
     this._tone({ type: "sine", f1: 290, f2: 430, dur: 0.18, gain: 0.18 });

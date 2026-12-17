@@ -1,7 +1,8 @@
 /**
  * customers.js
- * Cartoon Cairo street customers with visual order speech bubbles,
- * patience meters, Egyptian street looks, and accuracy/speed evaluation.
+ * Cartoon Cairo street customers with sequential order numbers (#101, #102...),
+ * visual order speech bubbles (Koshary + unlocked Desserts), patience meters,
+ * Egyptian street looks, and accuracy/speed/dessert payout evaluation.
  */
 window.KosharyShop = window.KosharyShop || {};
 
@@ -12,6 +13,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.time = 0;
     this.isPortrait = false;
     this.portraitCustY = 350;
+    this.nextOrderNum = 101;
 
     this.archetypes = [
       { name: "Uncle Samir", skin: "#cf8e63", shirt: "#2b6cb0", hair: "#dcdcdc", hat: "tarboosh", mustache: true, glasses: false },
@@ -29,9 +31,17 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.time = 0;
   }
 
+  allocateOrderNumber() {
+    const num = this.nextOrderNum;
+    this.nextOrderNum += 1;
+    return num;
+  }
+
   setLayout(isPortrait, worldH = 600) {
     this.isPortrait = Boolean(isPortrait);
-    this.portraitCustY = Math.round(Math.max(320, worldH * 0.35)) - 6;
+    const hasDesserts =
+      window.KosharyShop._hasDessertsUnlocked && window.KosharyShop._hasDessertsUnlocked();
+    this.portraitCustY = Math.round(Math.max(308, worldH * (hasDesserts ? 0.32 : 0.35))) - 6;
     const positions = this._getSlotPositions(2);
     for (const p of positions) {
       const c = this.slots[p.slotIdx];
@@ -41,7 +51,6 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       }
     }
     if (this.isPortrait && this.slots[1]) {
-      // Collapse middle slot if rotated into portrait so bubbles never overlap
       if (!this.slots[0]) {
         this.slots[0] = this.slots[1];
         this.slots[0].slotIdx = 0;
@@ -77,19 +86,17 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ];
   }
 
-  _generateOrder(day) {
-    // Classic Koshary base always starts with Rice & Pasta
+  _generateOrder(day, upgrades = {}) {
     const order = ["rice", "pasta"];
-    const extrasPool = day === 1
-      ? ["hommos", "salsa", "daa", "takleya"]
-      : ["hommos", "salsa", "daa", "shatta", "takleya"];
+    const extrasPool =
+      day === 1
+        ? ["hommos", "salsa", "daa", "takleya"]
+        : ["hommos", "salsa", "daa", "shatta", "takleya"];
 
-    // Guarantee Salsa almost always for iconic Koshary flavor
     if (Math.random() < 0.85) order.push("salsa");
 
-    const extraCount = day === 1
-      ? 1 + Math.floor(Math.random() * 2)
-      : 2 + Math.floor(Math.random() * 3);
+    const extraCount =
+      day === 1 ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3);
 
     const shuffled = extrasPool.slice().sort(() => Math.random() - 0.5);
     for (const item of shuffled) {
@@ -97,27 +104,39 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       if (!order.includes(item)) order.push(item);
     }
 
-    // Keep canonical counter display order
-    const canonical = window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id);
+    // Add unlocked dessert ~60% of the time for higher-value orders!
+    const unlockedDesserts = (window.KosharyShop.CONFIG.DESSERTS || []).filter(
+      (d) => (upgrades[d.id] || 0) > 0
+    );
+    if (unlockedDesserts.length > 0 && Math.random() < 0.6) {
+      const picked = unlockedDesserts[Math.floor(Math.random() * unlockedDesserts.length)];
+      order.push(picked.id);
+    }
+
+    const canonical = [
+      ...window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id),
+      ...(window.KosharyShop.CONFIG.DESSERTS || []).map((d) => d.id),
+    ];
     order.sort((a, b) => canonical.indexOf(a) - canonical.indexOf(b));
     return order;
   }
 
-  spawnCustomer(day, upgrades) {
+  spawnCustomer(day, upgrades = {}) {
     const positions = this._getSlotPositions(day);
     const open = positions.filter((p) => !this.slots[p.slotIdx]);
-    if (open.length === 0) return false;
+    if (open.length === 0) return null;
 
     const chosenPos = open[Math.floor(Math.random() * open.length)];
     const arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
-    const order = this._generateOrder(day);
+    const order = this._generateOrder(day, upgrades);
 
-    // Patience scales with order size + Patience upgrade, tightens gently on higher days
     const patienceMult = 1 + (upgrades.patience || 0) * 0.2;
     const basePatience = Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7;
     const maxPatience = basePatience * patienceMult;
+    const orderNum = this.allocateOrderNumber();
 
-    this.slots[chosenPos.slotIdx] = {
+    const customer = {
+      orderNum,
       slotIdx: chosenPos.slotIdx,
       x: chosenPos.x,
       y: chosenPos.y,
@@ -127,16 +146,16 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       maxPatience,
       warned: false,
       enterAnim: 0,
-      mood: "waiting", // "waiting" | "happy" | "angry"
+      mood: "waiting",
       exitTimer: 0,
     };
-    return true;
+    this.slots[chosenPos.slotIdx] = customer;
+    return customer;
   }
 
   update(dt, day, upgrades, soundFX, particles, onPatienceExpired) {
     this.time += dt;
 
-    // Spawn pacing
     const activeCount = this.slots.filter((c) => c !== null).length;
     const maxCustomers = this.isPortrait || day === 1 ? 2 : 3;
     this.spawnTimer -= dt;
@@ -161,7 +180,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         continue;
       }
 
-      const drainScale = Math.max(0.6, 1 - (upgrades.cashierHelper || 0) * 0.14);
+      const drainScale = Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14);
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
       if (frac <= 0.3 && !c.warned) {
@@ -174,14 +193,20 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       if (c.patience <= 0) {
         c.mood = "angry";
         c.exitTimer = 0.7;
-        particles.addReaction(c.x, c.y - 105, window.KosharyShop.I18n.t("reactions.impatient"), "#ff595e", 1.05);
+        particles.addReaction(
+          c.x,
+          c.y - 105,
+          window.KosharyShop.I18n.t("reactions.impatient"),
+          "#ff595e",
+          1.05
+        );
         soundFX.playWrongOrder();
         onPatienceExpired(c);
       }
     }
   }
 
-  /** Evaluates a served bowl against customer order; returns payout & accuracy info. */
+  /** Evaluates a served bowl/tray against customer order; includes dessert & cashier bonuses. */
   serveCustomer(slotIdx, bowlIngredients, upgrades, soundFX, particles) {
     const c = this.slots[slotIdx];
     if (!c || c.mood !== "waiting") return null;
@@ -193,11 +218,21 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
     if (exactMatch) {
       const patienceRatio = Math.max(0, c.patience / c.maxPatience);
-      const baseCash = 20 + c.order.length * 6;
+      let dessertBonus = 0;
+      for (const d of window.KosharyShop.CONFIG.DESSERTS || []) {
+        if (reqSet.has(d.id)) {
+          const lvl = upgrades[d.id] || 1;
+          dessertBonus += Math.round(d.basePrice * (lvl >= 2 ? 1.35 : 1));
+        }
+      }
+
+      const baseCash = 20 + c.order.length * 6 + dessertBonus;
       const tipMult =
-        1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.2;
+        1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18;
+      const revMult =
+        1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08;
       const speedTip = Math.round(patienceRatio * 18 * tipMult);
-      const total = Math.round((baseCash + speedTip) * (1 + (upgrades.bigTips || 0) * 0.12));
+      const total = Math.round((baseCash + speedTip) * revMult);
 
       c.mood = "happy";
       c.exitTimer = 0.65;
@@ -207,7 +242,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       particles.emitCoins(c.x, c.y - 45, 14);
       particles.addReaction(c.x, c.y - 105, `${praise} +${total} ${curr}`, "#38d399", 1.08);
       soundFX.playCashRegister();
-      return { accurate: true, earned: total, tip: speedTip };
+      return { accurate: true, earned: total, tip: speedTip, orderNum: c.orderNum };
     }
 
     c.mood = "angry";
@@ -215,17 +250,16 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const gripe = window.KosharyShop.I18n.t("reactions.serveWrong");
     particles.addReaction(c.x, c.y - 105, gripe, "#ff595e", 1.05);
     soundFX.playWrongOrder();
-    return { accurate: false, earned: 0, tip: 0 };
+    return { accurate: false, earned: 0, tip: 0, orderNum: c.orderNum };
   }
 
   hitTest(x, y) {
     for (let i = 0; i < this.slots.length; i++) {
       const c = this.slots[i];
       if (!c || c.mood !== "waiting") continue;
-      // Split bubble vs body hitbox relative to customer position
-      const bubbleTop = c.y - 214;
-      const bubbleBot = c.y - 105;
-      const inBubble = Math.abs(x - c.x) <= 124 && y >= bubbleTop && y <= bubbleBot;
+      const bubbleTop = c.y - 216;
+      const bubbleBot = c.y - 102;
+      const inBubble = Math.abs(x - c.x) <= 126 && y >= bubbleTop && y <= bubbleBot;
       const inBody = Math.abs(x - c.x) <= 58 && y >= bubbleBot && y <= c.y + 34;
       if (inBubble || inBody) {
         return i;
@@ -249,9 +283,10 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const a = c.arch;
     const popY = (1 - c.enterAnim) * 45;
     const exitFade = c.mood === "waiting" ? 1 : Math.max(0.2, c.exitTimer / 0.75);
-    const bob = c.mood === "happy"
-      ? Math.abs(Math.sin(this.time * 14)) * -10
-      : Math.sin(this.time * 3 + c.slotIdx) * 2.5;
+    const bob =
+      c.mood === "happy"
+        ? Math.abs(Math.sin(this.time * 14)) * -10
+        : Math.sin(this.time * 3 + c.slotIdx) * 2.5;
 
     ctx.save();
     ctx.globalAlpha = exitFade;
@@ -259,14 +294,12 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    // Shoulders / Shirt behind counter
     ctx.fillStyle = a.shirt;
     ctx.beginPath();
     ctx.roundRect(-42, -32, 84, 65, 22);
     ctx.fill();
     ctx.stroke();
 
-    // Hijab drape if applicable
     if (a.hat === "hijab") {
       ctx.fillStyle = a.hijabColor;
       ctx.beginPath();
@@ -275,14 +308,12 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.stroke();
     }
 
-    // Head
     ctx.fillStyle = a.skin;
     ctx.beginPath();
     ctx.arc(0, -62, 27, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Hair / Hats
     if (a.hat === "none" || a.hat === "cap") {
       ctx.fillStyle = a.hair;
       ctx.beginPath();
@@ -316,7 +347,6 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.stroke();
     }
 
-    // Eyes
     ctx.fillStyle = outline;
     ctx.beginPath();
     ctx.arc(-9, -64, 3, 0, Math.PI * 2);
@@ -334,7 +364,6 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.stroke();
     }
 
-    // Mustache
     if (a.mustache) {
       ctx.fillStyle = a.hair;
       ctx.beginPath();
@@ -344,7 +373,6 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.stroke();
     }
 
-    // Mouth expression
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.6;
     ctx.beginPath();
@@ -366,9 +394,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const I18n = window.KosharyShop.I18n;
 
     const bw = this.isPortrait ? 236 : 256;
-    const bh = 100;
+    const bh = 104;
     const bx = c.x - bw / 2;
-    const by = c.y - 210;
+    const by = c.y - 214;
 
     ctx.save();
     ctx.fillStyle = "#fff9ec";
@@ -388,7 +416,22 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.fill();
     ctx.stroke();
 
-    // Ingredient icons + localized labels inside bubble (up to 4 per row)
+    // Order Number pill (#101, #102...) on top corner of bubble
+    ctx.fillStyle = "#ffca3a";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(bx + 8, by - 11, 46, 19, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#1a110d";
+    ctx.font = I18n.getFont(900, 10.5);
+    ctx.direction = "ltr";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`#${c.orderNum}`, bx + 31, by - 1);
+
+    // Ingredient & Dessert icons + labels inside bubble (up to 4 per row)
     const count = c.order.length;
     const cols = Math.min(4, count);
     const cellW = (bw - 20) / cols;
@@ -399,7 +442,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const itemsInRow = row === 0 ? Math.min(4, count) : count - 4;
       const rowStartX = c.x - ((itemsInRow - 1) * cellW) / 2;
       const ix = rowStartX + col * cellW;
-      const iy = count > 4 ? by + 23 + row * 35 : by + 36;
+      const iy = count > 4 ? by + 24 + row * 35 : by + 37;
 
       const hasIt = activeBowlIngredients.includes(id);
       if (hasIt) {
@@ -411,8 +454,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
       window.KosharyShop.drawIngredientIcon(ctx, id, ix, iy - 2, 10.5);
       ctx.fillStyle = hasIt ? "#157f57" : "#1a110d";
-      ctx.font = I18n.getFont(900, 10);
+      ctx.font = I18n.getFont(900, 9.8);
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textBaseline = "alphabetic";
       ctx.textAlign = "center";
       ctx.fillText(I18n.t(`ingredients.${id}.short`), ix, iy + 16);
     });

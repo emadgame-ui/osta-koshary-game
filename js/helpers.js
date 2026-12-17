@@ -1,8 +1,10 @@
 /**
  * helpers.js
  * Unlockable animated 2D cartoon helpers behind/beside the Koshary counter:
- *  - Prep Assistant (صبي التجهيز): Auto-refills Takleya & speeds up prep/pouring.
- *  - Charmer Cashier (الكاشير اللطيف): Cheers customers with Egyptian lines, slows patience drain & boosts tips.
+ *  - Prep Assistant "Sobey" (صبي التجهيز): Refills Takleya, speeds prep/pouring,
+ *    actively adds missing requested ingredients to bowls & lowers mistake penalties.
+ *  - Cashier (الكاشير): Manages order tickets (#101..), speeds checkout collection,
+ *    cheers customers to slow patience drain, and boosts revenue/tips.
  *  - Delivery Rider (طيار الدليفري): Brings high-value timed phone orders.
  */
 window.KosharyShop = window.KosharyShop || {};
@@ -15,58 +17,195 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     this.resetDay();
   }
 
+  resetDay() {
+    this.time = 0;
+    this.prepTimer = 0;
+    this.prepAssistTimer = 1.6;
+    this.prepActionAnim = 0;
+
+    this.cashierCooldown = 5.5;
+    this.cashierQuote = "";
+    this.cashierQuoteTimer = 0;
+    this.cashierWaveAnim = 0;
+    this.paidTickets = []; // recently paid tickets shown on Order Board
+
+    this.riderOrder = null;
+    this.riderSpawnTimer = 9.0;
+  }
+
   setLayout(isPortrait, worldH = 600) {
     this.isPortrait = Boolean(isPortrait);
-    const custY = Math.round(Math.max(320, worldH * 0.35));
-    this.portraitCounterY = custY + 32;
+    const hasDesserts =
+      window.KosharyShop._hasDessertsUnlocked && window.KosharyShop._hasDessertsUnlocked();
+    const custY = Math.round(Math.max(308, worldH * (hasDesserts ? 0.32 : 0.35)));
+    this.portraitCounterY = custY + 30;
     if (this.riderOrder) {
       this.riderOrder.x = this._getRiderX(2);
       this.riderOrder.y = this.isPortrait ? this.portraitCounterY - 20 : 288;
     }
   }
 
-  resetDay() {
-    this.time = 0;
-    // Prep assistant state
-    this.prepTimer = 0;
-    this.prepActionAnim = 0;
-
-    // Charmer cashier state
-    this.cashierCooldown = 5.5;
-    this.cashierQuote = "";
-    this.cashierQuoteTimer = 0;
-    this.cashierWaveAnim = 0;
-
-    // Delivery rider state
-    this.riderOrder = null; // { x, y, order, timer, maxTime, enterAnim, mood, exitTimer }
-    this.riderSpawnTimer = 9.0;
-  }
-
   _getRiderX(day) {
     if (this.isPortrait) return 270;
-    // Fits cleanly in the gap between customer bodies/bubbles
     return day === 1 ? 512 : 354;
   }
 
-  _generatePhoneOrder(day) {
+  _generatePhoneOrder(day, upgrades = {}) {
     const order = ["rice", "pasta", "salsa"];
     const extras = ["hommos", "daa", "shatta", "takleya"].sort(() => Math.random() - 0.5);
     const extraCount = day === 1 ? 1 : 2;
     for (let i = 0; i < extraCount; i++) order.push(extras[i]);
 
-    const canonical = window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id);
+    const unlockedDesserts = (window.KosharyShop.CONFIG.DESSERTS || []).filter(
+      (d) => (upgrades[d.id] || 0) > 0
+    );
+    if (unlockedDesserts.length > 0 && Math.random() < 0.55) {
+      order.push(unlockedDesserts[Math.floor(Math.random() * unlockedDesserts.length)].id);
+    }
+
+    const canonical = [
+      ...window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id),
+      ...(window.KosharyShop.CONFIG.DESSERTS || []).map((d) => d.id),
+    ];
     order.sort((a, b) => canonical.indexOf(a) - canonical.indexOf(b));
     return order;
+  }
+
+  /** Records a completed & paid order ticket for the Cashier Checkout Board. */
+  recordPaidOrder(orderNum, earned, upgrades, soundFX, particles) {
+    const cashierLvl = upgrades.cashierHelper || 0;
+    const checkoutDur = [1.8, 1.25, 0.85, 0.5][Math.min(3, cashierLvl)];
+    this.paidTickets.unshift({
+      orderNum,
+      earned,
+      status: "paid",
+      timer: checkoutDur,
+      total: checkoutDur,
+    });
+    if (this.paidTickets.length > 3) this.paidTickets.length = 3;
+
+    if (cashierLvl > 0) {
+      this.cashierWaveAnim = 1;
+      const cx = this.isPortrait ? 44 : 80;
+      const cy = this.isPortrait ? this.portraitCounterY - 90 : 196;
+      const msg = window.KosharyShop.I18n.t("helpers.cashierCollect", {
+        num: orderNum,
+        cash: earned,
+      });
+      particles.addReaction(cx + 35, cy, msg, "#38d399", 0.92);
+      if (typeof soundFX.playCheckout === "function") soundFX.playCheckout();
+    }
+  }
+
+  /** Builds live Order Ticket list (#101, #102...) for the Order Status Board. */
+  getOrderTickets(customers, counter) {
+    const unlockedSlots = counter.getUnlockedSlots();
+    const activeBowls = unlockedSlots
+      .filter((s) => s.hasBowl && !s.pouring)
+      .map((s) => new Set(s.ingredients));
+
+    const isOrderReady = (order) => {
+      const req = new Set(order);
+      return activeBowls.some(
+        (got) => got.size === req.size && [...req].every((id) => got.has(id))
+      );
+    };
+
+    const tickets = [];
+    for (const c of customers.slots) {
+      if (!c || c.mood !== "waiting") continue;
+      tickets.push({
+        orderNum: c.orderNum,
+        status: isOrderReady(c.order) ? "ready" : "preparing",
+      });
+    }
+    if (this.riderOrder && this.riderOrder.mood === "waiting") {
+      tickets.push({
+        orderNum: this.riderOrder.orderNum,
+        status: isOrderReady(this.riderOrder.order) ? "ready" : "preparing",
+        isDelivery: true,
+      });
+    }
+    for (const p of this.paidTickets) {
+      tickets.push({ orderNum: p.orderNum, status: "paid", earned: p.earned });
+    }
+
+    tickets.sort((a, b) => a.orderNum - b.orderNum);
+    return tickets.slice(-4);
+  }
+
+  /** Sobey picks a compatible waiting order for an active prep bowl and adds 1 missing item. */
+  _runSobeyAssist(prepLvl, upgrades, counter, customers, soundFX, particles) {
+    const targets = [];
+    for (const c of customers.slots) {
+      if (c && c.mood === "waiting") targets.push(c.order);
+    }
+    if (this.riderOrder && this.riderOrder.mood === "waiting") {
+      targets.push(this.riderOrder.order);
+    }
+    if (targets.length === 0) return false;
+
+    const slotsToCheck =
+      prepLvl >= 2 ? counter.getUnlockedSlots() : [counter.getActiveSlot()];
+
+    for (const slot of slotsToCheck) {
+      if (!slot || !slot.hasBowl || slot.pouring) continue;
+      const got = slot.ingredients;
+
+      // Find an order that contains everything already in the bowl (no wrong items!)
+      const matchingOrder = targets.find((order) => {
+        if (!got.every((id) => order.includes(id))) return false;
+        return order.some((id) => !got.includes(id));
+      });
+      if (!matchingOrder) continue;
+
+      const missing = matchingOrder.filter((id) => {
+        if (got.includes(id)) return false;
+        // Don't consume empty Takleya if not unlocked/auto-refilled yet
+        if (id === "takleya" && !counter.autoRefillTakleya && counter.takleyaStock <= 0) {
+          return false;
+        }
+        return true;
+      });
+      if (missing.length === 0) continue;
+
+      const nextItem = missing[0];
+      const res = counter.usePot(nextItem, upgrades, soundFX, particles, slot.index);
+      if (res && res.ok) {
+        this.prepActionAnim = 1;
+        const I18n = window.KosharyShop.I18n;
+        const px = this.isPortrait ? 450 : 910;
+        const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
+        particles.addReaction(
+          px,
+          py,
+          I18n.t("helpers.prepAssist", { item: I18n.t(`ingredients.${nextItem}.short`) }),
+          "#38d399",
+          0.9
+        );
+        return true;
+      }
+    }
+    return false;
   }
 
   update(dt, day, upgrades, counter, customers, soundFX, particles) {
     this.time += dt;
     const I18n = window.KosharyShop.I18n;
 
-    // 1. Prep Assistant: auto-refills Takleya when low
+    // Fade paid checkout tickets
+    for (let i = this.paidTickets.length - 1; i >= 0; i--) {
+      this.paidTickets[i].timer -= dt;
+      if (this.paidTickets[i].timer <= 0) {
+        this.paidTickets.splice(i, 1);
+      }
+    }
+
+    // 1. Prep Assistant (Sobey): auto-refills Takleya + actively preps bowls!
     const prepLvl = upgrades.prepAssistant || 0;
     if (prepLvl > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
+
       if (!counter.autoRefillTakleya && counter.takleyaStock <= 1) {
         this.prepTimer += dt;
         const delay = prepLvl >= 2 ? 0.25 : 0.6;
@@ -78,15 +217,32 @@ window.KosharyShop.HelperCrew = class HelperCrew {
           if (takPot) {
             particles.emitSplash(takPot.x, takPot.y - 14, "#d18442", 9);
           }
-          particles.addReaction(926, 205, I18n.t("helpers.prepRefill"), "#ffca3a", 0.9);
+          const px = this.isPortrait ? 450 : 926;
+          const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
+          particles.addReaction(px, py, I18n.t("helpers.prepRefill"), "#ffca3a", 0.9);
           soundFX.playSprinkle();
         }
       } else {
         this.prepTimer = 0;
       }
+
+      // Active order preparation
+      this.prepAssistTimer -= dt;
+      if (this.prepAssistTimer <= 0) {
+        const interval = [3.6, 3.4, 2.3, 1.5][Math.min(3, prepLvl)];
+        const assisted = this._runSobeyAssist(
+          prepLvl,
+          upgrades,
+          counter,
+          customers,
+          soundFX,
+          particles
+        );
+        this.prepAssistTimer = assisted ? interval : 0.7;
+      }
     }
 
-    // 2. Charmer Cashier: cracks funny Egyptian lines to boost waiting customers' patience
+    // 2. Cashier: cheers waiting customers & boosts patience/tips
     const cashierLvl = upgrades.cashierHelper || 0;
     if (cashierLvl > 0) {
       if (this.cashierQuoteTimer > 0) this.cashierQuoteTimer = Math.max(0, this.cashierQuoteTimer - dt);
@@ -96,12 +252,12 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       if (waitingCustomers.length > 0) {
         this.cashierCooldown -= dt;
         if (this.cashierCooldown <= 0) {
-          this.cashierCooldown = cashierLvl >= 2 ? 6.2 : 8.5;
+          this.cashierCooldown = cashierLvl >= 2 ? 6.0 : 8.5;
           this.cashierQuote = I18n.t("helpers.cashierLines");
           this.cashierQuoteTimer = 3.1;
           this.cashierWaveAnim = 1;
 
-          const boostFrac = cashierLvl >= 2 ? 0.22 : 0.14;
+          const boostFrac = cashierLvl >= 3 ? 0.28 : cashierLvl >= 2 ? 0.22 : 0.14;
           for (const c of waitingCustomers) {
             c.patience = Math.min(c.maxPatience, c.patience + c.maxPatience * boostFrac);
             if (c.patience / c.maxPatience > 0.32) c.warned = false;
@@ -117,16 +273,17 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       if (!this.riderOrder) {
         this.riderSpawnTimer -= dt;
         if (this.riderSpawnTimer <= 0) {
-          const order = this._generatePhoneOrder(day);
+          const order = this._generatePhoneOrder(day, upgrades);
           const maxTime = (riderLvl >= 2 ? 22 : 18) + order.length * 1.4;
           this.riderOrder = {
+            orderNum: customers.allocateOrderNumber(),
             x: this._getRiderX(day),
             y: this.isPortrait ? this.portraitCounterY - 20 : 288,
             order,
             timer: maxTime,
             maxTime,
             enterAnim: 0,
-            mood: "waiting", // "waiting" | "done" | "missed"
+            mood: "waiting",
             exitTimer: 0,
           };
           soundFX.playImpatientBell();
@@ -146,7 +303,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
           if (r.timer <= 0) {
             r.mood = "missed";
             r.exitTimer = 0.65;
-            particles.addReaction(r.x, 152, I18n.t("helpers.deliveryMissed"), "#ff9f1c", 0.95);
+            particles.addReaction(r.x, r.y - 135, I18n.t("helpers.deliveryMissed"), "#ff9f1c", 0.95);
             soundFX.playWrongOrder();
           }
         }
@@ -154,7 +311,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     }
   }
 
-  /** Serves a completed bowl to the Delivery Rider if active. */
+  /** Serves a completed bowl/tray to the Delivery Rider if active. */
   serveDelivery(bowlIngredients, upgrades, soundFX, particles) {
     const r = this.riderOrder;
     if (!r || r.mood !== "waiting") return null;
@@ -166,23 +323,30 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
     if (exactMatch) {
       const riderLvl = upgrades.deliveryRider || 1;
-      const tipMult = 1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.15;
+      let dessertBonus = 0;
+      for (const d of window.KosharyShop.CONFIG.DESSERTS || []) {
+        if (reqSet.has(d.id)) {
+          const lvl = upgrades[d.id] || 1;
+          dessertBonus += Math.round(d.basePrice * (lvl >= 2 ? 1.35 : 1));
+        }
+      }
+      const tipMult = 1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18;
       const speedBonus = Math.round((r.timer / r.maxTime) * 26);
-      const baseValue = 44 + r.order.length * 10;
+      const baseValue = 44 + r.order.length * 10 + dessertBonus;
       const earned = Math.round((baseValue + speedBonus) * tipMult * (riderLvl >= 2 ? 1.25 : 1));
 
       r.mood = "done";
       r.exitTimer = 0.6;
       const msg = window.KosharyShop.I18n.t("helpers.deliveryReward", { cash: earned });
-      particles.emitCoins(r.x, 220, 18);
-      particles.addReaction(r.x, 152, msg, "#38d399", 1.08);
+      particles.emitCoins(r.x, r.y - 60, 18);
+      particles.addReaction(r.x, r.y - 135, msg, "#38d399", 1.08);
       soundFX.playCashRegister();
-      return { accurate: true, earned };
+      return { accurate: true, earned, orderNum: r.orderNum };
     }
 
-    particles.addReaction(r.x, 152, window.KosharyShop.I18n.t("reactions.serveWrong"), "#ff595e", 0.95);
+    particles.addReaction(r.x, r.y - 135, window.KosharyShop.I18n.t("reactions.serveWrong"), "#ff595e", 0.95);
     soundFX.playWrongOrder();
-    return { accurate: false, earned: 0 };
+    return { accurate: false, earned: 0, orderNum: r.orderNum };
   }
 
   /** Click/drop hitbox strictly above the counter so counter pots are never blocked. */
@@ -216,7 +380,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    // Vest & crisp shirt
     ctx.fillStyle = "#fff6e5";
     ctx.beginPath();
     ctx.roundRect(-28, -28, 56, 48, 16);
@@ -229,7 +392,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.fill();
     ctx.stroke();
 
-    // Gold bow tie
     ctx.fillStyle = "#ffca3a";
     ctx.beginPath();
     ctx.moveTo(-10, -24);
@@ -242,7 +404,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.fill();
     ctx.stroke();
 
-    // Waving hand
     const waveRot = -0.3 + Math.sin(this.time * 8) * (this.cashierWaveAnim > 0 ? 0.45 : 0.08);
     ctx.save();
     ctx.translate(28, -14);
@@ -254,21 +415,18 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.stroke();
     ctx.restore();
 
-    // Head
     ctx.fillStyle = "#cf8e63";
     ctx.beginPath();
     ctx.arc(0, -52, 22, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Hair & neat mustache
     ctx.fillStyle = "#1b1820";
     ctx.beginPath();
     ctx.arc(0, -61, 21, Math.PI, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Cool sunglasses
     ctx.fillStyle = "#1a110d";
     ctx.fillRect(-16, -59, 14, 9);
     ctx.fillRect(2, -59, 14, 9);
@@ -277,21 +435,19 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.lineTo(2, -55);
     ctx.stroke();
 
-    // Cheerful smile
     ctx.beginPath();
     ctx.arc(0, -45, 7, 0.1, Math.PI - 0.1);
     ctx.stroke();
 
     ctx.restore();
 
-    // Funny Egyptian speech quote bubble when cheering customers
     if (this.cashierQuoteTimer > 0 && this.cashierQuote) {
       ctx.save();
       ctx.font = I18n.getFont(800, 11.5);
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
       const tw = Math.min(205, Math.max(115, ctx.measureText(this.cashierQuote).width + 22));
-      const bx = Math.max(24, x - 14);
-      const by = 180;
+      const bx = Math.max(16, x - 14);
+      const by = y - 106;
 
       ctx.fillStyle = "#fff6e5";
       ctx.strokeStyle = outline;
@@ -321,7 +477,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    // Shirt & striped apron
     ctx.fillStyle = "#1b9aaa";
     ctx.beginPath();
     ctx.roundRect(-27, -28, 54, 48, 16);
@@ -332,7 +487,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.fillRect(-16, -22, 32, 38);
     ctx.strokeRect(-16, -22, 32, 38);
 
-    // Animated ladle arm
     const stir = Math.sin(this.time * 8) * 0.25 - this.prepActionAnim * 0.6;
     ctx.save();
     ctx.translate(-24, -12);
@@ -352,21 +506,18 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.stroke();
     ctx.restore();
 
-    // Head
     ctx.fillStyle = "#dfa57c";
     ctx.beginPath();
     ctx.arc(0, -50, 21, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // White chef/cart cap
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.roundRect(-18, -77, 36, 17, 7);
     ctx.fill();
     ctx.stroke();
 
-    // Eyes & happy smile
     ctx.fillStyle = outline;
     ctx.beginPath();
     ctx.arc(-7, -51, 2.8, 0, Math.PI * 2);
@@ -390,24 +541,20 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.save();
     ctx.globalAlpha = fade;
 
-    // 1. Rider Character standing behind counter gap
     ctx.save();
     ctx.translate(r.x, r.y + popY + bob);
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    // Delivery jacket
     ctx.fillStyle = "#ff7b00";
     ctx.beginPath();
     ctx.roundRect(-30, -28, 60, 48, 16);
     ctx.fill();
     ctx.stroke();
 
-    // Reflector stripe
     ctx.fillStyle = "#ffca3a";
     ctx.fillRect(-26, -12, 52, 7);
 
-    // Face & Scooter Helmet
     ctx.fillStyle = "#cfa078";
     ctx.beginPath();
     ctx.arc(0, -50, 20, 0, Math.PI * 2);
@@ -420,12 +567,10 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.fill();
     ctx.stroke();
 
-    // Helmet visor
     ctx.fillStyle = "#90e0ef";
     ctx.fillRect(-15, -62, 30, 8);
     ctx.strokeRect(-15, -62, 30, 8);
 
-    // Eyes & grin
     ctx.fillStyle = outline;
     ctx.beginPath();
     ctx.arc(-6, -49, 2.5, 0, Math.PI * 2);
@@ -435,7 +580,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     ctx.arc(0, -43, 6, 0.1, Math.PI - 0.1);
     ctx.stroke();
 
-    // Ringing smartphone held up
     ctx.fillStyle = "#222533";
     ctx.fillRect(22, -40, 12, 19);
     ctx.strokeRect(22, -40, 12, 19);
@@ -444,7 +588,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
     ctx.restore();
 
-    // 2. Compact Phone Order Card above rider
     if (r.mood === "waiting") {
       const cw = 186;
       const ch = 68;
@@ -459,16 +602,14 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       ctx.fill();
       ctx.stroke();
 
-      // Header pill
       ctx.font = I18n.getFont(900, 10.5);
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
       ctx.fillStyle = "#ff7b00";
       ctx.textAlign = "center";
-      ctx.fillText(`🛵 ${I18n.t("helpers.deliveryBadge")}`, r.x, cy + 14);
+      ctx.fillText(`#${r.orderNum} • 🛵 ${I18n.t("helpers.deliveryBadge")}`, r.x, cy + 14);
 
-      // Ingredient icons row
       const count = r.order.length;
-      const spacing = Math.min(34, (cw - 24) / count);
+      const spacing = Math.min(30, (cw - 24) / count);
       const startX = r.x - ((count - 1) * spacing) / 2;
       r.order.forEach((id, idx) => {
         const ix = startX + idx * spacing;
@@ -476,13 +617,12 @@ window.KosharyShop.HelperCrew = class HelperCrew {
         if (activeBowlIngredients.includes(id)) {
           ctx.fillStyle = "rgba(56, 211, 153, 0.32)";
           ctx.beginPath();
-          ctx.arc(ix, iy, 13, 0, Math.PI * 2);
+          ctx.arc(ix, iy, 12, 0, Math.PI * 2);
           ctx.fill();
         }
-        window.KosharyShop.drawIngredientIcon(ctx, id, ix, iy, 10);
+        window.KosharyShop.drawIngredientIcon(ctx, id, ix, iy, 9.5);
       });
 
-      // Countdown bar
       const frac = Math.max(0, Math.min(1, r.timer / r.maxTime));
       ctx.fillStyle = "#2b1b14";
       ctx.fillRect(cx + 12, cy + ch - 11, cw - 24, 6);
