@@ -14,6 +14,7 @@ window.KosharyShop = window.KosharyShop || {};
   const DEVICE_KEY = "ostaKosharyDeviceMode";
   const shopShell = document.getElementById("shopShell");
   const stageWrapper = document.getElementById("stageWrapper");
+  const stagePauseBtn = document.getElementById("stagePauseBtn");
   const stageExitFsBtn = document.getElementById("stageExitFsBtn");
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
@@ -43,6 +44,8 @@ window.KosharyShop = window.KosharyShop || {};
   const pauseBtn = document.getElementById("pauseBtn");
   const startBtn = document.getElementById("startBtn");
   const resumeBtn = document.getElementById("resumeBtn");
+  const pauseUpgradesBtn = document.getElementById("pauseUpgradesBtn");
+  const pauseDeviceBtn = document.getElementById("pauseDeviceBtn");
   const restartPauseBtn = document.getElementById("restartPauseBtn");
   const quickNextDayBtn = document.getElementById("quickNextDayBtn");
   const openShopBtn = document.getElementById("openShopBtn");
@@ -100,6 +103,7 @@ window.KosharyShop = window.KosharyShop || {};
     goalBonusClaimed: false,
     hasSavedRun: false,
     deviceMode: "laptop",
+    shopOpenedFromPause: false,
     upgrades: defaultUpgrades(),
     shakeTimer: 0,
     bgTime: 0,
@@ -153,11 +157,15 @@ window.KosharyShop = window.KosharyShop || {};
     if (deviceModeBtn) {
       deviceModeBtn.textContent = getDeviceLabel(mode);
     }
+    if (pauseDeviceBtn) {
+      pauseDeviceBtn.textContent = getDeviceLabel(mode);
+    }
     if (devicePickerStart && typeof devicePickerStart.querySelectorAll === "function") {
       devicePickerStart.querySelectorAll("[data-device-choice]").forEach((btn) => {
         btn.classList.toggle("active", btn.getAttribute("data-device-choice") === mode);
       });
     }
+    syncStageControls();
     syncCanvasResolution();
   }
 
@@ -166,7 +174,7 @@ window.KosharyShop = window.KosharyShop || {};
     return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   }
 
-  // Viewport & DPR mapping state (keeps 1024x600 world centered & zero black bars)
+  // Viewport & DPR mapping state (adapts seamlessly to Portrait 540xH & Landscape 1024x600)
   const view = {
     vw: CONFIG.CANVAS_WIDTH,
     vh: CONFIG.CANVAS_HEIGHT,
@@ -174,11 +182,26 @@ window.KosharyShop = window.KosharyShop || {};
     scale: 1,
     offsetX: 0,
     offsetY: 0,
+    isPortrait: false,
+    worldW: CONFIG.CANVAS_WIDTH,
+    worldH: CONFIG.CANVAS_HEIGHT,
     left: 0,
     right: CONFIG.CANVAS_WIDTH,
     top: 0,
     bottom: CONFIG.CANVAS_HEIGHT,
   };
+
+  function syncStageControls() {
+    const isFs = isFullscreenActive();
+    const showPurePause =
+      game.state === STATE.PLAYING && (game.deviceMode === "mobile" || isFs);
+    if (stagePauseBtn) {
+      stagePauseBtn.hidden = !showPurePause;
+    }
+    if (stageExitFsBtn) {
+      stageExitFsBtn.hidden = !isFs;
+    }
+  }
 
   function enterFullscreenSafe() {
     try {
@@ -234,16 +257,14 @@ window.KosharyShop = window.KosharyShop || {};
     if (shopShell) {
       shopShell.classList.toggle("is-fullscreen", active);
     }
-    if (stageExitFsBtn) {
-      stageExitFsBtn.hidden = !active;
-    }
     if (fullscreenBtn) {
       fullscreenBtn.textContent = active ? I18n.t("fullscreenExit") : I18n.t("fullscreenEnter");
     }
+    syncStageControls();
     syncCanvasResolution();
   }
 
-  // --- HiDPI / Retina + Dynamic Mobile/Fullscreen Canvas Scaling ---
+  // --- HiDPI / Retina + Portrait/Landscape Native Mobile Canvas Scaling ---
   function syncCanvasResolution() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const rect =
@@ -260,16 +281,28 @@ window.KosharyShop = window.KosharyShop || {};
       canvas.height = targetH;
     }
 
+    const isPortrait = vh > vw * 1.05;
+    const worldW = isPortrait ? 540 : CONFIG.CANVAS_WIDTH;
+    const scale = isPortrait ? vw / 540 : Math.min(vw / CONFIG.CANVAS_WIDTH, vh / CONFIG.CANVAS_HEIGHT);
+    const worldH = Math.max(isPortrait ? 820 : CONFIG.CANVAS_HEIGHT, Math.round(vh / scale));
+
     view.vw = vw;
     view.vh = vh;
     view.dpr = dpr;
-    view.scale = Math.min(vw / CONFIG.CANVAS_WIDTH, vh / CONFIG.CANVAS_HEIGHT);
-    view.offsetX = (vw - CONFIG.CANVAS_WIDTH * view.scale) / 2;
-    view.offsetY = (vh - CONFIG.CANVAS_HEIGHT * view.scale) / 2;
-    view.left = -view.offsetX / view.scale;
-    view.right = (vw - view.offsetX) / view.scale;
-    view.top = -view.offsetY / view.scale;
-    view.bottom = (vh - view.offsetY) / view.scale;
+    view.isPortrait = isPortrait;
+    view.worldW = worldW;
+    view.worldH = worldH;
+    view.scale = scale;
+    view.offsetX = (vw - worldW * scale) / 2;
+    view.offsetY = isPortrait ? 0 : (vh - CONFIG.CANVAS_HEIGHT * scale) / 2;
+    view.left = -view.offsetX / scale;
+    view.right = (vw - view.offsetX) / scale;
+    view.top = -view.offsetY / scale;
+    view.bottom = (vh - view.offsetY) / scale;
+
+    counter.setLayout(isPortrait, worldW, worldH);
+    customers.setLayout(isPortrait, worldH);
+    helpers.setLayout(isPortrait, worldH);
 
     if (typeof ctx.setTransform === "function") {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -346,8 +379,8 @@ window.KosharyShop = window.KosharyShop || {};
       customers.resetDay();
       helpers.resetDay();
       refreshAllTexts();
-      showOverlay(startOverlay);
       game.state = STATE.MENU;
+      showOverlay(startOverlay);
     } else {
       startDay(1);
     }
@@ -357,6 +390,7 @@ window.KosharyShop = window.KosharyShop || {};
     [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay].forEach(
       (ov) => ov.classList.toggle("active", ov === target)
     );
+    syncStageControls();
   }
 
   function updateSummaryChip() {
@@ -397,6 +431,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     if (upgradeId === "extraSlot") {
       counter.extraSlotUnlocked = true;
+      counter.setLayout(view.isPortrait, view.worldW, view.worldH);
       particles.addReaction(counter.slots[1].x, counter.slots[1].y - 50, I18n.t("upgrades.extraSlot.name"), "#38d399", 0.95);
     } else if (upgradeId === "autoTakleya") {
       counter.autoRefillTakleya = true;
@@ -532,8 +567,12 @@ window.KosharyShop = window.KosharyShop || {};
     shop.render(game.wallet, game.upgrades, handlePurchaseUpgrade);
   }
 
-  function openShop() {
+  function openShop(fromPause = false) {
+    game.shopOpenedFromPause = Boolean(fromPause);
     game.state = STATE.SHOP;
+    if (nextDayBtn) {
+      nextDayBtn.textContent = fromPause ? I18n.t("resumeBtn") : I18n.t("nextDayBtn");
+    }
     renderShopOverlay();
     showOverlay(shopOverlay);
   }
@@ -647,74 +686,10 @@ window.KosharyShop = window.KosharyShop || {};
     };
   }
 
-  /** Builds big thumb-friendly quick buttons when mobile is in tall portrait mode. */
-  function getMobileDockButtons() {
-    const extraBottom = view.bottom - CONFIG.CANVAS_HEIGHT;
-    if (extraBottom < 140) return [];
-
-    const padX = 24;
-    const startY = 638;
-    const usableH = Math.min(extraBottom - 46, 390);
-    const rowH = Math.min(138, (usableH - 18) / 2);
-    const topCols = 4;
-    const botCols = 5;
-    const gap = 16;
-    const row1W = (1024 - padX * 2 - gap * (topCols - 1)) / topCols;
-    const row2W = (1024 - padX * 2 - gap * (botCols - 1)) / botCols;
-
-    const buttons = [];
-    // Row 1: Grab Bowl, Rice, Pasta, Hommos
-    const row1Items = [
-      { kind: "bowl", label: I18n.t("bowlsLabel"), color: "#ffca3a" },
-      { kind: "pot", id: "rice" },
-      { kind: "pot", id: "pasta" },
-      { kind: "pot", id: "hommos" },
-    ];
-    row1Items.forEach((item, i) => {
-      buttons.push({
-        ...item,
-        x: padX + i * (row1W + gap),
-        y: startY,
-        w: row1W,
-        h: rowH,
-      });
-    });
-
-    // Row 2: Salsa, Da'a, Shatta, Takleya, Trash
-    const row2Items = [
-      { kind: "pot", id: "salsa" },
-      { kind: "pot", id: "daa" },
-      { kind: "pot", id: "shatta" },
-      { kind: "pot", id: "takleya" },
-      { kind: "trash", label: I18n.t("trashLabel"), color: "#ff595e" },
-    ];
-    row2Items.forEach((item, i) => {
-      buttons.push({
-        ...item,
-        x: padX + i * (row2W + gap),
-        y: startY + rowH + 18,
-        w: row2W,
-        h: rowH,
-      });
-    });
-
-    return buttons;
-  }
-
   canvas.addEventListener("pointerdown", (e) => {
     if (game.state !== STATE.PLAYING) return;
     soundFX.unlock();
     const { x, y } = getCanvasPos(e.clientX, e.clientY);
-
-    // Check Portrait Mobile Quick-Tap Dock first
-    for (const btn of getMobileDockButtons()) {
-      if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
-        if (btn.kind === "bowl") counter.grabEmptyBowl(soundFX);
-        else if (btn.kind === "trash") counter.discardSlot(counter.activeSlotIndex, soundFX, particles);
-        else if (btn.kind === "pot") counter.usePot(btn.id, game.upgrades, soundFX, particles);
-        return;
-      }
-    }
 
     const hit = counter.hitTest(x, y);
     if (hit) {
@@ -782,7 +757,7 @@ window.KosharyShop = window.KosharyShop || {};
         counter.grabEmptyBowl(soundFX);
       } else if (hit && hit.type === "slot") {
         counter.grabEmptyBowl(soundFX, hit.index);
-      } else if (pos.y > 310) {
+      } else if (pos.y > counter.counterTopY - 2) {
         counter.grabEmptyBowl(soundFX);
       }
     } else if (drag.kind === "prep_bowl") {
@@ -887,9 +862,29 @@ window.KosharyShop = window.KosharyShop || {};
 
   startBtn.addEventListener("click", startOrContinueRun);
   resumeBtn.addEventListener("click", togglePause);
-  openShopBtn.addEventListener("click", openShop);
+  if (stagePauseBtn) {
+    stagePauseBtn.addEventListener("click", togglePause);
+  }
+  if (pauseUpgradesBtn) {
+    pauseUpgradesBtn.addEventListener("click", () => openShop(true));
+  }
+  if (pauseDeviceBtn) {
+    pauseDeviceBtn.addEventListener("click", () => {
+      const nextIdx = (DEVICE_MODES.indexOf(game.deviceMode) + 1) % DEVICE_MODES.length;
+      applyDeviceMode(DEVICE_MODES[nextIdx]);
+    });
+  }
+  openShopBtn.addEventListener("click", () => openShop(false));
   quickNextDayBtn.addEventListener("click", () => startDay(game.day + 1));
-  nextDayBtn.addEventListener("click", () => startDay(game.day + 1));
+  nextDayBtn.addEventListener("click", () => {
+    if (game.shopOpenedFromPause) {
+      game.shopOpenedFromPause = false;
+      game.state = STATE.PLAYING;
+      showOverlay(null);
+    } else {
+      startDay(game.day + 1);
+    }
+  });
   pauseBtn.addEventListener("click", togglePause);
   muteBtn.addEventListener("click", () => {
     soundFX.unlock();
@@ -945,7 +940,6 @@ window.KosharyShop = window.KosharyShop || {};
     helpers.draw(ctx, game.upgrades, activeIngs);
     customers.draw(ctx, activeIngs);
     counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);
-    drawMobileDock();
     particles.draw(ctx);
 
     if (drag.active) {
@@ -964,56 +958,21 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.restore();
   }
 
-  function drawMobileDock() {
-    const buttons = getMobileDockButtons();
-    if (!buttons.length) return;
-    const outline = CONFIG.OUTLINE;
-    const rtl = I18n.isRTL();
-
-    for (const btn of buttons) {
-      ctx.save();
-      ctx.fillStyle = btn.color || "#fff6e5";
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 18);
-      ctx.fill();
-      ctx.stroke();
-
-      if (btn.kind === "pot") {
-        window.KosharyShop.drawIngredientIcon(ctx, btn.id, btn.x + btn.w / 2, btn.y + btn.h * 0.36, 26);
-        ctx.fillStyle = "#1a110d";
-        ctx.font = I18n.getFont(900, 22);
-        ctx.direction = rtl ? "rtl" : "ltr";
-        ctx.textAlign = "center";
-        ctx.fillText(I18n.t(`ingredients.${btn.id}.short`), btn.x + btn.w / 2, btn.y + btn.h * 0.82);
-      } else {
-        ctx.fillStyle = btn.kind === "trash" ? "#ffffff" : "#1a110d";
-        ctx.font = I18n.getFont(900, 24);
-        ctx.direction = rtl ? "rtl" : "ltr";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const icon = btn.kind === "bowl" ? "🥣" : "🗑️";
-        ctx.fillText(icon, btn.x + btn.w / 2, btn.y + btn.h * 0.36);
-        ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h * 0.74);
-      }
-      ctx.restore();
-    }
-  }
-
   function drawEgyptianStreetBackdrop(bounds) {
+    const baseW = view.isPortrait ? 540 : CONFIG.CANVAS_WIDTH;
+    const skyBotY = counter.counterTopY + 8;
     const leftX = Math.min(0, bounds.left);
-    const rightX = Math.max(CONFIG.CANVAS_WIDTH, bounds.right);
+    const rightX = Math.max(baseW, bounds.right);
     const topY = Math.min(0, bounds.top);
     const spanW = rightX - leftX;
     const outline = CONFIG.OUTLINE;
 
-    const sky = ctx.createLinearGradient(0, topY, 0, 320);
+    const sky = ctx.createLinearGradient(0, topY, 0, skyBotY);
     sky.addColorStop(0, "#5cb8ff");
     sky.addColorStop(0.6, "#ffd28f");
     sky.addColorStop(1, "#ffae63");
     ctx.fillStyle = sky;
-    ctx.fillRect(leftX, topY, spanW, 320 - topY);
+    ctx.fillRect(leftX, topY, spanW, skyBotY - topY);
 
     const buildings = [
       { x: -320, w: 170, h: 190, c: "#d89868" },
@@ -1032,13 +991,13 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.fillStyle = b.c;
       ctx.strokeStyle = outline;
       ctx.lineWidth = 3;
-      ctx.fillRect(b.x, 310 - b.h, b.w, b.h);
-      ctx.strokeRect(b.x, 310 - b.h, b.w, b.h);
+      ctx.fillRect(b.x, skyBotY - 10 - b.h, b.w, b.h + 10);
+      ctx.strokeRect(b.x, skyBotY - 10 - b.h, b.w, b.h + 10);
 
       ctx.fillStyle = "#5c3b28";
       for (let wx = b.x + 24; wx < b.x + b.w - 30; wx += 48) {
         ctx.beginPath();
-        ctx.roundRect(wx, 310 - b.h + 34, 22, 34, [11, 11, 0, 0]);
+        ctx.roundRect(wx, skyBotY - 10 - b.h + 34, 22, 34, [11, 11, 0, 0]);
         ctx.fill();
       }
     }
@@ -1046,17 +1005,17 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.fillStyle = "#d99b26";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
-    ctx.fillRect(10, topY, 18, 312 - topY);
-    ctx.strokeRect(10, topY, 18, 312 - topY);
-    ctx.fillRect(CONFIG.CANVAS_WIDTH - 28, topY, 18, 312 - topY);
-    ctx.strokeRect(CONFIG.CANVAS_WIDTH - 28, topY, 18, 312 - topY);
+    ctx.fillRect(6, topY, 16, skyBotY - topY);
+    ctx.strokeRect(6, topY, 16, skyBotY - topY);
+    ctx.fillRect(baseW - 22, topY, 16, skyBotY - topY);
+    ctx.strokeRect(baseW - 22, topY, 16, skyBotY - topY);
 
     // Colorful Khayamiya awning spanning full screen top
     const stripeColors = ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"];
     const scallopW = 64;
     const startI = Math.floor(leftX / scallopW) - 1;
     const endI = Math.ceil(rightX / scallopW) + 1;
-    const awningH = Math.max(24, 24 - topY);
+    const awningH = Math.max(22, 22 - topY);
     for (let i = startI; i <= endI; i++) {
       ctx.fillStyle = stripeColors[((i % 4) + 4) % 4];
       ctx.beginPath();
@@ -1082,12 +1041,49 @@ window.KosharyShop = window.KosharyShop || {};
       ? I18n.t("goalMetBadge")
       : `🔥 ${I18n.t("comboLabel", { n: game.combo })}`;
 
-    // Anchor HUD near top of screen in portrait mobile, or y=12 in landscape
-    const hudY = view.top < -60 ? view.top + 68 : 12;
-
     ctx.save();
-    ctx.font = I18n.getFont(900, 15.5);
     ctx.direction = rtl ? "rtl" : "ltr";
+
+    if (view.isPortrait) {
+      // Compact 2-row Portrait HUD above customer bubbles (y=12..94)
+      ctx.font = I18n.getFont(900, 14.5);
+      ctx.fillStyle = "rgba(26, 17, 13, 0.86)";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(14, 12, 512, 74, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      if (rtl) {
+        ctx.textAlign = "right";
+        ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
+        ctx.fillText(timeText, 508, 37);
+        ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
+        ctx.fillText(cashText, 385, 37);
+        ctx.fillStyle = "#ffca3a";
+        ctx.fillText(walletText, 508, 69);
+        ctx.textAlign = "left";
+        ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
+        ctx.fillText(statusText, 32, 69);
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
+        ctx.fillText(timeText, 32, 37);
+        ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
+        ctx.fillText(cashText, 145, 37);
+        ctx.fillStyle = "#ffca3a";
+        ctx.fillText(walletText, 32, 69);
+        ctx.textAlign = "right";
+        ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
+        ctx.fillText(statusText, 508, 69);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const hudY = 12;
+    ctx.font = I18n.getFont(900, 15.5);
 
     // Left HUD pill: Day Timer & Cash Target
     ctx.fillStyle = "rgba(26, 17, 13, 0.84)";

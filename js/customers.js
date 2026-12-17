@@ -10,6 +10,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.slots = [null, null, null];
     this.spawnTimer = 0.6;
     this.time = 0;
+    this.isPortrait = false;
+    this.portraitCustY = 350;
 
     this.archetypes = [
       { name: "Uncle Samir", skin: "#cf8e63", shirt: "#2b6cb0", hair: "#dcdcdc", hat: "tarboosh", mustache: true, glasses: false },
@@ -27,7 +29,41 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.time = 0;
   }
 
+  setLayout(isPortrait, worldH = 600) {
+    this.isPortrait = Boolean(isPortrait);
+    this.portraitCustY = Math.round(Math.max(320, worldH * 0.35)) - 6;
+    const positions = this._getSlotPositions(2);
+    for (const p of positions) {
+      const c = this.slots[p.slotIdx];
+      if (c) {
+        c.x = p.x;
+        c.y = p.y;
+      }
+    }
+    if (this.isPortrait && this.slots[1]) {
+      // Collapse middle slot if rotated into portrait so bubbles never overlap
+      if (!this.slots[0]) {
+        this.slots[0] = this.slots[1];
+        this.slots[0].slotIdx = 0;
+        this.slots[0].x = 140;
+        this.slots[0].y = this.portraitCustY;
+      } else if (!this.slots[2]) {
+        this.slots[2] = this.slots[1];
+        this.slots[2].slotIdx = 2;
+        this.slots[2].x = 400;
+        this.slots[2].y = this.portraitCustY;
+      }
+      this.slots[1] = null;
+    }
+  }
+
   _getSlotPositions(day) {
+    if (this.isPortrait) {
+      return [
+        { slotIdx: 0, x: 140, y: this.portraitCustY },
+        { slotIdx: 2, x: 400, y: this.portraitCustY },
+      ];
+    }
     if (day === 1) {
       return [
         { slotIdx: 0, x: 310, y: 274 },
@@ -102,7 +138,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
     // Spawn pacing
     const activeCount = this.slots.filter((c) => c !== null).length;
-    const maxCustomers = day === 1 ? 2 : 3;
+    const maxCustomers = this.isPortrait || day === 1 ? 2 : 3;
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
       this.spawnCustomer(day, upgrades);
@@ -186,9 +222,11 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     for (let i = 0; i < this.slots.length; i++) {
       const c = this.slots[i];
       if (!c || c.mood !== "waiting") continue;
-      // Split bubble vs body hitbox so side/gap helpers never conflict
-      const inBubble = Math.abs(x - c.x) <= 124 && y >= 62 && y <= 165;
-      const inBody = Math.abs(x - c.x) <= 56 && y >= 165 && y <= 305;
+      // Split bubble vs body hitbox relative to customer position
+      const bubbleTop = c.y - 214;
+      const bubbleBot = c.y - 105;
+      const inBubble = Math.abs(x - c.x) <= 124 && y >= bubbleTop && y <= bubbleBot;
+      const inBody = Math.abs(x - c.x) <= 58 && y >= bubbleBot && y <= c.y + 34;
       if (inBubble || inBody) {
         return i;
       }
@@ -327,10 +365,10 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
     const I18n = window.KosharyShop.I18n;
 
-    const bw = 256;
+    const bw = this.isPortrait ? 236 : 256;
     const bh = 100;
     const bx = c.x - bw / 2;
-    const by = 64;
+    const by = c.y - 210;
 
     ctx.save();
     ctx.fillStyle = "#fff9ec";

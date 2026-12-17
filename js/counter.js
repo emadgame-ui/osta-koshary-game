@@ -107,6 +107,8 @@ window.KosharyShop.CounterStation = class CounterStation {
   constructor() {
     this.time = 0;
     this.steamTimer = 0;
+    this.isPortrait = false;
+    this.counterTopY = 312;
 
     // Empty bowl stack & Trash bin hitboxes
     this.bowlStack = { x: 86, y: 410, w: 96, h: 78, bounce: 0 };
@@ -125,22 +127,69 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.takleyaMax = 6;
     this.autoRefillTakleya = false;
 
-    // 7 Interactive Pots in 2.5D staggered layout
-    const coords = {
-      rice:    { x: 525, y: 356, r: 44 },
-      pasta:   { x: 638, y: 356, r: 44 },
-      hommos:  { x: 752, y: 356, r: 42 },
-      salsa:   { x: 868, y: 356, r: 44 },
-      daa:     { x: 575, y: 486, r: 44 },
-      shatta:  { x: 710, y: 486, r: 44 },
-      takleya: { x: 852, y: 486, r: 48 },
-    };
-
     this.pots = window.KosharyShop.CONFIG.INGREDIENTS.map((ing) => ({
       ...ing,
-      ...coords[ing.id],
+      x: 525,
+      y: 356,
+      r: 44,
       bounce: 0,
     }));
+    this.setLayout(false, 1024, 600);
+  }
+
+  /** Switches counter positions cleanly between widescreen (1024x600) and portrait mobile (540xH). */
+  setLayout(isPortrait, worldW = 1024, worldH = 600) {
+    this.isPortrait = Boolean(isPortrait);
+    if (!this.isPortrait) {
+      this.counterTopY = 312;
+      this.bowlStack.x = 86;
+      this.bowlStack.y = 410;
+      this.trashBin.x = 86;
+      this.trashBin.y = 525;
+      this.slots[0].x = 265;
+      this.slots[0].y = 488;
+      this.slots[1].x = 395;
+      this.slots[1].y = 488;
+
+      const coords = {
+        rice:    { x: 525, y: 356, r: 44 },
+        pasta:   { x: 638, y: 356, r: 44 },
+        hommos:  { x: 752, y: 356, r: 42 },
+        salsa:   { x: 868, y: 356, r: 44 },
+        daa:     { x: 575, y: 486, r: 44 },
+        shatta:  { x: 710, y: 486, r: 44 },
+        takleya: { x: 852, y: 486, r: 48 },
+      };
+      for (const p of this.pots) Object.assign(p, coords[p.id]);
+      return;
+    }
+
+    // Portrait mobile (540px wide): full-width 3-row counter right under customers
+    const custY = Math.round(Math.max(320, worldH * 0.35));
+    this.counterTopY = custY + 32;
+    const row0Y = this.counterTopY + 74;
+    const row1Y = row0Y + 124;
+    const row2Y = row1Y + 124;
+
+    this.bowlStack.x = 76;
+    this.bowlStack.y = row0Y;
+    this.slots[0].x = this.extraSlotUnlocked ? 206 : 262;
+    this.slots[0].y = row0Y + 4;
+    this.slots[1].x = 338;
+    this.slots[1].y = row0Y + 4;
+    this.trashBin.x = 464;
+    this.trashBin.y = row0Y + 2;
+
+    const pCoords = {
+      rice:    { x: 82,  y: row1Y, r: 42 },
+      pasta:   { x: 202, y: row1Y, r: 42 },
+      hommos:  { x: 322, y: row1Y, r: 41 },
+      salsa:   { x: 446, y: row1Y, r: 42 },
+      daa:     { x: 136, y: row2Y, r: 43 },
+      shatta:  { x: 270, y: row2Y, r: 43 },
+      takleya: { x: 404, y: row2Y, r: 45 },
+    };
+    for (const p of this.pots) Object.assign(p, pCoords[p.id]);
   }
 
   _createSlot(index, x, y) {
@@ -361,14 +410,16 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   draw(ctx, draggingBowlSlot, bounds = null) {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
+    const baseW = this.isPortrait ? 540 : 1024;
+    const topY = this.counterTopY;
     const leftX = bounds ? Math.min(0, bounds.left) : 0;
-    const rightX = bounds ? Math.max(1024, bounds.right) : 1024;
-    const botY = bounds ? Math.max(600, bounds.bottom) : 600;
+    const rightX = bounds ? Math.max(baseW, bounds.right) : baseW;
+    const botY = bounds ? Math.max(this.isPortrait ? 900 : 600, bounds.bottom) : (this.isPortrait ? 900 : 600);
     const spanW = rightX - leftX;
 
     // 1. 2.5D Angled Stainless & Wood Countertop
     ctx.save();
-    const grad = ctx.createLinearGradient(0, 305, 0, botY);
+    const grad = ctx.createLinearGradient(0, topY - 7, 0, botY);
     grad.addColorStop(0, "#d8dee8");
     grad.addColorStop(0.55, "#aeb8c7");
     grad.addColorStop(1, "#8d98ab");
@@ -376,8 +427,8 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(leftX, 312);
-    ctx.lineTo(rightX, 312);
+    ctx.moveTo(leftX, topY);
+    ctx.lineTo(rightX, topY);
     ctx.lineTo(rightX, botY);
     ctx.lineTo(leftX, botY);
     ctx.closePath();
@@ -386,18 +437,19 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     // Warm brass front counter edge trim
     ctx.fillStyle = "#c9853b";
-    ctx.fillRect(leftX, 304, spanW, 14);
-    ctx.strokeRect(leftX, 304, spanW, 14);
+    ctx.fillRect(leftX, topY - 8, spanW, 14);
+    ctx.strokeRect(leftX, topY - 8, spanW, 14);
 
     // Subtle tile lines on stainless counter for 2.5D depth
+    const midX = baseW / 2;
     ctx.strokeStyle = "rgba(26, 17, 13, 0.14)";
     ctx.lineWidth = 2;
     for (let i = -2; i <= 8; i++) {
-      const topX = i * 170;
-      const botX = 512 + (topX - 512) * (1 + (botY - 318) / 1000);
+      const tileTopX = i * 170;
+      const tileBotX = midX + (tileTopX - midX) * (1 + (botY - topY) / 1000);
       ctx.beginPath();
-      ctx.moveTo(topX, 318);
-      ctx.lineTo(botX, botY);
+      ctx.moveTo(tileTopX, topY + 6);
+      ctx.lineTo(tileBotX, botY);
       ctx.stroke();
     }
     ctx.restore();

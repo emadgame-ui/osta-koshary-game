@@ -10,7 +10,19 @@ window.KosharyShop = window.KosharyShop || {};
 window.KosharyShop.HelperCrew = class HelperCrew {
   constructor() {
     this.time = 0;
+    this.isPortrait = false;
+    this.portraitCounterY = 392;
     this.resetDay();
+  }
+
+  setLayout(isPortrait, worldH = 600) {
+    this.isPortrait = Boolean(isPortrait);
+    const custY = Math.round(Math.max(320, worldH * 0.35));
+    this.portraitCounterY = custY + 32;
+    if (this.riderOrder) {
+      this.riderOrder.x = this._getRiderX(2);
+      this.riderOrder.y = this.isPortrait ? this.portraitCounterY - 20 : 288;
+    }
   }
 
   resetDay() {
@@ -31,6 +43,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
   }
 
   _getRiderX(day) {
+    if (this.isPortrait) return 270;
     // Fits cleanly in the gap between customer bodies/bubbles
     return day === 1 ? 512 : 354;
   }
@@ -108,7 +121,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
           const maxTime = (riderLvl >= 2 ? 22 : 18) + order.length * 1.4;
           this.riderOrder = {
             x: this._getRiderX(day),
-            y: 288,
+            y: this.isPortrait ? this.portraitCounterY - 20 : 288,
             order,
             timer: maxTime,
             maxTime,
@@ -172,11 +185,11 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return { accurate: false, earned: 0 };
   }
 
-  /** Click/drop hitbox strictly above the counter (y <= 304) so counter pots are never blocked. */
+  /** Click/drop hitbox strictly above the counter so counter pots are never blocked. */
   hitTestDelivery(x, y) {
     const r = this.riderOrder;
     if (!r || r.mood !== "waiting") return false;
-    return Math.abs(x - r.x) <= 86 && y >= 164 && y <= 304;
+    return Math.abs(x - r.x) <= 86 && y >= r.y - 128 && y <= r.y + 18;
   }
 
   draw(ctx, upgrades, activeBowlIngredients = []) {
@@ -194,8 +207,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
   _drawCashier(ctx) {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
     const I18n = window.KosharyShop.I18n;
-    const x = 80;
-    const y = 286;
+    const x = this.isPortrait ? 44 : 80;
+    const y = this.isPortrait ? this.portraitCounterY - 22 : 286;
     const bob = Math.sin(this.time * 3.6) * 2.5 - Math.sin(this.cashierWaveAnim * Math.PI) * 6;
 
     ctx.save();
@@ -298,8 +311,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
   _drawPrepAssistant(ctx) {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
-    const x = 942;
-    const y = 286;
+    const x = this.isPortrait ? 496 : 942;
+    const y = this.isPortrait ? this.portraitCounterY - 22 : 286;
     const jump = Math.sin(this.prepActionAnim * Math.PI) * 10;
     const sway = Math.sin(this.time * 4.8) * 2.5;
 
@@ -436,7 +449,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       const cw = 186;
       const ch = 68;
       const cx = r.x - cw / 2;
-      const cy = 166;
+      const cy = r.y - 122;
 
       ctx.fillStyle = "#fff9ec";
       ctx.strokeStyle = "#ff7b00";

@@ -30,7 +30,8 @@
         <button id="fullscreenBtn" class="ui-btn fs-btn" type="button" title="Toggle Fullscreen">⛶ ملء الشاشة</button>
         <button id="langBtn" class="ui-btn lang-btn" type="button" data-i18n="langToggleBtn">English</button>
         <button id="muteBtn" class="ui-btn" type="button" title="Toggle Sound (M)">الصوت: يعمل</button>
-        <button id="pauseBtn" class="ui-btn" type="button" data-i18n="pauseBtn" title="Pause (P / Esc)">إيقاف مؤقت</button>
+        <button id="pauseBtn" class="ui-btn" type="button" data-i18n="pauseBtn" title="Pause (P / Esc)">إيقاف
+          مؤقت</button>
       </div>
     </header>
 
@@ -38,6 +39,7 @@
     <div class="play-layout">
       <main id="stageWrapper" class="stage-wrapper">
         <canvas id="gameCanvas" width="1024" height="600" aria-label="Koshary Shop Simulator Canvas"></canvas>
+        <button id="stagePauseBtn" class="stage-pause-btn" type="button" hidden title="Pause / Menu">☰</button>
         <button id="stageExitFsBtn" class="stage-exit-fs-btn" type="button" hidden data-i18n="fullscreenExit" title="Exit Fullscreen (Esc)">⛶ تصغير</button>
 
         <!-- START OVERLAY -->
@@ -72,9 +74,12 @@
             <div class="device-picker-box">
               <span class="device-picker-label" data-i18n="chooseDeviceLabel">اختر وضع الجهاز:</span>
               <div id="devicePickerStart" class="device-picker-row">
-                <button type="button" class="device-pill" data-device-choice="laptop" data-i18n="deviceLaptop">💻 لابتوب</button>
-                <button type="button" class="device-pill" data-device-choice="tablet" data-i18n="deviceTablet">📱 آيباد</button>
-                <button type="button" class="device-pill" data-device-choice="mobile" data-i18n="deviceMobile">📲 موبايل</button>
+                <button type="button" class="device-pill" data-device-choice="laptop" data-i18n="deviceLaptop">💻
+                  لابتوب</button>
+                <button type="button" class="device-pill" data-device-choice="tablet" data-i18n="deviceTablet">📱
+                  آيباد</button>
+                <button type="button" class="device-pill" data-device-choice="mobile" data-i18n="deviceMobile">📲
+                  موبايل</button>
               </div>
             </div>
 
@@ -95,8 +100,9 @@
             <p class="subtitle" data-i18n="pauseDesc">لا تدع الصلصة تبرد — الزبائن الجائعون في انتظارك!</p>
             <div class="card-actions">
               <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resumeBtn">استئناف العمل</button>
-              <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط
-                التقدم</button>
+              <button id="pauseUpgradesBtn" class="secondary-btn" type="button" data-i18n="sidePanelBtn">التطويرات</button>
+              <button id="pauseDeviceBtn" class="secondary-btn" type="button">💻 لابتوب</button>
+              <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط التقدم</button>
             </div>
           </div>
         </section>
