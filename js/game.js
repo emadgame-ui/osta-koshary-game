@@ -166,6 +166,20 @@ window.KosharyShop = window.KosharyShop || {};
     return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   }
 
+  // Viewport & DPR mapping state (keeps 1024x600 world centered & zero black bars)
+  const view = {
+    vw: CONFIG.CANVAS_WIDTH,
+    vh: CONFIG.CANVAS_HEIGHT,
+    dpr: 1,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+    left: 0,
+    right: CONFIG.CANVAS_WIDTH,
+    top: 0,
+    bottom: CONFIG.CANVAS_HEIGHT,
+  };
+
   function enterFullscreenSafe() {
     try {
       // Fullscreen ONLY the game stage so no top bar, side upgrades panel, or footer appear
@@ -175,8 +189,19 @@ window.KosharyShop = window.KosharyShop || {};
       const req = target.requestFullscreen || target.webkitRequestFullscreen;
       if (typeof req === "function") {
         const res = req.call(target);
-        if (res && typeof res.catch === "function") {
-          res.catch(() => {}); // Graceful fallback if browser blocks Fullscreen
+        if (res && typeof res.then === "function") {
+          res
+            .then(() => {
+              if (
+                game.deviceMode === "mobile" &&
+                typeof screen !== "undefined" &&
+                screen.orientation &&
+                typeof screen.orientation.lock === "function"
+              ) {
+                screen.orientation.lock("landscape").catch(() => {});
+              }
+            })
+            .catch(() => {});
         }
       }
     } catch (_) {}
@@ -218,15 +243,34 @@ window.KosharyShop = window.KosharyShop || {};
     syncCanvasResolution();
   }
 
-  // --- HiDPI / Retina Canvas Scaling ---
+  // --- HiDPI / Retina + Dynamic Mobile/Fullscreen Canvas Scaling ---
   function syncCanvasResolution() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(CONFIG.CANVAS_WIDTH * dpr);
-    const targetH = Math.round(CONFIG.CANVAS_HEIGHT * dpr);
+    const rect =
+      typeof canvas.getBoundingClientRect === "function"
+        ? canvas.getBoundingClientRect()
+        : null;
+    const vw = rect && rect.width > 0 ? rect.width : CONFIG.CANVAS_WIDTH;
+    const vh = rect && rect.height > 0 ? rect.height : CONFIG.CANVAS_HEIGHT;
+
+    const targetW = Math.round(vw * dpr);
+    const targetH = Math.round(vh * dpr);
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
       canvas.height = targetH;
     }
+
+    view.vw = vw;
+    view.vh = vh;
+    view.dpr = dpr;
+    view.scale = Math.min(vw / CONFIG.CANVAS_WIDTH, vh / CONFIG.CANVAS_HEIGHT);
+    view.offsetX = (vw - CONFIG.CANVAS_WIDTH * view.scale) / 2;
+    view.offsetY = (vh - CONFIG.CANVAS_HEIGHT * view.scale) / 2;
+    view.left = -view.offsetX / view.scale;
+    view.right = (vw - view.offsetX) / view.scale;
+    view.top = -view.offsetY / view.scale;
+    view.bottom = (vh - view.offsetY) / view.scale;
+
     if (typeof ctx.setTransform === "function") {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
@@ -595,16 +639,82 @@ window.KosharyShop = window.KosharyShop || {};
   function getCanvasPos(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    const cssX = clientX - rect.left;
+    const cssY = clientY - rect.top;
     return {
-      x: ((clientX - rect.left) / rect.width) * CONFIG.CANVAS_WIDTH,
-      y: ((clientY - rect.top) / rect.height) * CONFIG.CANVAS_HEIGHT,
+      x: (cssX - view.offsetX) / view.scale,
+      y: (cssY - view.offsetY) / view.scale,
     };
+  }
+
+  /** Builds big thumb-friendly quick buttons when mobile is in tall portrait mode. */
+  function getMobileDockButtons() {
+    const extraBottom = view.bottom - CONFIG.CANVAS_HEIGHT;
+    if (extraBottom < 140) return [];
+
+    const padX = 24;
+    const startY = 638;
+    const usableH = Math.min(extraBottom - 46, 390);
+    const rowH = Math.min(138, (usableH - 18) / 2);
+    const topCols = 4;
+    const botCols = 5;
+    const gap = 16;
+    const row1W = (1024 - padX * 2 - gap * (topCols - 1)) / topCols;
+    const row2W = (1024 - padX * 2 - gap * (botCols - 1)) / botCols;
+
+    const buttons = [];
+    // Row 1: Grab Bowl, Rice, Pasta, Hommos
+    const row1Items = [
+      { kind: "bowl", label: I18n.t("bowlsLabel"), color: "#ffca3a" },
+      { kind: "pot", id: "rice" },
+      { kind: "pot", id: "pasta" },
+      { kind: "pot", id: "hommos" },
+    ];
+    row1Items.forEach((item, i) => {
+      buttons.push({
+        ...item,
+        x: padX + i * (row1W + gap),
+        y: startY,
+        w: row1W,
+        h: rowH,
+      });
+    });
+
+    // Row 2: Salsa, Da'a, Shatta, Takleya, Trash
+    const row2Items = [
+      { kind: "pot", id: "salsa" },
+      { kind: "pot", id: "daa" },
+      { kind: "pot", id: "shatta" },
+      { kind: "pot", id: "takleya" },
+      { kind: "trash", label: I18n.t("trashLabel"), color: "#ff595e" },
+    ];
+    row2Items.forEach((item, i) => {
+      buttons.push({
+        ...item,
+        x: padX + i * (row2W + gap),
+        y: startY + rowH + 18,
+        w: row2W,
+        h: rowH,
+      });
+    });
+
+    return buttons;
   }
 
   canvas.addEventListener("pointerdown", (e) => {
     if (game.state !== STATE.PLAYING) return;
     soundFX.unlock();
     const { x, y } = getCanvasPos(e.clientX, e.clientY);
+
+    // Check Portrait Mobile Quick-Tap Dock first
+    for (const btn of getMobileDockButtons()) {
+      if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h) {
+        if (btn.kind === "bowl") counter.grabEmptyBowl(soundFX);
+        else if (btn.kind === "trash") counter.discardSlot(counter.activeSlotIndex, soundFX, particles);
+        else if (btn.kind === "pot") counter.usePot(btn.id, game.upgrades, soundFX, particles);
+        return;
+      }
+    }
 
     const hit = counter.hitTest(x, y);
     if (hit) {
@@ -701,6 +811,13 @@ window.KosharyShop = window.KosharyShop || {};
     drag.slotIndex = -1;
   });
   window.addEventListener("resize", syncCanvasResolution);
+  window.addEventListener("orientationchange", () => {
+    setTimeout(syncCanvasResolution, 80);
+  });
+  if (typeof ResizeObserver === "function" && stageWrapper) {
+    const ro = new ResizeObserver(() => syncCanvasResolution());
+    ro.observe(stageWrapper);
+  }
   if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
     document.addEventListener("fullscreenchange", syncFullscreenState);
     document.addEventListener("webkitfullscreenchange", syncFullscreenState);
@@ -810,17 +927,25 @@ window.KosharyShop = window.KosharyShop || {};
   // --- Render Scene ---
   function render() {
     ctx.save();
+    if (typeof ctx.setTransform === "function") {
+      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
+    }
+    ctx.translate(view.offsetX, view.offsetY);
+    ctx.scale(view.scale, view.scale);
+
     if (game.shakeTimer > 0) {
       ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
     }
 
-    drawEgyptianStreetBackdrop();
+    const bounds = { left: view.left, right: view.right, top: view.top, bottom: view.bottom };
+    drawEgyptianStreetBackdrop(bounds);
     const activeSlot = counter.getActiveSlot();
     const activeIngs = activeSlot && activeSlot.hasBowl ? activeSlot.ingredients : [];
 
     helpers.draw(ctx, game.upgrades, activeIngs);
     customers.draw(ctx, activeIngs);
-    counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1);
+    counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);
+    drawMobileDock();
     particles.draw(ctx);
 
     if (drag.active) {
@@ -839,26 +964,71 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.restore();
   }
 
-  function drawEgyptianStreetBackdrop() {
-    const w = CONFIG.CANVAS_WIDTH;
+  function drawMobileDock() {
+    const buttons = getMobileDockButtons();
+    if (!buttons.length) return;
+    const outline = CONFIG.OUTLINE;
+    const rtl = I18n.isRTL();
+
+    for (const btn of buttons) {
+      ctx.save();
+      ctx.fillStyle = btn.color || "#fff6e5";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(btn.x, btn.y, btn.w, btn.h, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      if (btn.kind === "pot") {
+        window.KosharyShop.drawIngredientIcon(ctx, btn.id, btn.x + btn.w / 2, btn.y + btn.h * 0.36, 26);
+        ctx.fillStyle = "#1a110d";
+        ctx.font = I18n.getFont(900, 22);
+        ctx.direction = rtl ? "rtl" : "ltr";
+        ctx.textAlign = "center";
+        ctx.fillText(I18n.t(`ingredients.${btn.id}.short`), btn.x + btn.w / 2, btn.y + btn.h * 0.82);
+      } else {
+        ctx.fillStyle = btn.kind === "trash" ? "#ffffff" : "#1a110d";
+        ctx.font = I18n.getFont(900, 24);
+        ctx.direction = rtl ? "rtl" : "ltr";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const icon = btn.kind === "bowl" ? "🥣" : "🗑️";
+        ctx.fillText(icon, btn.x + btn.w / 2, btn.y + btn.h * 0.36);
+        ctx.fillText(btn.label, btn.x + btn.w / 2, btn.y + btn.h * 0.74);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawEgyptianStreetBackdrop(bounds) {
+    const leftX = Math.min(0, bounds.left);
+    const rightX = Math.max(CONFIG.CANVAS_WIDTH, bounds.right);
+    const topY = Math.min(0, bounds.top);
+    const spanW = rightX - leftX;
     const outline = CONFIG.OUTLINE;
 
-    const sky = ctx.createLinearGradient(0, 0, 0, 320);
+    const sky = ctx.createLinearGradient(0, topY, 0, 320);
     sky.addColorStop(0, "#5cb8ff");
     sky.addColorStop(0.6, "#ffd28f");
     sky.addColorStop(1, "#ffae63");
     ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, 320);
+    ctx.fillRect(leftX, topY, spanW, 320 - topY);
 
     const buildings = [
+      { x: -320, w: 170, h: 190, c: "#d89868" },
+      { x: -160, w: 170, h: 205, c: "#eab683" },
       { x: 0, w: 155, h: 175, c: "#e6b88a" },
       { x: 145, w: 180, h: 215, c: "#d99b6c" },
       { x: 320, w: 160, h: 160, c: "#f0c89c" },
       { x: 475, w: 200, h: 205, c: "#cf8b5d" },
       { x: 670, w: 170, h: 185, c: "#eab683" },
       { x: 835, w: 195, h: 220, c: "#d89868" },
+      { x: 1020, w: 180, h: 185, c: "#f0c89c" },
+      { x: 1190, w: 180, h: 210, c: "#cf8b5d" },
     ];
     for (const b of buildings) {
+      if (b.x + b.w < leftX || b.x > rightX) continue;
       ctx.fillStyle = b.c;
       ctx.strokeStyle = outline;
       ctx.lineWidth = 3;
@@ -876,20 +1046,24 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.fillStyle = "#d99b26";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
-    ctx.fillRect(10, 0, 18, 312);
-    ctx.strokeRect(10, 0, 18, 312);
-    ctx.fillRect(w - 28, 0, 18, 312);
-    ctx.strokeRect(w - 28, 0, 18, 312);
+    ctx.fillRect(10, topY, 18, 312 - topY);
+    ctx.strokeRect(10, topY, 18, 312 - topY);
+    ctx.fillRect(CONFIG.CANVAS_WIDTH - 28, topY, 18, 312 - topY);
+    ctx.strokeRect(CONFIG.CANVAS_WIDTH - 28, topY, 18, 312 - topY);
 
+    // Colorful Khayamiya awning spanning full screen top
     const stripeColors = ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"];
     const scallopW = 64;
-    for (let i = 0; i < w / scallopW; i++) {
-      ctx.fillStyle = stripeColors[i % stripeColors.length];
+    const startI = Math.floor(leftX / scallopW) - 1;
+    const endI = Math.ceil(rightX / scallopW) + 1;
+    const awningH = Math.max(24, 24 - topY);
+    for (let i = startI; i <= endI; i++) {
+      ctx.fillStyle = stripeColors[((i % 4) + 4) % 4];
       ctx.beginPath();
-      ctx.moveTo(i * scallopW, 0);
-      ctx.lineTo((i + 1) * scallopW, 0);
-      ctx.lineTo((i + 1) * scallopW, 24);
-      ctx.arc(i * scallopW + scallopW / 2, 24, scallopW / 2, 0, Math.PI);
+      ctx.moveTo(i * scallopW, topY);
+      ctx.lineTo((i + 1) * scallopW, topY);
+      ctx.lineTo((i + 1) * scallopW, topY + awningH);
+      ctx.arc(i * scallopW + scallopW / 2, topY + awningH, scallopW / 2, 0, Math.PI);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
@@ -908,6 +1082,9 @@ window.KosharyShop = window.KosharyShop || {};
       ? I18n.t("goalMetBadge")
       : `🔥 ${I18n.t("comboLabel", { n: game.combo })}`;
 
+    // Anchor HUD near top of screen in portrait mobile, or y=12 in landscape
+    const hudY = view.top < -60 ? view.top + 68 : 12;
+
     ctx.save();
     ctx.font = I18n.getFont(900, 15.5);
     ctx.direction = rtl ? "rtl" : "ltr";
@@ -917,45 +1094,45 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(38, 12, 424, 44, 12);
+    ctx.roundRect(38, hudY, 424, 44, 12);
     ctx.fill();
     ctx.stroke();
 
     if (rtl) {
       ctx.textAlign = "right";
       ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-      ctx.fillText(timeText, 444, 39);
+      ctx.fillText(timeText, 444, hudY + 27);
       ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-      ctx.fillText(cashText, 316, 39);
+      ctx.fillText(cashText, 316, hudY + 27);
     } else {
       ctx.textAlign = "left";
       ctx.fillStyle = secs <= 12 ? "#ff595e" : "#ffca3a";
-      ctx.fillText(timeText, 54, 39);
+      ctx.fillText(timeText, 54, hudY + 27);
       ctx.fillStyle = goalMet ? "#38d399" : "#fff6e5";
-      ctx.fillText(cashText, 168, 39);
+      ctx.fillText(cashText, 168, hudY + 27);
     }
 
-    // Right HUD pill: Wallet + Combo / Goal Met badge (no lives / no game over)
+    // Right HUD pill: Wallet + Combo / Goal Met badge
     ctx.fillStyle = "rgba(26, 17, 13, 0.84)";
     ctx.beginPath();
-    ctx.roundRect(574, 12, 412, 44, 12);
+    ctx.roundRect(574, hudY, 412, 44, 12);
     ctx.fill();
     ctx.stroke();
 
     if (rtl) {
       ctx.textAlign = "right";
       ctx.fillStyle = "#ffca3a";
-      ctx.fillText(walletText, 970, 39);
+      ctx.fillText(walletText, 970, hudY + 27);
       ctx.textAlign = "left";
       ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-      ctx.fillText(statusText, 592, 39);
+      ctx.fillText(statusText, 592, hudY + 27);
     } else {
       ctx.textAlign = "left";
       ctx.fillStyle = "#ffca3a";
-      ctx.fillText(walletText, 592, 39);
+      ctx.fillText(walletText, 592, hudY + 27);
       ctx.textAlign = "right";
       ctx.fillStyle = goalMet ? "#38d399" : game.combo > 0 ? "#ff9f1c" : "#cad3f5";
-      ctx.fillText(statusText, 968, 39);
+      ctx.fillText(statusText, 968, hudY + 27);
     }
 
     ctx.restore();

@@ -359,41 +359,45 @@ window.KosharyShop.CounterStation = class CounterStation {
     return null;
   }
 
-  draw(ctx, draggingBowlSlot) {
+  draw(ctx, draggingBowlSlot, bounds = null) {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
+    const leftX = bounds ? Math.min(0, bounds.left) : 0;
+    const rightX = bounds ? Math.max(1024, bounds.right) : 1024;
+    const botY = bounds ? Math.max(600, bounds.bottom) : 600;
+    const spanW = rightX - leftX;
 
     // 1. 2.5D Angled Stainless & Wood Countertop
     ctx.save();
-    const grad = ctx.createLinearGradient(0, 305, 0, 600);
+    const grad = ctx.createLinearGradient(0, 305, 0, botY);
     grad.addColorStop(0, "#d8dee8");
-    grad.addColorStop(0.7, "#aeb8c7");
+    grad.addColorStop(0.55, "#aeb8c7");
     grad.addColorStop(1, "#8d98ab");
     ctx.fillStyle = grad;
     ctx.strokeStyle = outline;
     ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.moveTo(0, 312);
-    ctx.lineTo(1024, 312);
-    ctx.lineTo(1024, 600);
-    ctx.lineTo(0, 600);
+    ctx.moveTo(leftX, 312);
+    ctx.lineTo(rightX, 312);
+    ctx.lineTo(rightX, botY);
+    ctx.lineTo(leftX, botY);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
     // Warm brass front counter edge trim
     ctx.fillStyle = "#c9853b";
-    ctx.fillRect(0, 304, 1024, 14);
-    ctx.strokeRect(0, 304, 1024, 14);
+    ctx.fillRect(leftX, 304, spanW, 14);
+    ctx.strokeRect(leftX, 304, spanW, 14);
 
     // Subtle tile lines on stainless counter for 2.5D depth
     ctx.strokeStyle = "rgba(26, 17, 13, 0.14)";
     ctx.lineWidth = 2;
-    for (let i = 1; i < 6; i++) {
+    for (let i = -2; i <= 8; i++) {
       const topX = i * 170;
-      const botX = 512 + (topX - 512) * 1.28;
+      const botX = 512 + (topX - 512) * (1 + (botY - 318) / 1000);
       ctx.beginPath();
       ctx.moveTo(topX, 318);
-      ctx.lineTo(botX, 600);
+      ctx.lineTo(botX, botY);
       ctx.stroke();
     }
     ctx.restore();
