@@ -32,13 +32,37 @@ window.KosharyShop = window.KosharyShop || {};
   const pauseCoopBtn = document.getElementById("pauseCoopBtn");
   const coopModalStatusPill = document.getElementById("coopModalStatusPill");
   const coopErrorText = document.getElementById("coopErrorText");
+
+  const coopTabs = document.getElementById("coopTabs");
+  const coopViewHub = document.getElementById("coopViewHub");
+  const coopViewHost = document.getElementById("coopViewHost");
+  const coopViewJoin = document.getElementById("coopViewJoin");
+  const coopViewRoster = document.getElementById("coopViewRoster");
+
+  const coopNicknameInput = document.getElementById("coopNicknameInput");
+  const coopStationSelect = document.getElementById("coopStationSelect");
+  const hubHostBtn = document.getElementById("hubHostBtn");
+  const hubJoinBtn = document.getElementById("hubJoinBtn");
+  const hubQuickCopyBtn = document.getElementById("hubQuickCopyBtn");
+  const savedFriendsList = document.getElementById("savedFriendsList");
+
   const hostRoomBtn = document.getElementById("hostRoomBtn");
   const hostCodeArea = document.getElementById("hostCodeArea");
   const coopRoomCodeText = document.getElementById("coopRoomCodeText");
+  const copyCodeBtn = document.getElementById("copyCodeBtn");
   const copyInviteBtn = document.getElementById("copyInviteBtn");
+  const hostRosterPreview = document.getElementById("hostRosterPreview");
+
   const joinCodeInput = document.getElementById("joinCodeInput");
   const joinRoomBtn = document.getElementById("joinRoomBtn");
+  const saveFriendNameInput = document.getElementById("saveFriendNameInput");
+  const saveFriendBtn = document.getElementById("saveFriendBtn");
+
+  const coopSyncBanner = document.getElementById("coopSyncBanner");
+  const inGameRosterList = document.getElementById("inGameRosterList");
+
   const coopStartShiftBtn = document.getElementById("coopStartShiftBtn");
+  const coopResumeBtn = document.getElementById("coopResumeBtn");
   const coopReconnectBtn = document.getElementById("coopReconnectBtn");
   const coopLeaveBtn = document.getElementById("coopLeaveBtn");
   const coopBackBtn = document.getElementById("coopBackBtn");
@@ -87,8 +111,170 @@ window.KosharyShop = window.KosharyShop || {};
     soundFX
   );
 
-  // --- Online Co-op Manager (PeerJS P2P) ---
+  // --- Online Co-op & Friends Hub Manager (PeerJS P2P) ---
   let coop = null;
+  let activeCoopTab = "hub";
+
+  function getStationLabel(station) {
+    if (station === "prep") return I18n.t("stationPrep");
+    if (station === "serve") return I18n.t("stationServe");
+    return I18n.t("stationAll");
+  }
+
+  function setCoopTab(tabName) {
+    activeCoopTab = ["hub", "host", "join", "roster"].includes(tabName) ? tabName : "hub";
+    const map = {
+      hub: coopViewHub,
+      host: coopViewHost,
+      join: coopViewJoin,
+      roster: coopViewRoster,
+    };
+    Object.entries(map).forEach(([k, el]) => {
+      if (el) el.classList.toggle("active", k === activeCoopTab);
+    });
+    if (coopTabs && typeof coopTabs.querySelectorAll === "function") {
+      coopTabs.querySelectorAll("[data-coop-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.getAttribute("data-coop-tab") === activeCoopTab);
+      });
+    }
+    renderSavedFriends();
+    renderCoopRosters();
+  }
+
+  function renderSavedFriends() {
+    if (!savedFriendsList) return;
+    const friends = CoopManager.getSavedFriends();
+    savedFriendsList.innerHTML = "";
+    if (friends.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "saved-friend-row";
+      empty.textContent = I18n.t("coopNoSavedFriends");
+      savedFriendsList.appendChild(empty);
+      return;
+    }
+
+    for (const f of friends) {
+      const row = document.createElement("div");
+      row.className = "saved-friend-row";
+
+      const meta = document.createElement("div");
+      meta.className = "saved-friend-meta";
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = f.name;
+      const codeEl = document.createElement("span");
+      codeEl.className = "friend-code-tag";
+      codeEl.textContent = f.code;
+      meta.appendChild(nameEl);
+      meta.appendChild(codeEl);
+
+      const btns = document.createElement("div");
+      btns.className = "saved-friend-btns";
+
+      const joinBtn = document.createElement("button");
+      joinBtn.type = "button";
+      joinBtn.className = "ui-btn";
+      joinBtn.textContent = I18n.t("coopQuickJoin");
+      joinBtn.addEventListener("click", () => {
+        soundFX.unlock();
+        if (joinCodeInput) joinCodeInput.value = f.code;
+        setCoopTab("join");
+        coop.joinRoom(f.code);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "danger-btn small-btn";
+      delBtn.textContent = I18n.t("coopRemoveFriend");
+      delBtn.addEventListener("click", () => {
+        CoopManager.removeFriend(f.code);
+        renderSavedFriends();
+      });
+
+      btns.appendChild(joinBtn);
+      btns.appendChild(delBtn);
+      row.appendChild(meta);
+      row.appendChild(btns);
+      savedFriendsList.appendChild(row);
+    }
+  }
+
+  function renderCoopRosters() {
+    if (!coop) return;
+    const myRoleLabel =
+      coop.role === "guest" ? I18n.t("coopRoleGuest") : I18n.t("coopRoleHost");
+    const myName =
+      coop.localProfile.name ||
+      (coop.role === "guest" ? I18n.t("coopDefaultGuestName") : I18n.t("coopDefaultHostName"));
+
+    const entries = [
+      {
+        name: myName,
+        roleLabel: myRoleLabel,
+        station: coop.localProfile.station,
+        online: true,
+      },
+    ];
+
+    if (coop.isConnected()) {
+      const pRole =
+        coop.role === "host" ? I18n.t("coopRoleGuest") : I18n.t("coopRoleHost");
+      const pName =
+        (coop.partnerProfile && coop.partnerProfile.name) ||
+        (coop.role === "host" ? I18n.t("coopDefaultGuestName") : I18n.t("coopDefaultHostName"));
+      entries.push({
+        name: pName,
+        roleLabel: pRole,
+        station: (coop.partnerProfile && coop.partnerProfile.station) || "all",
+        online: true,
+      });
+    }
+
+    const fillRoster = (container) => {
+      if (!container) return;
+      container.innerHTML = "";
+      for (const item of entries) {
+        const row = document.createElement("div");
+        row.className = "roster-row";
+
+        const meta = document.createElement("div");
+        meta.className = "roster-meta";
+        const strong = document.createElement("strong");
+        strong.textContent = item.name;
+        const rTag = document.createElement("span");
+        rTag.className = "role-tag";
+        rTag.textContent = item.roleLabel;
+        meta.appendChild(strong);
+        meta.appendChild(rTag);
+
+        const stTag = document.createElement("span");
+        stTag.className = "role-tag";
+        stTag.textContent = getStationLabel(item.station);
+
+        row.appendChild(meta);
+        row.appendChild(stTag);
+        container.appendChild(row);
+      }
+    };
+
+    fillRoster(hostRosterPreview);
+    fillRoster(inGameRosterList);
+
+    if (coopSyncBanner) {
+      coopSyncBanner.textContent = coop.isConnected()
+        ? I18n.t("coopSyncLive", { day: game.day, wallet: game.wallet })
+        : I18n.t("coopSyncWaiting");
+    }
+
+    if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+      document.querySelectorAll("[data-station-choice]").forEach((btn) => {
+        btn.classList.toggle(
+          "active",
+          btn.getAttribute("data-station-choice") === coop.localProfile.station
+        );
+      });
+    }
+  }
+
   function updateCoopUI(status, role, code, detail = "") {
     const label = I18n.t(`coopStatus.${status || "off"}`);
     if (coopStatusChip) {
@@ -109,11 +295,17 @@ window.KosharyShop = window.KosharyShop || {};
     if (hostCodeArea) {
       hostCodeArea.hidden = !(role === "host" && code);
     }
+    if (hubQuickCopyBtn) {
+      hubQuickCopyBtn.hidden = !(role === "host" && code);
+    }
     if (coopRoomCodeText && code) {
       coopRoomCodeText.textContent = code;
     }
     if (coopStartShiftBtn) {
       coopStartShiftBtn.hidden = !(role === "host" && (status === "connected" || status === "waiting"));
+    }
+    if (coopResumeBtn) {
+      coopResumeBtn.hidden = game.state !== STATE.PLAYING;
     }
     if (coopReconnectBtn) {
       coopReconnectBtn.hidden = !(role === "guest" && (status === "disconnected" || status === "error"));
@@ -121,13 +313,18 @@ window.KosharyShop = window.KosharyShop || {};
     if (coopLeaveBtn) {
       coopLeaveBtn.hidden = role === "solo";
     }
+    renderCoopRosters();
   }
 
   coop = new CoopManager({
     onStatusChange: updateCoopUI,
+    onRosterChange: renderCoopRosters,
     onPeerConnected: (role) => {
       if (role === "host") {
         coop.maybeSendSnapshot(buildSnapshot(), true);
+      }
+      if (coopOverlay && coopOverlay.classList.contains("active") && game.state === STATE.PLAYING) {
+        setCoopTab("roster");
       }
     },
     onMessage: (msg) => {
@@ -1246,8 +1443,8 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
-  // Co-op Modal & Controls
-  function openCoopModal() {
+  // Friends & Co-op Menus (Hub, Host, Join, In-Game Roster)
+  function openCoopModal(preferredTab = null) {
     game.coopReturnOverlay =
       game.state === STATE.MENU
         ? startOverlay
@@ -1258,6 +1455,18 @@ window.KosharyShop = window.KosharyShop || {};
         : game.state === STATE.SHOP
         ? shopOverlay
         : null;
+
+    if (coopNicknameInput) coopNicknameInput.value = coop.localProfile.name || "";
+    if (coopStationSelect) coopStationSelect.value = coop.localProfile.station || "all";
+
+    const defaultTab =
+      preferredTab ||
+      (coop.isActive() && game.state === STATE.PLAYING
+        ? "roster"
+        : coop.role === "host"
+        ? "host"
+        : "hub");
+    setCoopTab(defaultTab);
     updateCoopUI(coop.status, coop.role, coop.roomCode);
     showOverlay(coopOverlay);
   }
@@ -1266,35 +1475,107 @@ window.KosharyShop = window.KosharyShop || {};
     showOverlay(game.coopReturnOverlay);
   }
 
-  if (coopTopBtn) coopTopBtn.addEventListener("click", openCoopModal);
-  if (startCoopBtn) startCoopBtn.addEventListener("click", openCoopModal);
-  if (pauseCoopBtn) pauseCoopBtn.addEventListener("click", openCoopModal);
+  function copyWithFeedback(btn, text, origKey) {
+    if (text && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      navigator.clipboard.writeText(text).catch(() => {});
+    }
+    if (!btn) return;
+    btn.textContent = I18n.t("coopCopied");
+    setTimeout(() => {
+      btn.textContent = I18n.t(origKey);
+    }, 2000);
+  }
+
+  if (coopTopBtn) coopTopBtn.addEventListener("click", () => openCoopModal());
+  if (coopStatusChip) coopStatusChip.addEventListener("click", () => openCoopModal(coop.isActive() ? "roster" : "hub"));
+  if (startCoopBtn) startCoopBtn.addEventListener("click", () => openCoopModal("hub"));
+  if (pauseCoopBtn) pauseCoopBtn.addEventListener("click", () => openCoopModal(coop.isActive() ? "roster" : "hub"));
   if (coopBackBtn) coopBackBtn.addEventListener("click", closeCoopModal);
+  if (coopResumeBtn) coopResumeBtn.addEventListener("click", () => showOverlay(null));
+
+  if (coopTabs && typeof coopTabs.querySelectorAll === "function") {
+    coopTabs.querySelectorAll("[data-coop-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => setCoopTab(btn.getAttribute("data-coop-tab")));
+    });
+  }
+
+  if (coopNicknameInput) {
+    coopNicknameInput.addEventListener("input", () => {
+      coop.setProfile(coopNicknameInput.value, undefined);
+    });
+  }
+  if (coopStationSelect) {
+    coopStationSelect.addEventListener("change", () => {
+      coop.setProfile(undefined, coopStationSelect.value);
+    });
+  }
+  if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+    document.querySelectorAll("[data-station-choice]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const st = btn.getAttribute("data-station-choice");
+        coop.setProfile(undefined, st);
+        if (coopStationSelect) coopStationSelect.value = st;
+      });
+    });
+  }
+
+  if (hubHostBtn) {
+    hubHostBtn.addEventListener("click", () => {
+      soundFX.unlock();
+      if (!coop.roomCode || coop.role !== "host") {
+        coop.hostRoom();
+      }
+      setCoopTab("host");
+    });
+  }
+  if (hubJoinBtn) {
+    hubJoinBtn.addEventListener("click", () => setCoopTab("join"));
+  }
+  if (hubQuickCopyBtn) {
+    hubQuickCopyBtn.addEventListener("click", () => {
+      copyWithFeedback(hubQuickCopyBtn, coop.getShareURL(), "coopCopyLink");
+    });
+  }
 
   if (hostRoomBtn) {
     hostRoomBtn.addEventListener("click", () => {
       soundFX.unlock();
       coop.hostRoom();
+      setCoopTab("host");
+    });
+  }
+
+  if (copyCodeBtn) {
+    copyCodeBtn.addEventListener("click", () => {
+      copyWithFeedback(copyCodeBtn, coop.roomCode, "coopCopyCode");
     });
   }
 
   if (copyInviteBtn) {
     copyInviteBtn.addEventListener("click", () => {
-      const shareUrl = coop.getShareURL();
-      if (shareUrl && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        navigator.clipboard.writeText(shareUrl).catch(() => {});
-      }
-      copyInviteBtn.textContent = I18n.t("coopCopied");
-      setTimeout(() => {
-        copyInviteBtn.textContent = I18n.t("coopCopyLink");
-      }, 2000);
+      copyWithFeedback(copyInviteBtn, coop.getShareURL(), "coopCopyLink");
     });
   }
 
   if (joinRoomBtn) {
     joinRoomBtn.addEventListener("click", () => {
       soundFX.unlock();
-      coop.joinRoom(joinCodeInput ? joinCodeInput.value : "");
+      const raw = joinCodeInput ? joinCodeInput.value : "";
+      const extracted = CoopManager.extractCode(raw);
+      if (joinCodeInput && extracted) joinCodeInput.value = extracted;
+      coop.joinRoom(extracted || raw);
+    });
+  }
+
+  if (saveFriendBtn) {
+    saveFriendBtn.addEventListener("click", () => {
+      const code = CoopManager.extractCode(joinCodeInput ? joinCodeInput.value : "") || coop.roomCode;
+      if (!code) return;
+      const name = saveFriendNameInput ? saveFriendNameInput.value : code;
+      CoopManager.saveFriend(name, code);
+      renderSavedFriends();
+      if (saveFriendNameInput) saveFriendNameInput.value = "";
+      setCoopTab("hub");
     });
   }
 
@@ -1683,12 +1964,13 @@ window.KosharyShop = window.KosharyShop || {};
   const urlRoomCode = CoopManager.getCodeFromURL();
   if (urlRoomCode && joinCodeInput) {
     joinCodeInput.value = urlRoomCode;
-    openCoopModal();
+    openCoopModal("join");
   }
 
   // Expose debug/verification helpers
   window.KosharyShop._coopTest = {
     coop,
+    CoopManager,
     game,
     counter,
     customers,
@@ -1697,6 +1979,8 @@ window.KosharyShop = window.KosharyShop || {};
     applySnapshot,
     dispatchAction,
     executeAction,
+    openCoopModal,
+    setCoopTab,
   };
 
   let last = performance.now();

@@ -1,12 +1,8 @@
 /**
  * coop.js
  * Serverless P2P Online Co-op Manager using PeerJS (WebRTC DataChannel).
- * Compatible with static hosting (GitHub Pages / Netlify / Vercel).
- *
- * Roles:
- *  - "solo"  : Local single-player (default)
- *  - "host"  : Authoritative game simulation; receives Guest actions & broadcasts snapshots
- *  - "guest" : Sends player actions to Host & applies synced snapshots + audio/particle events
+ * Supports Host/Join rooms, pasted invite URLs, Saved Friends list in localStorage,
+ * player nickname & station roles, heartbeats, and automatic reconnect.
  */
 window.KosharyShop = window.KosharyShop || {};
 
@@ -19,6 +15,9 @@ window.KosharyShop.CoopManager = class CoopManager {
     this.conn = null;
     this.callbacks = callbacks;
 
+    this.localProfile = CoopManager.loadLocalProfile();
+    this.partnerProfile = null;
+
     this._heartbeatTimer = null;
     this._reconnectTimer = null;
     this._reconnectAttempts = 0;
@@ -26,6 +25,9 @@ window.KosharyShop.CoopManager = class CoopManager {
     this._lastPongAt = 0;
     this._lastSnapshotAt = 0;
   }
+
+  static FRIENDS_KEY = "ostaKosharySavedFriends";
+  static PROFILE_KEY = "ostaKosharyCoopProfile";
 
   static generateCode() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -40,6 +42,25 @@ window.KosharyShop.CoopManager = class CoopManager {
     return `osta-koshary-${String(code || "").trim().toUpperCase()}`;
   }
 
+  /** Extracts a clean room code from either a raw code ("KSH777") or a pasted invite URL. */
+  static extractCode(input) {
+    const raw = String(input || "").trim();
+    if (!raw) return "";
+    const match = raw.match(/(?:^|[?&])room=([A-Za-z0-9]{4,10})/i);
+    if (match && match[1]) return match[1].toUpperCase();
+    try {
+      if ((/^https?:\/\//i.test(raw) || raw.includes("room=")) && typeof URL === "function") {
+        const parsed = raw.startsWith("http")
+          ? new URL(raw)
+          : new URL(raw.startsWith("?") ? `https://example.com/${raw}` : `https://example.com/?${raw}`);
+        const roomParam = (parsed.searchParams.get("room") || "").trim().toUpperCase();
+        if (/^[A-Z0-9]{4,10}$/.test(roomParam)) return roomParam;
+      }
+    } catch (_) {}
+    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    return clean.length >= 4 && clean.length <= 10 ? clean : "";
+  }
+
   static getCodeFromURL() {
     try {
       if (typeof window === "undefined" || !window.location) return "";
@@ -48,6 +69,76 @@ window.KosharyShop.CoopManager = class CoopManager {
       return /^[A-Z0-9]{4,10}$/.test(raw) ? raw : "";
     } catch (_) {
       return "";
+    }
+  }
+
+  static loadLocalProfile() {
+    try {
+      const raw = localStorage.getItem(CoopManager.PROFILE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === "object") {
+          return {
+            name: String(p.name || "").slice(0, 18),
+            station: ["prep", "serve", "all"].includes(p.station) ? p.station : "all",
+          };
+        }
+      }
+    } catch (_) {}
+    return { name: "", station: "all" };
+  }
+
+  static saveLocalProfile(profile) {
+    try {
+      localStorage.setItem(CoopManager.PROFILE_KEY, JSON.stringify(profile));
+    } catch (_) {}
+  }
+
+  static getSavedFriends() {
+    try {
+      const raw = localStorage.getItem(CoopManager.FRIENDS_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static saveFriend(name, code) {
+    const cleanCode = CoopManager.extractCode(code);
+    if (!cleanCode) return CoopManager.getSavedFriends();
+    const cleanName = String(name || "").trim().slice(0, 20) || cleanCode;
+    const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
+    list.unshift({ name: cleanName, code: cleanCode, savedAt: Date.now() });
+    if (list.length > 8) list.length = 8;
+    try {
+      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(list));
+    } catch (_) {}
+    return list;
+  }
+
+  static removeFriend(code) {
+    const cleanCode = CoopManager.extractCode(code);
+    const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
+    try {
+      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(list));
+    } catch (_) {}
+    return list;
+  }
+
+  setProfile(name, station) {
+    if (typeof name === "string") {
+      this.localProfile.name = name.trim().slice(0, 18);
+    }
+    if (station && ["prep", "serve", "all"].includes(station)) {
+      this.localProfile.station = station;
+    }
+    CoopManager.saveLocalProfile(this.localProfile);
+    if (this.isConnected()) {
+      this.send({ type: "profile", profile: { ...this.localProfile } });
+    }
+    if (typeof this.callbacks.onRosterChange === "function") {
+      this.callbacks.onRosterChange();
     }
   }
 
@@ -91,6 +182,7 @@ window.KosharyShop.CoopManager = class CoopManager {
 
     this.role = "host";
     this.roomCode = (customCode || CoopManager.generateCode()).toUpperCase();
+    this.partnerProfile = null;
     this._reconnectAttempts = 0;
     this._setStatus("connecting");
 
@@ -107,7 +199,6 @@ window.KosharyShop.CoopManager = class CoopManager {
         incomingConn.close();
         return;
       }
-      // Replace stale connection if friend reconnects
       if (this.conn && this.conn !== incomingConn) {
         try {
           this.conn.close();
@@ -126,7 +217,6 @@ window.KosharyShop.CoopManager = class CoopManager {
 
     this.peer.on("error", (err) => {
       if (err && err.type === "unavailable-id" && !customCode) {
-        // Collision on random room code -> regenerate seamlessly
         this.hostRoom(CoopManager.generateCode());
         return;
       }
@@ -136,12 +226,9 @@ window.KosharyShop.CoopManager = class CoopManager {
     return this.roomCode;
   }
 
-  joinRoom(code) {
-    const cleanCode = String(code || "")
-      .trim()
-      .toUpperCase()
-      .replace(/[^A-Z0-9]/g, "");
-    if (cleanCode.length < 4) {
+  joinRoom(codeOrLink) {
+    const cleanCode = CoopManager.extractCode(codeOrLink);
+    if (!cleanCode) {
       this._setStatus("error", "invalid_code");
       return false;
     }
@@ -151,6 +238,7 @@ window.KosharyShop.CoopManager = class CoopManager {
 
     this.role = "guest";
     this.roomCode = cleanCode;
+    this.partnerProfile = null;
     this._reconnectAttempts = 0;
     this._setStatus("connecting");
 
@@ -235,6 +323,7 @@ window.KosharyShop.CoopManager = class CoopManager {
       this._lastPongAt = Date.now();
       this._setStatus("connected");
       this._startHeartbeat();
+      this.send({ type: "profile", profile: { ...this.localProfile } });
       if (typeof this.callbacks.onPeerConnected === "function") {
         this.callbacks.onPeerConnected(this.role);
       }
@@ -250,6 +339,18 @@ window.KosharyShop.CoopManager = class CoopManager {
         this._lastPongAt = Date.now();
         return;
       }
+      if (msg.type === "profile" && msg.profile) {
+        this.partnerProfile = {
+          name: String(msg.profile.name || "").slice(0, 18),
+          station: ["prep", "serve", "all"].includes(msg.profile.station)
+            ? msg.profile.station
+            : "all",
+        };
+        if (typeof this.callbacks.onRosterChange === "function") {
+          this.callbacks.onRosterChange();
+        }
+        return;
+      }
       if (typeof this.callbacks.onMessage === "function") {
         this.callbacks.onMessage(msg);
       }
@@ -258,6 +359,10 @@ window.KosharyShop.CoopManager = class CoopManager {
     conn.on("close", () => {
       this._stopHeartbeat();
       if (this.conn === conn) this.conn = null;
+      this.partnerProfile = null;
+      if (typeof this.callbacks.onRosterChange === "function") {
+        this.callbacks.onRosterChange();
+      }
       if (this.role === "host") {
         this._setStatus("waiting");
       } else if (this.role === "guest") {
@@ -298,7 +403,6 @@ window.KosharyShop.CoopManager = class CoopManager {
     }
   }
 
-  /** Throttled state broadcast (~15 Hz) from Host to Guest. */
   maybeSendSnapshot(snapshot, force = false) {
     if (this.role !== "host" || !this.isConnected()) return false;
     const now = Date.now();
@@ -332,10 +436,14 @@ window.KosharyShop.CoopManager = class CoopManager {
 
     this.role = "solo";
     this.roomCode = "";
+    this.partnerProfile = null;
     if (!silent) {
       this._setStatus("off");
     } else {
       this.status = "off";
+    }
+    if (typeof this.callbacks.onRosterChange === "function") {
+      this.callbacks.onRosterChange();
     }
   }
 };

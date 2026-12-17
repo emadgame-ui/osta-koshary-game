@@ -104,10 +104,12 @@
             <p class="subtitle" data-i18n="pauseDesc">لا تدع الصلصة تبرد — الزبائن الجائعون في انتظارك!</p>
             <div class="card-actions">
               <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resumeBtn">استئناف العمل</button>
-              <button id="pauseUpgradesBtn" class="secondary-btn" type="button" data-i18n="sidePanelBtn">التطويرات</button>
+              <button id="pauseUpgradesBtn" class="secondary-btn" type="button"
+                data-i18n="sidePanelBtn">التطويرات</button>
               <button id="pauseCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
               <button id="pauseDeviceBtn" class="secondary-btn" type="button">💻 لابتوب</button>
-              <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط التقدم</button>
+              <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط
+                التقدم</button>
             </div>
           </div>
         </section>
@@ -161,41 +163,108 @@
           </div>
         </section>
 
-        <!-- ONLINE CO-OP (PLAY WITH FRIEND) OVERLAY -->
+        <!-- FRIENDS & ONLINE CO-OP MENUS OVERLAY -->
         <section id="coopOverlay" class="overlay" aria-modal="true">
           <div class="card coop-card">
-            <div class="card-tag mint-tag" data-i18n="coopTag">لعب تعاوني أونلاين</div>
-            <h2 data-i18n="coopTitle">العب مع صديقك في نفس العربة!</h2>
-            <p class="subtitle" data-i18n="coopDesc">استضف غرفة وشارك الكود أو الرابط مع صديقك لتعملا معاً في نفس اللحظة.</p>
-
-            <div class="coop-status-row">
+            <div class="coop-top-row">
+              <div class="card-tag mint-tag" data-i18n="coopTag">قائمة الأصدقاء والتعاوني</div>
               <span id="coopModalStatusPill" class="coop-status-pill status-off">فردي</span>
-              <span id="coopErrorText" class="coop-error-text" hidden></span>
+            </div>
+            <h2 data-i18n="coopTitle">العب مع أصدقائك</h2>
+
+            <!-- Sub-navigation tabs: Friends Hub | Host | Join | Roster -->
+            <div id="coopTabs" class="coop-tabs" role="tablist">
+              <button type="button" class="coop-tab active" data-coop-tab="hub" data-i18n="coopTabHub">الأصدقاء</button>
+              <button type="button" class="coop-tab" data-coop-tab="host" data-i18n="coopTabHost">استضافة</button>
+              <button type="button" class="coop-tab" data-coop-tab="join" data-i18n="coopTabJoin">انضمام</button>
+              <button type="button" class="coop-tab" data-coop-tab="roster" data-i18n="coopTabRoster">الفريق</button>
             </div>
 
-            <div class="coop-panels">
+            <span id="coopErrorText" class="coop-error-text" hidden></span>
+
+            <!-- VIEW 1: FRIENDS HUB MENU -->
+            <div id="coopViewHub" class="coop-view active">
+              <div class="coop-profile-strip">
+                <label class="coop-field">
+                  <span data-i18n="coopNicknameLabel">اسمك في العربة:</span>
+                  <input id="coopNicknameInput" class="coop-input small-input" type="text" maxlength="18" data-i18n-placeholder="coopNicknamePlaceholder" placeholder="مثلاً: أسطى كريم" />
+                </label>
+                <div class="coop-field">
+                  <span data-i18n="coopStationLabel">دورك المفضل:</span>
+                  <select id="coopStationSelect" class="coop-select">
+                    <option value="all" data-i18n="stationAll">⭐ الكل معاً</option>
+                    <option value="prep" data-i18n="stationPrep">🍲 تجهيز الأطباق</option>
+                    <option value="serve" data-i18n="stationServe">💰 تقديم وكاشير</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="coop-hub-actions">
+                <button id="hubHostBtn" class="primary-btn" type="button" data-i18n="coopHostBtn">استضافة عربة جديدة</button>
+                <button id="hubJoinBtn" class="secondary-btn" type="button" data-i18n="coopGoJoinBtn">انضمام لعربة صديق</button>
+                <button id="hubQuickCopyBtn" class="ui-btn" type="button" hidden data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+              </div>
+
+              <div class="saved-friends-box">
+                <h4 data-i18n="coopSavedFriendsTitle">الأصدقاء المحفوظون</h4>
+                <div id="savedFriendsList" class="saved-friends-list"></div>
+              </div>
+            </div>
+
+            <!-- VIEW 2: HOST ROOM MENU -->
+            <div id="coopViewHost" class="coop-view">
+              <p class="subtitle compact-sub" data-i18n="coopHostDesc">أنشئ غرفة وشارك الكود أو رابط الدعوة مع صديقك لتعملا معاً مباشرة.</p>
               <div class="coop-box">
-                <button id="hostRoomBtn" class="primary-btn" type="button" data-i18n="coopHostBtn">إنشاء غرفة (مضيف)</button>
                 <div id="hostCodeArea" class="host-code-area" hidden>
                   <span data-i18n="coopRoomLabel">كود الغرفة:</span>
                   <strong id="coopRoomCodeText" class="room-code-badge">------</strong>
-                  <button id="copyInviteBtn" class="ui-btn" type="button" data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+                  <div class="coop-copy-row">
+                    <button id="copyCodeBtn" class="ui-btn" type="button" data-i18n="coopCopyCode">نسخ الكود</button>
+                    <button id="copyInviteBtn" class="ui-btn" type="button" data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button id="hostRoomBtn" class="secondary-btn" type="button" data-i18n="coopNewCodeBtn">توليد كود جديد</button>
+                  <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ الوردية معاً!</button>
                 </div>
               </div>
+              <div id="hostRosterPreview" class="roster-list"></div>
+            </div>
 
+            <!-- VIEW 3: JOIN ROOM MENU -->
+            <div id="coopViewJoin" class="coop-view">
               <div class="coop-box">
-                <span class="coop-join-label" data-i18n="coopJoinTitle">أو انضم لغرفة صديقك:</span>
+                <span class="coop-join-label" data-i18n="coopJoinTitle">أدخل كود الغرفة أو الصق رابط الدعوة:</span>
                 <div class="coop-join-row">
-                  <input id="joinCodeInput" class="coop-input" type="text" maxlength="10" autocomplete="off" data-i18n-placeholder="coopCodePlaceholder" placeholder="أدخل كود الغرفة" />
-                  <button id="joinRoomBtn" class="primary-btn" type="button" data-i18n="coopJoinBtn">انضمام</button>
+                  <input id="joinCodeInput" class="coop-input" type="text" maxlength="160" autocomplete="off" data-i18n-placeholder="coopCodePlaceholder" placeholder="كود الغرفة أو رابط ?room=..." />
+                  <button id="joinRoomBtn" class="primary-btn" type="button" data-i18n="coopJoinBtn">انضمام للعربة</button>
+                </div>
+                <div class="coop-save-friend-row">
+                  <input id="saveFriendNameInput" class="coop-input small-input" type="text" maxlength="20" data-i18n-placeholder="coopFriendNamePlaceholder" placeholder="اسم الصديق" />
+                  <button id="saveFriendBtn" class="ui-btn" type="button" data-i18n="coopSaveFriendBtn">حفظ الصديق</button>
                 </div>
               </div>
             </div>
 
-            <div class="card-actions">
-              <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ الوردية معاً!</button>
+            <!-- VIEW 4: IN-GAME ROSTER & SYNC STATUS MENU -->
+            <div id="coopViewRoster" class="coop-view">
+              <div id="coopSyncBanner" class="sync-banner"></div>
+              <div class="station-switch-row">
+                <span data-i18n="coopStationLabel">دورك المفضل:</span>
+                <div class="station-pills">
+                  <button type="button" class="ui-btn station-pill" data-station-choice="all" data-i18n="stationAll">⭐ الكل معاً</button>
+                  <button type="button" class="ui-btn station-pill" data-station-choice="prep" data-i18n="stationPrep">🍲 تجهيز الأطباق</button>
+                  <button type="button" class="ui-btn station-pill" data-station-choice="serve" data-i18n="stationServe">💰 تقديم وكاشير</button>
+                </div>
+              </div>
+              <h4 class="roster-heading" data-i18n="coopRosterTitle">الفريق المتصل وحالة المزامنة</h4>
+              <div id="inGameRosterList" class="roster-list"></div>
+            </div>
+
+            <div class="card-actions coop-footer-actions">
+              <button id="coopResumeBtn" class="primary-btn" type="button" hidden data-i18n="coopResumeShift">متابعة اللعب</button>
               <button id="coopReconnectBtn" class="secondary-btn" type="button" hidden data-i18n="coopReconnectBtn">إعادة الاتصال</button>
-              <button id="coopLeaveBtn" class="danger-btn" type="button" hidden data-i18n="coopLeaveBtn">العودة للعب الفردي</button>
+              <button id="coopLeaveBtn" class="danger-btn" type="button" hidden data-i18n="coopLeaveBtn">مغادرة الغرفة</button>
               <button id="coopBackBtn" class="secondary-btn" type="button" data-i18n="coopBackBtn">إغلاق</button>
             </div>
           </div>
