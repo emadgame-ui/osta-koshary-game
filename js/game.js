@@ -10,7 +10,9 @@ window.KosharyShop = window.KosharyShop || {};
   const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, UpgradeShop, CoopManager } =
     window.KosharyShop;
 
-  const SAVE_KEY = "ostaKosharySaveV1";
+  const PLAYER_ID = CoopManager.getOrCreatePlayerId();
+  const SAVE_KEY = `ostaKosharySave_${PLAYER_ID}`;
+  const BEST_KEY = `ostaKosharyBestCash_${PLAYER_ID}`;
   const DEVICE_KEY = "ostaKosharyDeviceMode";
   const shopShell = document.getElementById("shopShell");
   const stageWrapper = document.getElementById("stageWrapper");
@@ -353,7 +355,13 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (coopErrorText) {
       coopErrorText.hidden = !detail;
-      coopErrorText.textContent = detail ? I18n.t(`coopErrors.${detail}`) : "";
+      if (detail) {
+        const errKey = `coopErrors.${detail}`;
+        const translated = I18n.t(errKey);
+        coopErrorText.textContent = translated === errKey ? I18n.t("coopErrors.network") : translated;
+      } else {
+        coopErrorText.textContent = "";
+      }
     }
     if (hostCodeArea) {
       hostCodeArea.hidden = !(role === "host" && code);
@@ -371,7 +379,7 @@ window.KosharyShop = window.KosharyShop || {};
       coopResumeBtn.hidden = game.state !== STATE.PLAYING;
     }
     if (coopReconnectBtn) {
-      coopReconnectBtn.hidden = !(role === "guest" && (status === "disconnected" || status === "error"));
+      coopReconnectBtn.hidden = !(role !== "solo" && (status === "disconnected" || status === "error"));
     }
     if (coopLeaveBtn) {
       coopLeaveBtn.hidden = role === "solo";
@@ -646,11 +654,13 @@ window.KosharyShop = window.KosharyShop || {};
     }
   }
 
-  // --- Safe Auto-Save & Persistence (Solo & Host only; Guest never overwrites solo save) ---
+  // --- Safe Auto-Save & Persistence (Strictly Solo-only & namespaced by playerId) ---
   function saveProgress() {
-    if (coop && coop.role === "guest") return;
+    // Never overwrite or merge personal solo save data while inside an online Co-op session
+    if (coop && coop.isActive()) return;
     try {
       const payload = {
+        playerId: PLAYER_ID,
         day: game.day,
         wallet: game.wallet,
         totalCash: game.totalCash,
@@ -660,7 +670,7 @@ window.KosharyShop = window.KosharyShop || {};
         muted: soundFX.muted,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-      localStorage.setItem("ostaKosharyBestCash", String(game.bestCash));
+      localStorage.setItem(BEST_KEY, String(game.bestCash));
       game.hasSavedRun =
         game.day > 1 ||
         game.wallet > 0 ||
@@ -672,11 +682,35 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function loadProgress() {
+    // Reset in-memory solo defaults before hydrating this playerId's save
+    game.day = 1;
+    game.dayTimeLeft = CONFIG.DAY_DURATION;
+    game.dayCash = 0;
+    game.dayGoal = CONFIG.getDayGoal(1);
+    game.dayBowls = 0;
+    game.wallet = 0;
+    game.totalCash = 0;
+    game.bestCash = 0;
+    game.combo = 0;
+    game.upgrades = defaultUpgrades();
+    game.hasSavedRun = false;
+
     try {
-      const legacyBest = Number(localStorage.getItem("ostaKosharyBestCash") || 0);
-      const raw = localStorage.getItem(SAVE_KEY);
+      const scopedBest = Number(localStorage.getItem(BEST_KEY) || 0);
+      let raw = localStorage.getItem(SAVE_KEY);
+
+      // One-time migration if this browser has legacy solo data without a playerId namespace
       if (!raw) {
-        game.bestCash = legacyBest;
+        const legacyRaw = localStorage.getItem("ostaKosharySaveV1");
+        if (legacyRaw) {
+          raw = legacyRaw;
+          localStorage.setItem(SAVE_KEY, legacyRaw);
+        }
+      }
+
+      const legacyBest = Number(localStorage.getItem("ostaKosharyBestCash") || 0);
+      if (!raw) {
+        game.bestCash = Math.max(scopedBest, legacyBest);
         return;
       }
       const data = JSON.parse(raw);
@@ -685,7 +719,7 @@ window.KosharyShop = window.KosharyShop || {};
       game.day = Math.max(1, Number(data.day) || 1);
       game.wallet = Math.max(0, Number(data.wallet) || 0);
       game.totalCash = Math.max(0, Number(data.totalCash) || 0);
-      game.bestCash = Math.max(legacyBest, Number(data.bestCash) || 0);
+      game.bestCash = Math.max(scopedBest, legacyBest, Number(data.bestCash) || 0);
       game.combo = Math.max(0, Number(data.combo) || 0);
       game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
       if (data.muted) {
@@ -700,6 +734,26 @@ window.KosharyShop = window.KosharyShop || {};
     } catch (_) {
       // Corrupt save fallback
     }
+  }
+
+  /** Initializes a clean Co-op room session without touching either player's Solo save. */
+  function initCoopRoomState() {
+    game.day = 1;
+    game.dayTimeLeft = CONFIG.DAY_DURATION;
+    game.dayCash = 0;
+    game.dayGoal = CONFIG.getDayGoal(1);
+    game.dayBowls = 0;
+    game.wallet = 0;
+    game.totalCash = 0;
+    game.combo = 0;
+    game.goalBonusClaimed = false;
+    game.upgrades = defaultUpgrades();
+    counter.resetDay(game.upgrades);
+    customers.resetDay();
+    helpers.resetDay();
+    particles.clear();
+    updateSummaryChip();
+    renderSidePanel();
   }
 
   function resetAllProgress(stayInMenu = false) {
@@ -1586,6 +1640,7 @@ window.KosharyShop = window.KosharyShop || {};
     hubHostBtn.addEventListener("click", () => {
       soundFX.unlock();
       if (!coop.roomCode || coop.role !== "host") {
+        initCoopRoomState();
         coop.hostRoom();
       }
       setCoopTab("host");
@@ -1614,6 +1669,7 @@ window.KosharyShop = window.KosharyShop || {};
   if (hostRoomBtn) {
     hostRoomBtn.addEventListener("click", () => {
       soundFX.unlock();
+      initCoopRoomState();
       coop.hostRoom();
       setCoopTab("host");
     });

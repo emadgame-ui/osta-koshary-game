@@ -143,6 +143,9 @@ window.KosharyShop.I18n = (function () {
         peerjs_missing: "مكتبة PeerJS غير محملة (تأكد من الاتصال بالإنترنت).",
         invalid_code: "أدخل كود غرفة صحيح (4 إلى 10 أحرف).",
         room_not_found: "لم يتم العثور على الغرفة — تأكد من الكود أو أن المضيف فتح الغرفة.",
+        connection_timeout: "انتهت مهلة الاتصال — تأكد من أن صديقك أونلاين واضغط إعادة الاتصال.",
+        signaling_timeout: "تعذر الوصول لخادم الإشارة، حاول مجدداً.",
+        ice_failed: "فشل اتصال WebRTC بسبب قيود الشبكة/NAT — جرب شبكة أخرى أو إعادة الاتصال.",
         network: "حدث خطأ في الشبكة، حاول مجدداً.",
       },
 
@@ -400,6 +403,9 @@ window.KosharyShop.I18n = (function () {
         peerjs_missing: "PeerJS failed to load (check your internet connection).",
         invalid_code: "Enter a valid room code (4-10 characters).",
         room_not_found: "Room not found — verify the code or make sure Host is open.",
+        connection_timeout: "Connection timed out — ensure Host is online and click Reconnect.",
+        signaling_timeout: "Signaling server timed out — please retry.",
+        ice_failed: "WebRTC ICE negotiation failed behind strict NAT/firewall — try another network.",
         network: "Network error — please try again.",
       },
 
