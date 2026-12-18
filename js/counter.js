@@ -232,20 +232,20 @@ window.KosharyShop.CounterStation = class CounterStation {
       this.slots[1].y = 488;
 
       const coords = {
-        rice:    { x: 525, y: 356, r: 44 },
-        pasta:   { x: 638, y: 356, r: 44 },
-        hommos:  { x: 752, y: 356, r: 42 },
-        salsa:   { x: 868, y: 356, r: 44 },
-        daa:     { x: 575, y: 486, r: 44 },
-        shatta:  { x: 710, y: 486, r: 44 },
+        rice: { x: 525, y: 356, r: 44 },
+        pasta: { x: 638, y: 356, r: 44 },
+        hommos: { x: 752, y: 356, r: 42 },
+        salsa: { x: 868, y: 356, r: 44 },
+        daa: { x: 575, y: 486, r: 44 },
+        shatta: { x: 710, y: 486, r: 44 },
         takleya: { x: 852, y: 486, r: 48 },
       };
       for (const p of this.pots) Object.assign(p, coords[p.id]);
 
       const dCoords = {
         rozBelLaban: { x: 204, y: 365, r: 35 },
-        omAli:       { x: 314, y: 365, r: 35 },
-        qashouta:    { x: 424, y: 365, r: 35 },
+        omAli: { x: 314, y: 365, r: 35 },
+        qashouta: { x: 424, y: 365, r: 35 },
       };
       for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
       return;
@@ -270,20 +270,20 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.trashBin.y = row0Y + 2;
 
     const pCoords = {
-      rice:    { x: 82,  y: row1Y, r: 42 },
-      pasta:   { x: 202, y: row1Y, r: 42 },
-      hommos:  { x: 322, y: row1Y, r: 41 },
-      salsa:   { x: 446, y: row1Y, r: 42 },
-      daa:     { x: 136, y: row2Y, r: 43 },
-      shatta:  { x: 270, y: row2Y, r: 43 },
+      rice: { x: 82, y: row1Y, r: 42 },
+      pasta: { x: 202, y: row1Y, r: 42 },
+      hommos: { x: 322, y: row1Y, r: 41 },
+      salsa: { x: 446, y: row1Y, r: 42 },
+      daa: { x: 136, y: row2Y, r: 43 },
+      shatta: { x: 270, y: row2Y, r: 43 },
       takleya: { x: 404, y: row2Y, r: 45 },
     };
     for (const p of this.pots) Object.assign(p, pCoords[p.id]);
 
     const dCoords = {
       rozBelLaban: { x: 136, y: row3Y, r: 36 },
-      omAli:       { x: 270, y: row3Y, r: 36 },
-      qashouta:    { x: 404, y: row3Y, r: 36 },
+      omAli: { x: 270, y: row3Y, r: 36 },
+      qashouta: { x: 404, y: row3Y, r: 36 },
     };
     for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
   }
@@ -360,6 +360,17 @@ window.KosharyShop.CounterStation = class CounterStation {
     return this.getStock(id) <= this.getLowThreshold(id);
   }
 
+  hasAnyAvailable(upgrades = null) {
+    const cfg = window.KosharyShop.CONFIG;
+    for (const ing of cfg.INGREDIENTS || []) {
+      if (this.isAvailable(ing.id, upgrades)) return true;
+    }
+    for (const d of cfg.DESSERTS || []) {
+      if (this.isAvailable(d.id, upgrades)) return true;
+    }
+    return false;
+  }
+
   getLowStockCount(upgrades = null) {
     const cfg = window.KosharyShop.CONFIG;
     let count = 0;
@@ -370,17 +381,6 @@ window.KosharyShop.CounterStation = class CounterStation {
       if (this.isLowStock(d.id, upgrades)) count++;
     }
     return count;
-  }
-
-  hasAnyAvailable(upgrades = null) {
-    const cfg = window.KosharyShop.CONFIG;
-    for (const ing of cfg.INGREDIENTS || []) {
-      if (this.isAvailable(ing.id, upgrades)) return true;
-    }
-    for (const d of cfg.DESSERTS || []) {
-      if (this.isAvailable(d.id, upgrades)) return true;
-    }
-    return false;
   }
 
   addStock(id, qty) {
@@ -481,11 +481,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     // Prevent prepping depleted ingredients/desserts until restocked via Supply Phone
     if (this.isOutOfStock(pot.id, upgrades)) {
       particles.addReaction(pot.x, pot.y - 45, I18n.t("stockEmpty"), "#ff595e", 1.0);
-      if (soundFX && typeof soundFX.playOutOfStock === "function") {
-        soundFX.playOutOfStock();
-      } else if (soundFX && typeof soundFX.playTrash === "function") {
-        soundFX.playTrash();
-      }
+      soundFX.playTrash();
       return { ok: false, reason: "out_of_stock" };
     }
 
