@@ -344,9 +344,10 @@ window.KosharyShop.CONFIG = {
 
   // Cosmetic Cart Skins (purchasable & persistent)
   SKINS: [
-    { id: "classic", icon: "🎨", cost: 0,   stripes: ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"] },
-    { id: "ramadan", icon: "🏮", cost: 160, stripes: ["#4c1d95", "#fbbf24", "#7c2d12", "#fef3c7"] },
-    { id: "neon",    icon: "✨", cost: 260, stripes: ["#0ea5e9", "#ec4899", "#facc15", "#111827"] },
+    { id: "classic",   icon: "🎨", cost: 0,   stripes: ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"] },
+    { id: "christmas", icon: "🎄", cost: 0,   stripes: ["#b91c1c", "#15803d", "#fef3c7", "#dc2626"] },
+    { id: "ramadan",   icon: "🏮", cost: 160, stripes: ["#4c1d95", "#fbbf24", "#7c2d12", "#fef3c7"] },
+    { id: "neon",      icon: "✨", cost: 260, stripes: ["#0ea5e9", "#ec4899", "#facc15", "#111827"] },
   ],
 
   // Weather types (auto-rotates by day, rain gives hot food bonus!)

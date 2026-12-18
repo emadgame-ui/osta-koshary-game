@@ -21,8 +21,18 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
       });
     }
 
-    this.ownedSkins = ["classic"];
+    this.ownedSkins = ["classic", "christmas"];
     this.activeSkin = "classic";
+    this.snowflakes = [];
+    for (let i = 0; i < 48; i++) {
+      this.snowflakes.push({
+        x: Math.random() * 1024,
+        y: Math.random() * 600,
+        r: 2 + Math.random() * 3.2,
+        speed: 45 + Math.random() * 55,
+        drift: Math.random() * Math.PI * 2,
+      });
+    }
     this.missions = []; // [{ id, progress, target, reward, icon, claimed }]
     this.quickChange = null; // { paid, change, bonus, timer }
   }
@@ -144,6 +154,18 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
       if (this.quickChange.timer <= 0) this.quickChange = null;
     }
 
+    if (this.activeSkin === "christmas") {
+      for (const s of this.snowflakes) {
+        s.y += s.speed * dt;
+        s.drift += dt * 1.4;
+        s.x += Math.sin(s.drift) * 18 * dt;
+        if (s.y > 620) {
+          s.y = -12;
+          s.x = Math.random() * 1024;
+        }
+      }
+    }
+
     if (this.weather === "rain") {
       for (const r of this.raindrops) {
         r.y += r.speed * dt;
@@ -157,6 +179,55 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
   }
 
   drawWeather(ctx, bounds, time = 0) {
+    if (this.activeSkin === "christmas") {
+      // Soft falling snowflakes
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      for (const s of this.snowflakes) {
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Twinkling Christmas string lights along the awning
+      const colors = ["#ff3b30", "#34c759", "#ffcc00", "#5ac8fa"];
+      const startX = bounds ? bounds.left + 32 : 32;
+      const endX = bounds ? bounds.right - 32 : 992;
+      const topY = (bounds ? bounds.top : 0) + 34;
+      ctx.strokeStyle = "#14532d";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(startX, topY);
+      ctx.lineTo(endX, topY);
+      ctx.stroke();
+
+      let idx = 0;
+      for (let x = startX + 20; x < endX; x += 56) {
+        const c = colors[idx % colors.length];
+        const pulse = 0.65 + 0.35 * Math.sin(time * 4.5 + idx * 0.9);
+        const by = topY + 6 + Math.sin(idx * 0.7) * 2;
+        const glow = ctx.createRadialGradient(x, by, 1, x, by, 18);
+        glow.addColorStop(0, c);
+        glow.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.globalAlpha = pulse * 0.65;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x, by, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = c;
+        ctx.strokeStyle = "#1a110d";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(x, by, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        idx++;
+      }
+      ctx.restore();
+    }
+
     if (this.weather === "rain") {
       ctx.save();
       ctx.strokeStyle = "rgba(180, 224, 255, 0.55)";
@@ -283,7 +354,8 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
   hydrateSave(data) {
     if (!data || typeof data !== "object") return;
     if (Array.isArray(data.ownedSkins) && data.ownedSkins.length > 0) {
-      this.ownedSkins = data.ownedSkins.slice();
+      const merged = new Set(["classic", "christmas", ...data.ownedSkins]);
+      this.ownedSkins = [...merged];
     }
     if (typeof data.activeSkin === "string" && this.ownedSkins.includes(data.activeSkin)) {
       this.activeSkin = data.activeSkin;
