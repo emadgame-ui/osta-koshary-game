@@ -233,6 +233,59 @@ window.KosharyShop.I18n = (function () {
         restockWait: "📦 انتظر التوريد",
       },
 
+      // Dynamic Cairo Street Events
+      streetEvents: {
+        matchOver: {
+          title: "⚽ الماتش خلص!",
+          desc: "طوفان زبائن • بقشيش ×2!",
+        },
+        powerOut: {
+          title: "🕯️ قطع نور!",
+          desc: "لمبة جاز دافية • صبر أطول!",
+        },
+        baladeya: {
+          title: "🚨 البلدية معدية!",
+          desc: "قدّم طلباً سريعاً لتفادي الغرامة!",
+          cleared: "عدّت على خير! +20 ج.م",
+          fined: "غرامة بلدية -{fee} ج.م",
+        },
+        healthCheck: {
+          title: "📸 تفتيش وفود بلوجر!",
+          desc: "خدمة مثالية = سمعة ومكافأة!",
+          cleared: "تقييم ممتاز! +30 ج.م",
+        },
+      },
+
+      // Shop Evolution Tiers
+      shopTiers: {
+        t1: "🛒 عربية شارع",
+        t2: "🏪 كشك نيون",
+        t3: "🏛️ إمبراطورية وسط البلد",
+        evolvedToast: "🎉 تطوّر المحل إلى: {name}!",
+      },
+
+      // VIP & Special Customer Archetypes
+      vip: {
+        teacher: "مُدرّس",
+        blogger: "فود بلوجر ★",
+        kindYouth: "شاب جدع",
+        kindBoost: "دعوة حلوة! +صبر",
+        bloggerBoost: "مراجعة 5 نجوم! ★",
+      },
+
+      // Crazy Rush Mode
+      rushMode: {
+        btn: "⚡ تحدي 3 دقائق",
+        badge: "تحدي المجنونة",
+        title: "انتهى التحدي!",
+        bestLabel: "أعلى سكور: {score} ج.م",
+        strikesLabel: "أخطاء: {n}/{max}",
+        subtitleWin: "وحش! صمدت 3 دقائق وحققت {cash} ج.م!",
+        subtitleLose: "خلصت الفرص! حققت {cash} ج.م — جرّب تاني!",
+        retryBtn: "العب تاني ⚡",
+        backMenuBtn: "القائمة الرئيسية",
+      },
+
       // Ingredients (concise short names for bubbles & pots)
       ingredients: {
         rice: { label: "أرز وعدس", short: "أرز" },
@@ -553,6 +606,55 @@ window.KosharyShop.I18n = (function () {
         breather: "☕ Prep Breather",
         closing: "🌙 Closing Soon",
         restockWait: "📦 Wait Restock",
+      },
+
+      streetEvents: {
+        matchOver: {
+          title: "⚽ Match Just Ended!",
+          desc: "Crowd rush • 2x Tips!",
+        },
+        powerOut: {
+          title: "🕯️ Power Outage!",
+          desc: "Warm lantern vibe • Extra patience!",
+        },
+        baladeya: {
+          title: "🚨 Patrol Passing!",
+          desc: "Serve fast to avoid a fine!",
+          cleared: "Cleared safely! +20 EGP",
+          fined: "Patrol fine -{fee} EGP",
+        },
+        healthCheck: {
+          title: "📸 Food Blogger Visit!",
+          desc: "Perfect serve = huge rating boost!",
+          cleared: "5-Star Shoutout! +30 EGP",
+        },
+      },
+
+      shopTiers: {
+        t1: "🛒 Street Cart",
+        t2: "🏪 Neon Kiosk",
+        t3: "🏛️ Downtown Empire",
+        evolvedToast: "🎉 Shop Evolved: {name}!",
+      },
+
+      vip: {
+        teacher: "Teacher",
+        blogger: "Blogger ★",
+        kindYouth: "Kind Local",
+        kindBoost: "Good Vibes! +Patience",
+        bloggerBoost: "5-Star Review! ★",
+      },
+
+      rushMode: {
+        btn: "⚡ 3-Min Rush",
+        badge: "CRAZY RUSH",
+        title: "Rush Finished!",
+        bestLabel: "Best Rush: {score} EGP",
+        strikesLabel: "Strikes: {n}/{max}",
+        subtitleWin: "Legend! You survived 3 mins and earned {cash} EGP!",
+        subtitleLose: "Out of strikes! Scored {cash} EGP — try again!",
+        retryBtn: "Play Again ⚡",
+        backMenuBtn: "Main Menu",
       },
 
       ingredients: {

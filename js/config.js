@@ -340,6 +340,58 @@ window.KosharyShop.CONFIG = {
     CLOSING_START: 0.88,      // shift progress where arrivals wind down
   },
 
+  // Dynamic Cairo Street Events (random fun twists mid-shift)
+  STREET_EVENTS: {
+    FIRST_EVENT_DELAY: 16,    // seconds into shift before first event can trigger
+    COOLDOWN_MIN: 20,         // min seconds between events
+    COOLDOWN_MAX: 34,         // max seconds between events
+    LIST: [
+      { id: "matchOver",   duration: 18, icon: "⚽", tipMult: 2.0, patienceMult: 1.0,  fine: 0 },
+      { id: "powerOut",    duration: 15, icon: "🕯️", tipMult: 1.2, patienceMult: 0.78, fine: 0 },
+      { id: "baladeya",    duration: 13, icon: "🚨", tipMult: 1.0, patienceMult: 1.0,  fine: 15 },
+      { id: "healthCheck", duration: 16, icon: "📸", tipMult: 1.5, patienceMult: 1.0,  fine: 0 },
+    ],
+  },
+
+  // Shop Evolution Tiers (Street Cart -> Neon Kiosk -> Downtown Empire)
+  SHOP_TIERS: [
+    { tier: 1, minTotalCash: 0,    priceMult: 1.0,  icon: "🛒" },
+    { tier: 2, minTotalCash: 450,  priceMult: 1.15, icon: "🏪" },
+    { tier: 3, minTotalCash: 1100, priceMult: 1.32, icon: "🏛️" },
+  ],
+
+  // Shop Reputation / Rating (1.0 - 5.0 stars)
+  RATING: {
+    MIN: 1.0,
+    MAX: 5.0,
+    START: 3.0,
+    GOOD_SERVE_GAIN: 0.08,
+    BLOGGER_BONUS_GAIN: 0.35,
+    EVENT_BONUS_GAIN: 0.15,
+    MISTAKE_LOSS: 0.18,
+    IMPATIENT_LOSS: 0.24,
+  },
+
+  // Crazy Shift Challenge Mode (3-minute high-score sprint with 3 strikes)
+  RUSH_MODE: {
+    DURATION: 180,
+    MAX_STRIKES: 3,
+  },
+
+  getShopTier(totalCash = 0) {
+    const tiers = this.SHOP_TIERS || [];
+    let current = tiers[0] || { tier: 1, minTotalCash: 0, priceMult: 1.0, icon: "🛒" };
+    for (const t of tiers) {
+      if (totalCash >= t.minTotalCash) current = t;
+    }
+    return current;
+  },
+
+  getRatingMultiplier(rating = 3.0) {
+    const clamped = Math.max(1, Math.min(5, rating));
+    return Number((0.8 + (clamped - 1) * 0.14).toFixed(2));
+  },
+
   getDayGoal(day) {
     return 110 + (day - 1) * 75;
   },

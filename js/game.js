@@ -7,7 +7,7 @@
 window.KosharyShop = window.KosharyShop || {};
 
 (function () {
-  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, SupplyPhone, UpgradeShop, CoopManager } =
+  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, SupplyPhone, StreetEventManager, UpgradeShop, CoopManager } =
     window.KosharyShop;
 
   const PLAYER_ID = CoopManager.getOrCreatePlayerId();
@@ -104,6 +104,7 @@ window.KosharyShop = window.KosharyShop || {};
   const muteBtn = document.getElementById("muteBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const startBtn = document.getElementById("startBtn");
+  const startRushBtn = document.getElementById("startRushBtn");
   const resumeBtn = document.getElementById("resumeBtn");
   const pauseUpgradesBtn = document.getElementById("pauseUpgradesBtn");
   const pauseDeviceBtn = document.getElementById("pauseDeviceBtn");
@@ -124,6 +125,7 @@ window.KosharyShop = window.KosharyShop || {};
   const customers = new CustomerManager();
   const helpers = new HelperCrew();
   const supply = new SupplyPhone();
+  const events = new StreetEventManager();
   window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
@@ -459,6 +461,11 @@ window.KosharyShop = window.KosharyShop || {};
     wallet: 0,
     totalCash: 0,
     bestCash: 0,
+    bestRushScore: 0,
+    rating: (CONFIG.RATING && CONFIG.RATING.START) || 3.0,
+    shopTier: 1,
+    rushMode: false,
+    rushStrikes: 0,
     combo: 0,
     goalBonusClaimed: false,
     hasSavedRun: false,
@@ -684,6 +691,8 @@ window.KosharyShop = window.KosharyShop || {};
         wallet: game.wallet,
         totalCash: game.totalCash,
         bestCash: game.bestCash,
+        bestRushScore: game.bestRushScore,
+        rating: Number(game.rating.toFixed(2)),
         combo: game.combo,
         upgrades: game.upgrades,
         muted: soundFX.muted,
@@ -741,6 +750,12 @@ window.KosharyShop = window.KosharyShop || {};
       game.wallet = Math.max(0, Number(data.wallet) || 0);
       game.totalCash = Math.max(0, Number(data.totalCash) || 0);
       game.bestCash = Math.max(scopedBest, legacyBest, Number(data.bestCash) || 0);
+      game.bestRushScore = Math.max(0, Number(data.bestRushScore) || 0);
+      game.rating = Math.max(
+        1.0,
+        Math.min(5.0, Number(data.rating) || ((CONFIG.RATING && CONFIG.RATING.START) || 3.0))
+      );
+      game.shopTier = CONFIG.getShopTier(game.totalCash).tier;
       game.combo = Math.max(0, Number(data.combo) || 0);
       game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
       if (data.stock && typeof data.stock === "object") {
@@ -772,6 +787,10 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayBowls = 0;
     game.wallet = 0;
     game.totalCash = 0;
+    game.rating = (CONFIG.RATING && CONFIG.RATING.START) || 3.0;
+    game.shopTier = 1;
+    game.rushMode = false;
+    game.rushStrikes = 0;
     game.combo = 0;
     game.goalBonusClaimed = false;
     game.upgrades = defaultUpgrades();
@@ -779,6 +798,7 @@ window.KosharyShop = window.KosharyShop || {};
     customers.resetDay();
     helpers.resetDay();
     supply.reset();
+    events.reset(false);
     particles.clear();
     updateSummaryChip();
     renderSidePanel();
@@ -988,12 +1008,17 @@ window.KosharyShop = window.KosharyShop || {};
       wallet: game.wallet,
       totalCash: game.totalCash,
       bestCash: game.bestCash,
+      rating: Number(game.rating.toFixed(2)),
+      shopTier: game.shopTier,
+      rushMode: game.rushMode,
+      rushStrikes: game.rushStrikes,
       combo: game.combo,
       upgrades: { ...game.upgrades },
       activeSlotIndex: counter.activeSlotIndex,
       takleyaStock: counter.takleyaStock,
       stock: counter.getStockSnapshot(),
       deliveries: supply.serialize(),
+      activeEvent: events.serialize(),
       paceState: customers.paceState,
       breatherTimer: Number((customers.breatherTimer || 0).toFixed(2)),
       slots: counter.slots.map((s) => ({
@@ -1054,6 +1079,10 @@ window.KosharyShop = window.KosharyShop || {};
     game.wallet = snap.wallet;
     game.totalCash = snap.totalCash;
     game.bestCash = snap.bestCash;
+    if (typeof snap.rating === "number") game.rating = snap.rating;
+    if (typeof snap.shopTier === "number") game.shopTier = snap.shopTier;
+    if (typeof snap.rushMode === "boolean") game.rushMode = snap.rushMode;
+    if (typeof snap.rushStrikes === "number") game.rushStrikes = snap.rushStrikes;
     game.combo = snap.combo;
     game.upgrades = { ...defaultUpgrades(), ...(snap.upgrades || {}) };
 
@@ -1070,6 +1099,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (Array.isArray(snap.deliveries)) {
       supply.hydrate(snap.deliveries);
+    }
+    if ("activeEvent" in snap) {
+      events.hydrate(snap.activeEvent);
     }
     if (typeof snap.paceState === "string") {
       customers.paceState = snap.paceState;
@@ -1258,11 +1290,61 @@ window.KosharyShop = window.KosharyShop || {};
     return changed;
   }
 
+  function adjustRating(delta) {
+    const rCfg = CONFIG.RATING || {};
+    const minR = rCfg.MIN ?? 1.0;
+    const maxR = rCfg.MAX ?? 5.0;
+    game.rating = Math.max(minR, Math.min(maxR, Number((game.rating + delta).toFixed(2))));
+  }
+
+  function checkShopEvolution() {
+    const nextTier = CONFIG.getShopTier(game.totalCash);
+    if (nextTier.tier > game.shopTier) {
+      game.shopTier = nextTier.tier;
+      const tierName = I18n.t(`shopTiers.t${nextTier.tier}`);
+      const cx = view.isPortrait ? 270 : 512;
+      const cy = view.isPortrait ? 190 : 140;
+      particles.emitCoins(cx, cy + 30, 26);
+      particles.addReaction(cx, cy, I18n.t("shopTiers.evolvedToast", { name: tierName }), "#ffca3a", 1.25);
+      if (typeof soundFX.playDayComplete === "function") soundFX.playDayComplete();
+    }
+  }
+
+  function startRushMode() {
+    if (coop && coop.role === "guest") return;
+    soundFX.unlock();
+    enterFullscreenSafe();
+    game.rushMode = true;
+    game.rushStrikes = 0;
+    game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
+    game.dayCash = 0;
+    game.dayBowls = 0;
+    game.dayGoal = Math.max(250, game.bestRushScore);
+    game.goalBonusClaimed = false;
+    game.combo = 0;
+
+    counter.resetDay(game.upgrades, false);
+    customers.resetDay();
+    helpers.resetDay();
+    supply.reset();
+    events.reset(true);
+    particles.clear();
+    customers.spawnCustomer(Math.max(2, game.day), game.upgrades, counter);
+
+    game.state = STATE.PLAYING;
+    showOverlay(null);
+    updateSummaryChip();
+    renderSidePanel();
+    renderSupplyPhone();
+  }
+
   function startDay(dayNum) {
     if (coop && coop.role === "guest") {
       coop.sendAction({ type: "start_next_day" });
       return;
     }
+    game.rushMode = false;
+    game.rushStrikes = 0;
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -1285,6 +1367,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
     customers.resetDay();
     helpers.resetDay();
+    events.reset(false);
     particles.clear();
 
     game.state = STATE.PLAYING;
@@ -1325,10 +1408,22 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
-  function applyMistakePenalty(fx, fy) {
+  function applyMistakePenalty(fx, fy, isImpatient = false) {
+    const rCfg = CONFIG.RATING || {};
+    adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)));
+
     const sobeyLvl = game.upgrades.prepAssistant || 0;
     game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
     game.shakeTimer = 0.22;
+
+    if (game.rushMode) {
+      game.rushStrikes += 1;
+      const maxStrikes = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.MAX_STRIKES) || 3;
+      if (game.rushStrikes >= maxStrikes) {
+        endDay();
+        return;
+      }
+    }
 
     const maxFee = sobeyLvl >= 3 ? 0 : sobeyLvl === 2 ? 2 : 5;
     const fee = Math.min(maxFee, game.wallet);
@@ -1344,6 +1439,20 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderDayCompleteText() {
     const curr = I18n.t("currency");
+    if (game.rushMode) {
+      const maxStrikes = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.MAX_STRIKES) || 3;
+      const survived = game.rushStrikes < maxStrikes;
+      dayCompleteTitle.textContent = I18n.t("rushMode.title");
+      dayCompleteSubtitle.textContent = survived
+        ? I18n.t("rushMode.subtitleWin", { cash: game.dayCash })
+        : I18n.t("rushMode.subtitleLose", { cash: game.dayCash });
+      dayEarnedVal.textContent = `${game.dayCash} ${curr}`;
+      dayBowlsVal.textContent = String(game.dayBowls);
+      dayWalletVal.textContent = `${game.bestRushScore} ${curr}`;
+      if (quickNextDayBtn) quickNextDayBtn.textContent = I18n.t("rushMode.retryBtn");
+      return;
+    }
+
     const metGoal = game.dayCash >= game.dayGoal;
     dayCompleteTitle.textContent = I18n.t("dayTitle", { day: game.day });
     dayCompleteSubtitle.textContent = metGoal
@@ -1352,17 +1461,23 @@ window.KosharyShop = window.KosharyShop || {};
     dayEarnedVal.textContent = `${game.dayCash} ${curr}`;
     dayBowlsVal.textContent = String(game.dayBowls);
     dayWalletVal.textContent = `${game.wallet} ${curr}`;
+    if (quickNextDayBtn) quickNextDayBtn.textContent = I18n.t("quickNextDayBtn");
   }
 
   function endDay() {
     // Commit any paid in-flight supply deliveries so players never lose shipments at shift end
     supply.completeAllNow(counter);
 
-    // Award +25 EGP bonus if daily target reached; shop always stays open!
-    if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
+    if (game.rushMode) {
+      if (game.dayCash > game.bestRushScore) {
+        game.bestRushScore = game.dayCash;
+      }
+    } else if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
+      // Award +25 EGP bonus if daily target reached; shop always stays open!
       game.goalBonusClaimed = true;
       game.wallet += 25;
       game.totalCash += 25;
+      checkShopEvolution();
     }
     if (game.totalCash > game.bestCash) {
       game.bestCash = game.totalCash;
@@ -1405,6 +1520,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.totalCash += total;
     if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
     game.dayBowls += 1;
+    checkShopEvolution();
     saveProgress();
     updateSummaryChip();
     renderSidePanel();
@@ -1419,12 +1535,18 @@ window.KosharyShop = window.KosharyShop || {};
       return false;
     }
 
+    const tierInfo = CONFIG.getShopTier(game.totalCash);
     const result = customers.serveCustomer(
       customerIdx,
       slot.ingredients,
       game.upgrades,
       soundFX,
-      particles
+      particles,
+      {
+        ratingMult: CONFIG.getRatingMultiplier(game.rating),
+        tierMult: tierInfo.priceMult || 1.0,
+        eventTipMult: events.getTipMultiplier(),
+      }
     );
     if (!result) return false;
 
@@ -1433,11 +1555,19 @@ window.KosharyShop = window.KosharyShop || {};
     slot.pouring = null;
 
     if (result.accurate) {
+      const rCfg = CONFIG.RATING || {};
+      adjustRating(
+        result.vipType === "blogger"
+          ? (rCfg.BLOGGER_BONUS_GAIN ?? 0.35)
+          : (rCfg.GOOD_SERVE_GAIN ?? 0.08)
+      );
+      const evRes = events.onAccurateServe(game, soundFX, particles, view.isPortrait);
+      if (evRes && evRes.ratingGain) adjustRating(evRes.ratingGain);
       const earned = awardSuccessfulServe(result.earned);
       helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
     } else {
       const cust = customers.slots[customerIdx];
-      applyMistakePenalty(cust ? cust.x : slot.x, cust ? cust.y - 120 : 150);
+      applyMistakePenalty(cust ? cust.x : slot.x, cust ? cust.y - 120 : 150, false);
     }
     return true;
   }
@@ -1897,6 +2027,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   startBtn.addEventListener("click", startOrContinueRun);
+  if (startRushBtn) startRushBtn.addEventListener("click", startRushMode);
   resumeBtn.addEventListener("click", togglePause);
   if (stagePauseBtn) {
     stagePauseBtn.addEventListener("click", togglePause);
@@ -1911,7 +2042,10 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
   openShopBtn.addEventListener("click", () => openShop(false));
-  quickNextDayBtn.addEventListener("click", () => startDay(game.day + 1));
+  quickNextDayBtn.addEventListener("click", () => {
+    if (game.rushMode) startRushMode();
+    else startDay(game.day + 1);
+  });
   nextDayBtn.addEventListener("click", () => {
     if (game.shopOpenedFromPause) {
       game.shopOpenedFromPause = false;
@@ -1959,9 +2093,12 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     game.dayTimeLeft -= dt;
+    const totalDur = game.rushMode
+      ? ((CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180)
+      : CONFIG.DAY_DURATION;
     const shiftProgress = Math.max(
       0,
-      Math.min(1, 1 - game.dayTimeLeft / Math.max(1, CONFIG.DAY_DURATION))
+      Math.min(1, 1 - game.dayTimeLeft / Math.max(1, totalDur))
     );
 
     counter.update(dt, soundFX, particles);
@@ -1973,20 +2110,26 @@ window.KosharyShop = window.KosharyShop || {};
         coop.maybeSendSnapshot(buildSnapshot(), true);
       }
     });
+    events.update(dt, game, soundFX, particles, view.isPortrait);
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles);
     particles.update(dt);
 
     customers.update(
       dt,
-      game.day,
+      game.rushMode ? Math.max(2, game.day) : game.day,
       game.upgrades,
       soundFX,
       particles,
       (cust) => {
-        applyMistakePenalty(cust.x, cust.y - 120);
+        applyMistakePenalty(cust.x, cust.y - 120, true);
       },
       counter,
-      shiftProgress
+      shiftProgress,
+      {
+        matchRush: events.isMatchRush(),
+        isRushMode: game.rushMode,
+        eventPatienceMult: events.getPatienceDrainMultiplier(),
+      }
     );
 
     supplyUiTimer += dt;
@@ -2027,6 +2170,7 @@ window.KosharyShop = window.KosharyShop || {};
     helpers.draw(ctx, game.upgrades, activeIngs);
     customers.draw(ctx, activeIngs);
     counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);
+    events.drawAtmosphere(ctx, bounds);
     particles.draw(ctx);
 
     if (drag.active) {
@@ -2055,9 +2199,22 @@ window.KosharyShop = window.KosharyShop || {};
     const outline = CONFIG.OUTLINE;
 
     const sky = ctx.createLinearGradient(0, topY, 0, skyBotY);
-    sky.addColorStop(0, "#5cb8ff");
-    sky.addColorStop(0.6, "#ffd28f");
-    sky.addColorStop(1, "#ffae63");
+    if (game.shopTier >= 3) {
+      // Tier 3: Downtown Empire warm sunset skyline
+      sky.addColorStop(0, "#1d2d50");
+      sky.addColorStop(0.55, "#8338ec");
+      sky.addColorStop(1, "#ff9f1c");
+    } else if (game.shopTier === 2) {
+      // Tier 2: Glass & Neon Kiosk golden hour
+      sky.addColorStop(0, "#1b9aaa");
+      sky.addColorStop(0.6, "#90e0ef");
+      sky.addColorStop(1, "#ffd28f");
+    } else {
+      // Tier 1: Classic Cairo Street Cart daylight
+      sky.addColorStop(0, "#5cb8ff");
+      sky.addColorStop(0.6, "#ffd28f");
+      sky.addColorStop(1, "#ffae63");
+    }
     ctx.fillStyle = sky;
     ctx.fillRect(leftX, topY, spanW, skyBotY - topY);
 
@@ -2097,8 +2254,13 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.fillRect(baseW - 22, topY, 16, skyBotY - topY);
     ctx.strokeRect(baseW - 22, topY, 16, skyBotY - topY);
 
-    // Colorful Khayamiya awning spanning full screen top
-    const stripeColors = ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"];
+    // Colorful Khayamiya awning spanning full screen top (evolves with shopTier!)
+    const stripeColors =
+      game.shopTier >= 3
+        ? ["#ffca3a", "#9b2226", "#1d2d50", "#fff6e5"]
+        : game.shopTier === 2
+        ? ["#1b9aaa", "#ffca3a", "#fff6e5", "#ff595e"]
+        : ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"];
     const scallopW = 64;
     const startI = Math.floor(leftX / scallopW) - 1;
     const endI = Math.ceil(rightX / scallopW) + 1;
@@ -2226,6 +2388,29 @@ window.KosharyShop = window.KosharyShop || {};
 
     drawPacingBadge(512, hudY + 58);
 
+    // Compact Shop Rating ★ & Tier / Rush Strikes pill
+    const tierInfo = CONFIG.getShopTier(game.totalCash);
+    const metaLabel = game.rushMode
+      ? `⚡ ${"❤️".repeat(Math.max(0, 3 - game.rushStrikes))}${"🖤".repeat(Math.min(3, game.rushStrikes))}`
+      : `${tierInfo.icon} ★ ${game.rating.toFixed(1)}`;
+    ctx.font = I18n.getFont(900, 11);
+    ctx.direction = "ltr";
+    const mw = Math.max(82, ctx.measureText(metaLabel).width + 18);
+    ctx.fillStyle = "rgba(26, 17, 13, 0.88)";
+    ctx.strokeStyle = "#ffca3a";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(24, hudY + 48, mw, 22, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ffca3a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(metaLabel, 24 + mw / 2, hudY + 59.5);
+
+    // Active Dynamic Cairo Street Event banner
+    events.drawBanner(ctx, 512, hudY + 76);
+
     ctx.restore();
   }
 
@@ -2343,6 +2528,7 @@ window.KosharyShop = window.KosharyShop || {};
     customers,
     helpers,
     supply,
+    events,
     buildSnapshot,
     applySnapshot,
     dispatchAction,

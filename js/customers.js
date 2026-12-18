@@ -25,6 +25,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       { name: "Tanta Nadia", skin: "#e0a984", shirt: "#805ad5", hair: "#2b2129", hat: "hijab", hijabColor: "#ed8936", mustache: false, glasses: true },
       { name: "Mido", skin: "#d4946a", shirt: "#e53e3e", hair: "#1c1922", hat: "none", mustache: false, glasses: false },
       { name: "Osta Hassan", skin: "#a96942", shirt: "#4a5568", hair: "#222222", hat: "taqiya", mustache: true, glasses: false },
+      { name: "Mr. Atef",    skin: "#c98b63", shirt: "#1e3a8a", hair: "#333333", hat: "none",   mustache: true, glasses: true,  vipType: "teacher",   cashBonus: 18, patienceScale: 0.8 },
+      { name: "Salma VIP",   skin: "#e3aa86", shirt: "#db2777", hair: "#1f1a24", hat: "hijab",  hijabColor: "#ffca3a", mustache: false, glasses: true, vipType: "blogger", cashBonus: 35, patienceScale: 0.92 },
+      { name: "Youssef",     skin: "#d1936a", shirt: "#059669", hair: "#1b1820", hat: "cap",    mustache: false, glasses: false, vipType: "kindYouth", cashBonus: 8,  patienceScale: 1.15 },
     ];
   }
 
@@ -219,7 +222,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
 
     const patienceMult = 1 + (upgrades.patience || 0) * 0.2;
-    const basePatience = Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7;
+    const vipPatience = arch.patienceScale || 1.0;
+    const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience;
     const maxPatience = basePatience * patienceMult;
     const orderNum = this.allocateOrderNumber();
 
@@ -229,6 +233,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       x: chosenPos.x,
       y: chosenPos.y,
       arch,
+      vipType: arch.vipType || null,
       order,
       patience: maxPatience,
       maxPatience,
@@ -241,7 +246,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     return customer;
   }
 
-  update(dt, day, upgrades, soundFX, particles, onPatienceExpired, counter = null, shiftProgress = 0) {
+  update(dt, day, upgrades, soundFX, particles, onPatienceExpired, counter = null, shiftProgress = 0, extra = {}) {
     this.time += dt;
     const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
     const prog = Math.max(0, Math.min(1, shiftProgress));
@@ -254,6 +259,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       this.paceState = "breather";
     } else if (counter && typeof counter.hasAnyAvailable === "function" && !counter.hasAnyAvailable(upgrades)) {
       this.paceState = "restockWait";
+    } else if (extra.matchRush) {
+      this.paceState = "rush";
     } else if (prog < 0.25) {
       this.paceState = "calm";
     } else if (prog < rushStart) {
@@ -269,12 +276,15 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const activeCount = this.slots.filter((c) => c !== null).length;
     const baseMax = this.isPortrait || day === 1 ? 2 : 3;
     // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
-    const maxCustomers = prog < 0.22 ? Math.min(baseMax, 2) : baseMax;
+    const maxCustomers = prog < 0.22 && !extra.matchRush && !extra.isRushMode ? Math.min(baseMax, 2) : baseMax;
+    const speedBoost = extra.matchRush ? 0.62 : extra.isRushMode ? 0.72 : 1.0;
+    const eventPatienceDrain = extra.eventPatienceMult ?? 1.0;
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
       const spawned = this.spawnCustomer(day, upgrades, counter);
       if (spawned) {
-        this.spawnTimer = this.getNextSpawnInterval(day, shiftProgress, activeCount + 1, maxCustomers);
+        this.spawnTimer =
+          this.getNextSpawnInterval(day, shiftProgress, activeCount + 1, maxCustomers) * speedBoost;
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;
@@ -298,7 +308,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         continue;
       }
 
-      const drainScale = Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14);
+      const drainScale =
+        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain;
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
       if (frac <= 0.3 && !c.warned) {
@@ -324,8 +335,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     }
   }
 
-  /** Evaluates a served bowl/tray against customer order; includes dessert & cashier bonuses. */
-  serveCustomer(slotIdx, bowlIngredients, upgrades, soundFX, particles) {
+  /** Evaluates a served bowl/tray against customer order; includes dessert, VIP, rating, tier & event bonuses. */
+  serveCustomer(slotIdx, bowlIngredients, upgrades, soundFX, particles, multipliers = {}) {
     const c = this.slots[slotIdx];
     if (!c || c.mood !== "waiting") return null;
 
@@ -344,11 +355,15 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         }
       }
 
-      const baseCash = 20 + c.order.length * 6 + dessertBonus;
+      const vipCashBonus = (c.arch && c.arch.cashBonus) || 0;
+      const baseCash = 20 + c.order.length * 6 + dessertBonus + vipCashBonus;
       const tipMult =
-        1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18;
+        (1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18) *
+        (multipliers.eventTipMult || 1.0);
       const revMult =
-        1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08;
+        (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
+        (multipliers.ratingMult || 1.0) *
+        (multipliers.tierMult || 1.0);
       const speedTip = Math.round(patienceRatio * 18 * tipMult);
       const total = Math.round((baseCash + speedTip) * revMult);
 
@@ -357,10 +372,23 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const I18n = window.KosharyShop.I18n;
       const praise = I18n.t("reactions.serveGreat");
       const curr = I18n.t("currency");
-      particles.emitCoins(c.x, c.y - 45, 14);
+      particles.emitCoins(c.x, c.y - 45, c.vipType === "blogger" ? 20 : 14);
       particles.addReaction(c.x, c.y - 105, `${praise} +${total} ${curr}`, "#38d399", 1.08);
+
+      // Kind local restores patience to other waiting customers!
+      if (c.vipType === "kindYouth") {
+        for (const other of this.slots) {
+          if (other && other !== c && other.mood === "waiting") {
+            other.patience = Math.min(other.maxPatience, other.patience + other.maxPatience * 0.22);
+          }
+        }
+        particles.addReaction(c.x, c.y - 130, I18n.t("vip.kindBoost"), "#8ecae6", 0.96);
+      } else if (c.vipType === "blogger") {
+        particles.addReaction(c.x, c.y - 130, I18n.t("vip.bloggerBoost"), "#ffca3a", 1.05);
+      }
+
       soundFX.playCashRegister();
-      return { accurate: true, earned: total, tip: speedTip, orderNum: c.orderNum };
+      return { accurate: true, earned: total, tip: speedTip, orderNum: c.orderNum, vipType: c.vipType || null };
     }
 
     c.mood = "angry";
@@ -368,7 +396,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const gripe = window.KosharyShop.I18n.t("reactions.serveWrong");
     particles.addReaction(c.x, c.y - 105, gripe, "#ff595e", 1.05);
     soundFX.playWrongOrder();
-    return { accurate: false, earned: 0, tip: 0, orderNum: c.orderNum };
+    return { accurate: false, earned: 0, tip: 0, orderNum: c.orderNum, vipType: c.vipType || null };
   }
 
   hitTest(x, y) {
@@ -548,6 +576,24 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(`#${c.orderNum}`, bx + 31, by - 1);
+
+    // Optional VIP / Special archetype pill on top-right corner of bubble
+    if (c.vipType) {
+      const vipLabel = I18n.t(`vip.${c.vipType}`);
+      const vbg = c.vipType === "blogger" ? "#db2777" : c.vipType === "teacher" ? "#1e3a8a" : "#059669";
+      ctx.font = I18n.getFont(900, 9.5);
+      const vw = Math.max(54, ctx.measureText(vipLabel).width + 14);
+      ctx.fillStyle = vbg;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx + bw - vw - 8, by - 11, vw, 19, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.fillText(vipLabel, bx + bw - vw / 2 - 8, by - 1);
+    }
 
     // Ingredient & Dessert icons + labels inside bubble (up to 4 per row)
     const count = c.order.length;

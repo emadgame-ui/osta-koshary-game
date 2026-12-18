@@ -1546,3 +1546,9 @@ body {
 :root[data-device="mobile"] .phone-fab-label {
   display: none;
 }
+
+.rush-start-btn {
+  background: linear-gradient(135deg, #ff595e, #ff9f1c);
+  color: #fff;
+  text-shadow: 1px 1px 0 var(--ink);
+}
