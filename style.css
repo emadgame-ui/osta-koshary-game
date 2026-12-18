@@ -1552,3 +1552,41 @@ body {
   color: #fff;
   text-shadow: 1px 1px 0 var(--ink);
 }
+
+.radio-btn {
+  background: #ede9fe;
+  color: var(--ink);
+}
+
+.themes-btn {
+  background: #fce7f3;
+  color: var(--ink);
+}
+
+.quick-change-btn {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 28;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.84rem;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: var(--mint);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  animation: phonePulse 1s ease-in-out infinite;
+}
+
+.quick-change-btn[hidden] {
+  display: none;
+}
+
+.supply-card.status-ok {
+  background: #d1fae5;
+  border-color: #059669;
+}

@@ -1,0 +1,292 @@
+/**
+ * features.js
+ * Extra polish systems for Osta Koshary!:
+ *  - Daily Missions & instant cash rewards
+ *  - Weather System (sunny / rain with animated drops & +20% hot bonus / lanternNight)
+ *  - Cosmetic Cart Skins (classic / ramadan / neon)
+ *  - Lightweight non-blocking Quick Change bonus tip
+ */
+window.KosharyShop = window.KosharyShop || {};
+
+window.KosharyShop.ShopFeatures = class ShopFeatures {
+  constructor() {
+    this.weather = "sunny"; // "sunny" | "rain" | "lanternNight"
+    this.raindrops = [];
+    for (let i = 0; i < 42; i++) {
+      this.raindrops.push({
+        x: Math.random() * 1024,
+        y: Math.random() * 600,
+        len: 10 + Math.random() * 12,
+        speed: 360 + Math.random() * 180,
+      });
+    }
+
+    this.ownedSkins = ["classic"];
+    this.activeSkin = "classic";
+    this.missions = []; // [{ id, progress, target, reward, icon, claimed }]
+    this.quickChange = null; // { paid, change, bonus, timer }
+  }
+
+  resetForDay(day = 1) {
+    const types = window.KosharyShop.CONFIG.WEATHER_TYPES || ["sunny", "rain", "lanternNight"];
+    this.weather = types[(Math.max(1, day) - 1) % types.length];
+    this.quickChange = null;
+
+    const pool = (window.KosharyShop.CONFIG.DAILY_MISSIONS || []).slice();
+    // Pick 3 missions deterministically rotated by day
+    this.missions = [];
+    for (let i = 0; i < Math.min(3, pool.length); i++) {
+      const m = pool[(day - 1 + i) % pool.length];
+      this.missions.push({
+        id: m.id,
+        progress: 0,
+        target: m.target,
+        reward: m.reward,
+        icon: m.icon,
+        claimed: false,
+      });
+    }
+  }
+
+  getWeatherBonusMult() {
+    return this.weather === "rain" ? 1.2 : 1.0;
+  }
+
+  getStripeColors(fallbackTier = 1) {
+    const skins = window.KosharyShop.CONFIG.SKINS || [];
+    const found = skins.find((s) => s.id === this.activeSkin);
+    if (found && this.activeSkin !== "classic") return found.stripes;
+    if (fallbackTier >= 3) return ["#ffca3a", "#9b2226", "#1d2d50", "#fff6e5"];
+    if (fallbackTier === 2) return ["#1b9aaa", "#ffca3a", "#fff6e5", "#ff595e"];
+    return found ? found.stripes : ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"];
+  }
+
+  buyOrEquipSkin(skinId, game, soundFX) {
+    const skins = window.KosharyShop.CONFIG.SKINS || [];
+    const skin = skins.find((s) => s.id === skinId);
+    if (!skin) return false;
+
+    if (this.ownedSkins.includes(skinId)) {
+      this.activeSkin = skinId;
+      if (soundFX && typeof soundFX.playBowlPlace === "function") soundFX.playBowlPlace();
+      return true;
+    }
+
+    if (game.wallet < skin.cost) return false;
+    game.wallet -= skin.cost;
+    this.ownedSkins.push(skinId);
+    this.activeSkin = skinId;
+    if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+    return true;
+  }
+
+  recordMission(missionId, amount, game, soundFX, particles, isPortrait = false) {
+    const I18n = window.KosharyShop.I18n;
+    let earned = 0;
+    for (const m of this.missions) {
+      if (m.id !== missionId || m.claimed) continue;
+      m.progress = Math.min(m.target, m.progress + amount);
+      if (m.progress >= m.target) {
+        m.claimed = true;
+        game.wallet += m.reward;
+        game.totalCash += m.reward;
+        game.dayCash += m.reward;
+        earned += m.reward;
+        if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+        if (particles && typeof particles.addReaction === "function") {
+          const cx = isPortrait ? 270 : 512;
+          const cy = isPortrait ? 210 : 165;
+          particles.addReaction(cx, cy, I18n.t("missions.rewardToast", { reward: m.reward }), "#ffca3a", 1.15);
+        }
+      }
+    }
+    return earned;
+  }
+
+  maybeTriggerQuickChange(orderTotal) {
+    if (this.quickChange || Math.random() > 0.35) return null;
+    const paid = orderTotal >= 55 ? 100 : 50;
+    if (paid <= orderTotal) return null;
+    this.quickChange = {
+      paid,
+      change: paid - orderTotal,
+      bonus: 15,
+      timer: 7.5,
+    };
+    return this.quickChange;
+  }
+
+  claimQuickChange(game, soundFX, particles, isPortrait = false) {
+    if (!this.quickChange) return false;
+    const bonus = this.quickChange.bonus;
+    this.quickChange = null;
+    game.wallet += bonus;
+    game.totalCash += bonus;
+    game.dayCash += bonus;
+    if (soundFX && typeof soundFX.playCheckout === "function") soundFX.playCheckout();
+    if (particles && typeof particles.addReaction === "function") {
+      const cx = isPortrait ? 270 : 512;
+      const cy = isPortrait ? 215 : 175;
+      particles.addReaction(
+        cx,
+        cy,
+        window.KosharyShop.I18n.t("quickChange.done", { bonus }),
+        "#38d399",
+        1.1
+      );
+    }
+    return true;
+  }
+
+  update(dt) {
+    if (this.quickChange) {
+      this.quickChange.timer -= dt;
+      if (this.quickChange.timer <= 0) this.quickChange = null;
+    }
+
+    if (this.weather === "rain") {
+      for (const r of this.raindrops) {
+        r.y += r.speed * dt;
+        r.x -= r.speed * 0.18 * dt;
+        if (r.y > 620) {
+          r.y = -20;
+          r.x = Math.random() * 1120;
+        }
+      }
+    }
+  }
+
+  drawWeather(ctx, bounds, time = 0) {
+    if (this.weather === "rain") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(180, 224, 255, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const r of this.raindrops) {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.len * 0.2, r.y + r.len);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (this.weather === "lanternNight" || this.activeSkin === "ramadan") {
+      // Glowing hanging lanterns under the awning
+      const baseW = bounds ? bounds.right - bounds.left : 1024;
+      const startX = bounds ? bounds.left + 80 : 80;
+      const step = Math.max(150, Math.floor(baseW / 6));
+      ctx.save();
+      for (let x = startX; x < (bounds ? bounds.right - 40 : 980); x += step) {
+        const sway = Math.sin(time * 2.2 + x * 0.02) * 3;
+        const ly = (bounds ? bounds.top : 0) + 46;
+        ctx.strokeStyle = "#1a110d";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, (bounds ? bounds.top : 0) + 18);
+        ctx.lineTo(x + sway, ly);
+        ctx.stroke();
+
+        // Glow halo
+        const glow = ctx.createRadialGradient(x + sway, ly + 10, 2, x + sway, ly + 10, 32);
+        glow.addColorStop(0, "rgba(255, 214, 102, 0.65)");
+        glow.addColorStop(1, "rgba(255, 214, 102, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(x + sway, ly + 10, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lantern body
+        ctx.fillStyle = "#ffca3a";
+        ctx.beginPath();
+        ctx.roundRect(x + sway - 8, ly, 16, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  renderDrawer(skinsEl, missionsEl, wallet, onPickSkin) {
+    const I18n = window.KosharyShop.I18n;
+    if (missionsEl) {
+      missionsEl.innerHTML = "";
+      const hdr = document.createElement("div");
+      hdr.className = "shop-category-header";
+      hdr.textContent = I18n.t("missions.title");
+      missionsEl.appendChild(hdr);
+
+      for (const m of this.missions) {
+        const row = document.createElement("div");
+        row.className = `supply-card${m.claimed ? " status-ok" : ""}`;
+        const info = document.createElement("div");
+        info.className = "supply-card-info";
+        const title = document.createElement("strong");
+        title.textContent = `${m.icon} ${I18n.t(`missions.${m.id}`)}`;
+        const prog = document.createElement("span");
+        prog.textContent = `${m.progress}/${m.target} • +${m.reward} ${I18n.t("currency")}`;
+        info.appendChild(title);
+        info.appendChild(prog);
+
+        const badge = document.createElement("span");
+        badge.className = `stock-pill ${m.claimed ? "pill-ok" : "pill-low"}`;
+        badge.textContent = m.claimed ? I18n.t("missions.done") : `${m.progress}/${m.target}`;
+        row.appendChild(info);
+        row.appendChild(badge);
+        missionsEl.appendChild(row);
+      }
+    }
+
+    if (skinsEl) {
+      skinsEl.innerHTML = "";
+      for (const skin of window.KosharyShop.CONFIG.SKINS || []) {
+        const owned = this.ownedSkins.includes(skin.id);
+        const equipped = this.activeSkin === skin.id;
+        const canAfford = wallet >= skin.cost;
+
+        const row = document.createElement("div");
+        row.className = `supply-card${equipped ? " needs-restock" : ""}`;
+        const info = document.createElement("div");
+        info.className = "supply-card-info";
+        const name = document.createElement("strong");
+        name.textContent = `${skin.icon} ${I18n.t(`skins.${skin.id}`)}`;
+        info.appendChild(name);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "buy-btn supply-order-btn";
+        if (equipped) {
+          btn.textContent = I18n.t("skins.owned");
+          btn.disabled = true;
+        } else if (owned) {
+          btn.textContent = I18n.t("skins.equip");
+          btn.addEventListener("click", () => onPickSkin(skin.id));
+        } else {
+          btn.textContent = I18n.t("skins.buy", { cost: skin.cost });
+          btn.disabled = !canAfford;
+          btn.addEventListener("click", () => onPickSkin(skin.id));
+        }
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        skinsEl.appendChild(row);
+      }
+    }
+  }
+
+  serializeSave() {
+    return {
+      ownedSkins: this.ownedSkins.slice(),
+      activeSkin: this.activeSkin,
+    };
+  }
+
+  hydrateSave(data) {
+    if (!data || typeof data !== "object") return;
+    if (Array.isArray(data.ownedSkins) && data.ownedSkins.length > 0) {
+      this.ownedSkins = data.ownedSkins.slice();
+    }
+    if (typeof data.activeSkin === "string" && this.ownedSkins.includes(data.activeSkin)) {
+      this.activeSkin = data.activeSkin;
+    }
+  }
+};

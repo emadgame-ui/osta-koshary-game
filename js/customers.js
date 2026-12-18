@@ -25,9 +25,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       { name: "Tanta Nadia", skin: "#e0a984", shirt: "#805ad5", hair: "#2b2129", hat: "hijab", hijabColor: "#ed8936", mustache: false, glasses: true },
       { name: "Mido", skin: "#d4946a", shirt: "#e53e3e", hair: "#1c1922", hat: "none", mustache: false, glasses: false },
       { name: "Osta Hassan", skin: "#a96942", shirt: "#4a5568", hair: "#222222", hat: "taqiya", mustache: true, glasses: false },
-      { name: "Mr. Atef",    skin: "#c98b63", shirt: "#1e3a8a", hair: "#333333", hat: "none",   mustache: true, glasses: true,  vipType: "teacher",   cashBonus: 18, patienceScale: 0.8 },
-      { name: "Salma VIP",   skin: "#e3aa86", shirt: "#db2777", hair: "#1f1a24", hat: "hijab",  hijabColor: "#ffca3a", mustache: false, glasses: true, vipType: "blogger", cashBonus: 35, patienceScale: 0.92 },
-      { name: "Youssef",     skin: "#d1936a", shirt: "#059669", hair: "#1b1820", hat: "cap",    mustache: false, glasses: false, vipType: "kindYouth", cashBonus: 8,  patienceScale: 1.15 },
+      { name: "Mr. Atef", skin: "#c98b63", shirt: "#1e3a8a", hair: "#333333", hat: "none", mustache: true, glasses: true, vipType: "teacher", cashBonus: 18, patienceScale: 0.8 },
+      { name: "Salma VIP", skin: "#e3aa86", shirt: "#db2777", hair: "#1f1a24", hat: "hijab", hijabColor: "#ffca3a", mustache: false, glasses: true, vipType: "blogger", cashBonus: 35, patienceScale: 0.92 },
+      { name: "Youssef", skin: "#d1936a", shirt: "#059669", hair: "#1b1820", hat: "cap", mustache: false, glasses: false, vipType: "kindYouth", cashBonus: 8, patienceScale: 1.15 },
     ];
   }
 
@@ -41,54 +41,49 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.lastSpawnInterval = pacing.MAX_INTERVAL ?? 7.6;
   }
 
-  /** Computes a smooth staged arrival interval (slower early, gradual ramp-up, breather pauses). */
-  getNextSpawnInterval(day, shiftProgress = 0, activeCount = 0, maxCustomers = 3) {
+  /** Computes a smooth staged arrival interval (~30s in calm times, fast during Rush Hour!). */
+  getNextSpawnInterval(day, shiftProgress = 0, activeCount = 0, maxCustomers = 3, isRush = false) {
     const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
-    const minInt = p.MIN_INTERVAL ?? 2.8;
-    const maxInt = p.MAX_INTERVAL ?? 7.6;
-    const jitter = p.JITTER ?? 0.85;
-    const rushStart = p.RUSH_START ?? 0.45;
-    const rushEnd = p.RUSH_END ?? 0.84;
+    const minInt = isRush ? (p.RUSH_MIN_INTERVAL ?? 3.5) : (p.MIN_INTERVAL ?? 30.0);
+    const maxInt = isRush ? (p.RUSH_MAX_INTERVAL ?? 6.0) : (p.MAX_INTERVAL ?? 36.0);
+    const jitter = isRush ? 0.6 : (p.JITTER ?? 2.0);
+    const rushStart = p.RUSH_START ?? 0.42;
+    const rushEnd = p.RUSH_END ?? 0.78;
     const closingStart = p.CLOSING_START ?? 0.88;
 
     const prog = Math.max(0, Math.min(1, shiftProgress));
-    // Day progression gradually tightens intervals (caps smoothly)
-    const dayEase = Math.min(0.45, (Math.max(1, day) - 1) * 0.08);
+    const dayEase = Math.min(0.4, (Math.max(1, day) - 1) * 0.07);
 
-    // Staged shift curve intensity: 0 (calm) -> 1 (peak rush) -> 0.3 (closing)
-    let intensity = 0.15;
-    if (prog < 0.25) {
-      intensity = 0.1 + (prog / 0.25) * 0.25;
+    let intensity = 0.2;
+    if (isRush || (prog >= rushStart && prog <= rushEnd)) {
+      intensity = 0.85 + Math.sin(((prog - rushStart) / Math.max(0.01, rushEnd - rushStart)) * Math.PI) * 0.15;
+      this.paceState = "rush";
+    } else if (prog < 0.25) {
+      intensity = 0.1 + (prog / 0.25) * 0.2;
       this.paceState = "calm";
     } else if (prog < rushStart) {
-      intensity = 0.35 + ((prog - 0.25) / Math.max(0.01, rushStart - 0.25)) * 0.35;
+      intensity = 0.3 + ((prog - 0.25) / Math.max(0.01, rushStart - 0.25)) * 0.35;
       this.paceState = "warming";
-    } else if (prog <= rushEnd) {
-      intensity = 0.82 + Math.sin(((prog - rushStart) / Math.max(0.01, rushEnd - rushStart)) * Math.PI) * 0.18;
-      this.paceState = "rush";
     } else if (prog >= closingStart) {
-      intensity = 0.28;
+      intensity = 0.2;
       this.paceState = "closing";
     } else {
-      intensity = 0.55;
+      intensity = 0.5;
       this.paceState = "warming";
     }
 
     const effectiveIntensity = Math.min(1, intensity + dayEase);
     let interval = maxInt - (maxInt - minInt) * effectiveIntensity;
-
-    // Add gentle random jitter so arrivals feel organic instead of robotic
     interval += (Math.random() * 2 - 1) * jitter;
 
-    // Occasional prep breather when shop already has waiting customers
-    if (activeCount >= Math.max(1, maxCustomers - 1) && prog < closingStart && Math.random() < (p.BREATHER_CHANCE ?? 0.22)) {
-      const breather = p.BREATHER_DURATION ?? 2.8;
+    if (!isRush && activeCount >= Math.max(1, maxCustomers - 1) && prog < closingStart && Math.random() < (p.BREATHER_CHANCE ?? 0.22)) {
+      const breather = p.BREATHER_DURATION ?? 4.5;
       interval += breather;
       this.breatherTimer = breather;
       this.paceState = "breather";
     }
 
-    this.lastSpawnInterval = Math.max(minInt, Math.min(maxInt + (p.BREATHER_DURATION ?? 2.8), interval));
+    this.lastSpawnInterval = Math.max(minInt, Math.min(maxInt + (isRush ? 1.0 : (p.BREATHER_DURATION ?? 4.5)), interval));
     return this.lastSpawnInterval;
   }
 
@@ -277,17 +272,28 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const baseMax = this.isPortrait || day === 1 ? 2 : 3;
     // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
     const maxCustomers = prog < 0.22 && !extra.matchRush && !extra.isRushMode ? Math.min(baseMax, 2) : baseMax;
-    const minInt = p.MIN_INTERVAL ?? 30.0;
-    const speedBoost = extra.matchRush ? 0.62 : extra.isRushMode ? 0.72 : 1.0;
+    const isInRushWindow = prog >= rushStart && prog <= rushEnd;
+    const isRushNow = Boolean(extra.matchRush || extra.isRushMode || isInRushWindow);
+    const minInt = isRushNow ? (p.RUSH_MIN_INTERVAL ?? 3.5) : (p.MIN_INTERVAL ?? 30.0);
     const eventPatienceDrain = extra.eventPatienceMult ?? 1.0;
+
+    // If entering Rush Hour while a long 30s calm timer was ticking, bring the next wave smoothly!
+    if (isRushNow && this.spawnTimer > 5.0) {
+      this.spawnTimer = 2.0;
+    }
+
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
       const spawned = this.spawnCustomer(day, upgrades, counter);
       if (spawned) {
-        const rawNext =
-          this.getNextSpawnInterval(day, shiftProgress, activeCount + 1, maxCustomers) * speedBoost;
-        // Enforce strict minimum gap in normal shifts so customers never arrive back-to-back
-        this.spawnTimer = extra.isRushMode || extra.matchRush ? rawNext : Math.max(minInt, rawNext);
+        const rawNext = this.getNextSpawnInterval(
+          day,
+          shiftProgress,
+          activeCount + 1,
+          maxCustomers,
+          isRushNow
+        );
+        this.spawnTimer = Math.max(minInt, rawNext);
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;

@@ -9,6 +9,9 @@ window.KosharyShop.SoundFX = class SoundFX {
     this.ctx = null;
     this.master = null;
     this.muted = false;
+    this.radioMode = "off"; // "off" | "oud" | "street"
+    this._radioTimer = null;
+    this._oudStep = 0;
   }
 
   unlock() {
@@ -213,5 +216,49 @@ window.KosharyShop.SoundFX = class SoundFX {
     env.connect(this.master);
     osc.start(now);
     osc.stop(now + totalDur + 0.04);
+  }
+
+  /** Cycles Cairo Street Radio: off -> oud (Hijaz melody) -> street (warm ambience). */
+  cycleRadio() {
+    const modes = ["off", "oud", "street"];
+    const next = modes[(modes.indexOf(this.radioMode) + 1) % modes.length];
+    this.setRadioMode(next);
+    return next;
+  }
+
+  setRadioMode(mode) {
+    this.radioMode = ["off", "oud", "street"].includes(mode) ? mode : "off";
+    if (this._radioTimer) {
+      clearInterval(this._radioTimer);
+      this._radioTimer = null;
+    }
+    if (this.radioMode === "off") return;
+
+    this.unlock();
+    if (this.radioMode === "oud") {
+      // Gentle Egyptian Hijaz plucked-oud motif
+      const scale = [293.66, 311.13, 369.99, 392.0, 440.0, 466.16, 554.37, 587.33];
+      const pattern = [0, 2, 3, 4, 3, 2, 1, 0, 4, 5, 4, 3, 2, 1, 0, -1];
+      this._radioTimer = setInterval(() => {
+        if (!this._ready() || this.radioMode !== "oud") return;
+        const idx = pattern[this._oudStep % pattern.length];
+        this._oudStep += 1;
+        if (idx >= 0) {
+          this._tone({
+            type: "triangle",
+            f1: scale[idx],
+            f2: scale[idx] * 0.995,
+            dur: 0.34,
+            gain: 0.075,
+          });
+        }
+      }, 420);
+    } else if (this.radioMode === "street") {
+      // Warm soft Cairo street breeze ambience
+      this._radioTimer = setInterval(() => {
+        if (!this._ready() || this.radioMode !== "street") return;
+        this._noise({ dur: 0.9, freq: 380 + Math.random() * 140, type: "lowpass", gain: 0.045 });
+      }, 850);
+    }
   }
 };

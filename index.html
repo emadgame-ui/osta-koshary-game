@@ -31,6 +31,8 @@
         <button id="deviceModeBtn" class="ui-btn device-btn" type="button" title="Switch Device Mode">💻 لابتوب</button>
         <button id="fullscreenBtn" class="ui-btn fs-btn" type="button" title="Toggle Fullscreen">⛶ ملء الشاشة</button>
         <button id="langBtn" class="ui-btn lang-btn" type="button" data-i18n="langToggleBtn">English</button>
+        <button id="radioBtn" class="ui-btn radio-btn" type="button" title="Cairo Street Radio">📻 صامت</button>
+        <button id="themesBtn" class="ui-btn themes-btn" type="button" data-i18n="skins.btn">🎨 الثيمات</button>
         <button id="muteBtn" class="ui-btn" type="button" title="Toggle Sound (M)">الصوت: يعمل</button>
         <button id="pauseBtn" class="ui-btn" type="button" data-i18n="pauseBtn" title="Pause (P / Esc)">إيقاف
           مؤقت</button>
@@ -76,6 +78,21 @@
             </div>
 
             <div id="supplyPhoneList" class="supply-phone-list"></div>
+          </div>
+        </section>
+
+        <!-- QUICK CHANGE BONUS PILL (non-blocking optional tip mini-game) -->
+        <button id="quickChangeBtn" class="quick-change-btn" type="button" hidden></button>
+
+        <!-- THEMES & DAILY MISSIONS OVERLAY -->
+        <section id="featuresOverlay" class="overlay" aria-modal="true">
+          <div class="card phone-device-card">
+            <div class="phone-header">
+              <h3 data-i18n="skins.title">ثيمات ومهام اليوم</h3>
+              <button id="featuresCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+            </div>
+            <div id="missionsListEl" class="supply-phone-list"></div>
+            <div id="skinsListEl" class="supply-phone-list"></div>
           </div>
         </section>
 
@@ -354,6 +371,7 @@
   <script defer src="./js/helpers.js"></script>
   <script defer src="./js/supply.js"></script>
   <script defer src="./js/events.js"></script>
+  <script defer src="./js/features.js"></script>
   <script defer src="./js/shop.js"></script>
   <script defer src="./js/coop.js"></script>
   <script defer src="./js/game.js"></script>

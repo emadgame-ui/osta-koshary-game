@@ -286,6 +286,48 @@ window.KosharyShop.I18n = (function () {
         backMenuBtn: "القائمة الرئيسية",
       },
 
+      radio: {
+        off: "📻 صامت",
+        oud: "🎶 عود شرقي",
+        street: "🏙️ شارع القاهرة",
+      },
+
+      weather: {
+        sunny: "☀️ مشمس",
+        rain: "🌧️ مطر (+20% سخن)",
+        lanternNight: "🌙 ليل الفوانيس",
+      },
+
+      skins: {
+        btn: "🎨 الثيمات",
+        title: "ثيمات ومهام اليوم",
+        owned: "مفعّل ✓",
+        equip: "تفعيل",
+        buy: "شراء {cost} ج.م",
+        classic: "كلاسيك خيامية",
+        ramadan: "فوانيس رمضان",
+        neon: "نيون وسط البلد",
+      },
+
+      missions: {
+        title: "🏆 مهام اليوم",
+        done: "تمت ✓",
+        serve3: "قدّم 3 أطباق كشري",
+        shatta1: "قدّم طبق بالشطة",
+        supply1: "اطلب من هاتف الموردين",
+        event1: "تخطّى حدث شارع بنجاح",
+        rewardToast: "🏆 مهمة مكتملة! +{reward} ج.م",
+      },
+
+      potHeat: {
+        hotBonus: "🔥 طبق سخن! +15%",
+      },
+
+      quickChange: {
+        prompt: "💵 الزبون دفع {paid} ج.م — ارجع {change} ج.م!",
+        done: "أمين المحل! +{bonus} ج.م",
+      },
+
       // Ingredients (concise short names for bubbles & pots)
       ingredients: {
         rice: { label: "أرز وعدس", short: "أرز" },
@@ -655,6 +697,48 @@ window.KosharyShop.I18n = (function () {
         subtitleLose: "Out of strikes! Scored {cash} EGP — try again!",
         retryBtn: "Play Again ⚡",
         backMenuBtn: "Main Menu",
+      },
+
+      radio: {
+        off: "📻 Off",
+        oud: "🎶 Oud Vibes",
+        street: "🏙️ Cairo Street",
+      },
+
+      weather: {
+        sunny: "☀️ Sunny",
+        rain: "🌧️ Rain (+20% Hot)",
+        lanternNight: "🌙 Lantern Night",
+      },
+
+      skins: {
+        btn: "🎨 Themes",
+        title: "Themes & Daily Missions",
+        owned: "Active ✓",
+        equip: "Equip",
+        buy: "Buy {cost} EGP",
+        classic: "Classic Khayamiya",
+        ramadan: "Ramadan Lanterns",
+        neon: "Downtown Neon",
+      },
+
+      missions: {
+        title: "🏆 Daily Missions",
+        done: "Done ✓",
+        serve3: "Serve 3 Koshary bowls",
+        shatta1: "Serve a spicy Shatta bowl",
+        supply1: "Order from Supply Phone",
+        event1: "Clear a street event",
+        rewardToast: "🏆 Mission Complete! +{reward} EGP",
+      },
+
+      potHeat: {
+        hotBonus: "🔥 Piping Hot! +15%",
+      },
+
+      quickChange: {
+        prompt: "💵 Paid {paid} EGP — Return {change} EGP!",
+        done: "Honest Tip! +{bonus} EGP",
       },
 
       ingredients: {

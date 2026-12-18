@@ -192,6 +192,9 @@ window.KosharyShop.CounterStation = class CounterStation {
     // Full per-ingredient & dessert stock map (initialized from CONFIG.STOCK)
     this.stock = this._createDefaultStock();
 
+    // Pot heat/freshness (0..100) for hot Koshary pots
+    this.potHeat = { rice: 100, pasta: 100, hommos: 100, salsa: 100 };
+
     this.pots = window.KosharyShop.CONFIG.INGREDIENTS.map((ing) => ({
       ...ing,
       x: 525,
@@ -425,6 +428,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     if (!preserveStock) {
       this.stock = this._createDefaultStock();
     }
+    this.potHeat = { rice: 100, pasta: 100, hommos: 100, salsa: 100 };
     this.takleyaStock = Math.min(this.takleyaMax, this.getStock("takleya"));
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
@@ -503,13 +507,16 @@ window.KosharyShop.CounterStation = class CounterStation {
       return { ok: false, reason: "duplicate" };
     }
 
-    // Decrement stock on use/prep (except auto-refill Takleya)
+    // Decrement stock on use/prep (except auto-refill Takleya) & stir hot pots to warm them slightly
     if (!this.isInfinite(pot.id, upgrades)) {
       const nextVal = Math.max(0, this.getStock(pot.id) - 1);
       this.stock[pot.id] = nextVal;
       if (pot.id === "takleya") {
         this.takleyaStock = nextVal;
       }
+    }
+    if (typeof this.potHeat[pot.id] === "number") {
+      this.potHeat[pot.id] = Math.min(100, this.potHeat[pot.id] + 22);
     }
 
     // Sauce pouring animation vs instant scoop/sprinkle/dessert
@@ -574,8 +581,19 @@ window.KosharyShop.CounterStation = class CounterStation {
     return true;
   }
 
+  isBowlHot() {
+    const vals = Object.values(this.potHeat);
+    if (vals.length === 0) return true;
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    return avg >= 55;
+  }
+
   update(dt, soundFX, particles) {
     this.time += dt;
+    // Gently cool hot pots over time (serving/stirring keeps them fresh & hot!)
+    for (const key of Object.keys(this.potHeat)) {
+      this.potHeat[key] = Math.max(20, this.potHeat[key] - dt * 1.15);
+    }
     this.steamTimer -= dt;
     if (this.steamTimer <= 0) {
       this.steamTimer = 0.24;
@@ -1047,6 +1065,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     const I18n = window.KosharyShop.I18n;
     if (!isOut) {
       window.KosharyShop.drawIngredientIcon(ctx, pot.id, 0, -5, 13);
+      if (typeof this.potHeat[pot.id] === "number" && this.potHeat[pot.id] >= 55) {
+        ctx.font = '900 10px sans-serif';
+        ctx.fillText("🔥", -pot.r * 0.65, -20);
+      }
     } else {
       ctx.fillStyle = "#ff595e";
       ctx.font = I18n.getFont(900, 11.5);

@@ -28,7 +28,7 @@ window.KosharyShop.CONFIG = {
   CANVAS_HEIGHT: 600,
   OUTLINE: "#1a110d",
 
-  DAY_DURATION: 75, // seconds per shift
+  DAY_DURATION: 150, // seconds per shift (allows calm 30s gaps + fast rush waves!)
   STARTING_LIVES: 4,
 
   // Ordered counter Koshary ingredients (keys 1-7)
@@ -327,18 +327,38 @@ window.KosharyShop.CONFIG = {
     ],
   },
 
-  // Gradual staged customer arrival curve (at least 30s gap between customers)
+  // Gradual staged customer arrival curve (calm ~30s gap, fast arrivals during Rush Hour!)
   CUSTOMER_PACING: {
-    FIRST_SPAWN_DELAY: 3.0,   // calm start delay
-    MIN_INTERVAL: 30.0,       // strictly at least 30s between customers
-    MAX_INTERVAL: 38.0,       // slowest interval at shift start
-    JITTER: 2.0,              // +/- gentle variation (clamped >= MIN_INTERVAL)
+    FIRST_SPAWN_DELAY: 2.5,   // calm start delay
+    MIN_INTERVAL: 30.0,       // calm-time minimum gap between customers
+    MAX_INTERVAL: 36.0,       // calm-time maximum gap
+    RUSH_MIN_INTERVAL: 3.5,   // fast arrival floor during Rush Hour / Match event
+    RUSH_MAX_INTERVAL: 6.0,   // fast arrival ceiling during Rush Hour
+    JITTER: 2.0,              // +/- gentle variation
     BREATHER_CHANCE: 0.22,    // chance for a brief prep breather when busy
-    BREATHER_DURATION: 5.0,   // extra calm pause seconds
-    RUSH_START: 0.45,         // shift progress (0..1) where rush begins
-    RUSH_END: 0.84,           // shift progress where rush eases off
+    BREATHER_DURATION: 4.5,   // extra calm pause seconds
+    RUSH_START: 0.42,         // shift progress (0..1) where Rush Hour begins
+    RUSH_END: 0.78,           // shift progress where Rush Hour eases back to calm
     CLOSING_START: 0.88,      // shift progress where arrivals wind down
   },
+
+  // Cosmetic Cart Skins (purchasable & persistent)
+  SKINS: [
+    { id: "classic", icon: "🎨", cost: 0,   stripes: ["#d9362b", "#ffca3a", "#1b9aaa", "#fff6e5"] },
+    { id: "ramadan", icon: "🏮", cost: 160, stripes: ["#4c1d95", "#fbbf24", "#7c2d12", "#fef3c7"] },
+    { id: "neon",    icon: "✨", cost: 260, stripes: ["#0ea5e9", "#ec4899", "#facc15", "#111827"] },
+  ],
+
+  // Weather types (auto-rotates by day, rain gives hot food bonus!)
+  WEATHER_TYPES: ["sunny", "rain", "lanternNight"],
+
+  // Daily Missions pool (3 active per shift)
+  DAILY_MISSIONS: [
+    { id: "serve3",  target: 3, reward: 35, icon: "🥣" },
+    { id: "shatta1", target: 1, reward: 30, icon: "🌶️" },
+    { id: "supply1", target: 1, reward: 35, icon: "📦" },
+    { id: "event1",  target: 1, reward: 45, icon: "🚨" },
+  ],
 
   // Dynamic Cairo Street Events (random fun twists mid-shift)
   STREET_EVENTS: {
