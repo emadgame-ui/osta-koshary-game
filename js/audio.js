@@ -180,4 +180,38 @@ window.KosharyShop.SoundFX = class SoundFX {
     this._tone({ type: "square", f1: 210, f2: 145, dur: 0.13, gain: 0.18 });
     this._tone({ type: "square", f1: 175, f2: 120, dur: 0.14, gain: 0.16, delay: 0.09 });
   }
+
+  playPoliceSiren() {
+    // Classic Cairo patrol siren (sweeping wee-woo wail, 3 cycles)
+    if (!this._ready()) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const filter = this.ctx.createBiquadFilter();
+    const env = this.ctx.createGain();
+
+    osc.type = "sawtooth";
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(1600, now);
+
+    const cycles = 3;
+    const cycleDur = 0.62;
+    const totalDur = cycles * cycleDur;
+    osc.frequency.setValueAtTime(620, now);
+    for (let i = 0; i < cycles; i++) {
+      const t0 = now + i * cycleDur;
+      osc.frequency.linearRampToValueAtTime(980, t0 + cycleDur * 0.48);
+      osc.frequency.linearRampToValueAtTime(600, t0 + cycleDur);
+    }
+
+    env.gain.setValueAtTime(0.001, now);
+    env.gain.linearRampToValueAtTime(0.18, now + 0.08);
+    env.gain.setValueAtTime(0.18, now + totalDur - 0.18);
+    env.gain.exponentialRampToValueAtTime(0.001, now + totalDur);
+
+    osc.connect(filter);
+    filter.connect(env);
+    env.connect(this.master);
+    osc.start(now);
+    osc.stop(now + totalDur + 0.04);
+  }
 };

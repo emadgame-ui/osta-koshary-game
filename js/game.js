@@ -2110,7 +2110,10 @@ window.KosharyShop = window.KosharyShop || {};
         coop.maybeSendSnapshot(buildSnapshot(), true);
       }
     });
-    events.update(dt, game, soundFX, particles, view.isPortrait);
+    const evUpdate = events.update(dt, game, soundFX, particles, view.isPortrait);
+    if (evUpdate && evUpdate.started && evUpdate.id === "baladeya" && coop && coop.role === "host") {
+      coop.send({ type: "sfx", method: "playPoliceSiren" });
+    }
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles);
     particles.update(dt);
 

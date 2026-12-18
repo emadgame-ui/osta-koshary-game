@@ -55,7 +55,9 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
     };
 
     const I18n = window.KosharyShop.I18n;
-    if (soundFX && typeof soundFX.playImpatientBell === "function") {
+    if (pick.id === "baladeya" && soundFX && typeof soundFX.playPoliceSiren === "function") {
+      soundFX.playPoliceSiren();
+    } else if (soundFX && typeof soundFX.playImpatientBell === "function") {
       soundFX.playImpatientBell();
     }
     if (particles && typeof particles.addReaction === "function") {
@@ -139,8 +141,8 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
 
     this.cooldown -= dt;
     if (this.cooldown <= 0) {
-      this.triggerRandom(soundFX, particles, isPortrait);
-      return { started: true };
+      const started = this.triggerRandom(soundFX, particles, isPortrait);
+      return started ? { started: true, id: started.id } : null;
     }
     return null;
   }
