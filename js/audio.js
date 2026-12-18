@@ -158,4 +158,26 @@ window.KosharyShop.SoundFX = class SoundFX {
       this._tone({ type: "sawtooth", f1: f, f2: f * 0.94, dur: 0.24, gain: 0.2, delay: i * 0.16 });
     });
   }
+
+  playPhoneOpen() {
+    this._tone({ type: "sine", f1: 660, f2: 880, dur: 0.08, gain: 0.18 });
+    this._tone({ type: "sine", f1: 990, f2: 1180, dur: 0.09, gain: 0.16, delay: 0.05 });
+  }
+
+  playOrderPlaced() {
+    this._tone({ type: "triangle", f1: 587.33, f2: 783.99, dur: 0.1, gain: 0.22 });
+    this._tone({ type: "sine", f1: 1046.5, f2: 1174.66, dur: 0.14, gain: 0.2, delay: 0.07 });
+  }
+
+  playDeliveryArrived() {
+    // Friendly delivery truck horn / arrival chime
+    this._tone({ type: "triangle", f1: 523.25, f2: 523.25, dur: 0.1, gain: 0.22 });
+    this._tone({ type: "triangle", f1: 659.25, f2: 783.99, dur: 0.14, gain: 0.24, delay: 0.1 });
+    this._tone({ type: "sine", f1: 1046.5, f2: 1046.5, dur: 0.18, gain: 0.22, delay: 0.2 });
+  }
+
+  playOutOfStock() {
+    this._tone({ type: "square", f1: 210, f2: 145, dur: 0.13, gain: 0.18 });
+    this._tone({ type: "square", f1: 175, f2: 120, dur: 0.14, gain: 0.16, delay: 0.09 });
+  }
 };

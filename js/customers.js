@@ -9,11 +9,14 @@ window.KosharyShop = window.KosharyShop || {};
 window.KosharyShop.CustomerManager = class CustomerManager {
   constructor() {
     this.slots = [null, null, null];
-    this.spawnTimer = 0.6;
+    this.spawnTimer = 1.8;
     this.time = 0;
     this.isPortrait = false;
     this.portraitCustY = 350;
     this.nextOrderNum = 101;
+    this.paceState = "calm"; // "calm" | "warming" | "rush" | "breather" | "closing" | "restockWait"
+    this.breatherTimer = 0;
+    this.lastSpawnInterval = 5.4;
 
     this.archetypes = [
       { name: "Uncle Samir", skin: "#cf8e63", shirt: "#2b6cb0", hair: "#dcdcdc", hat: "tarboosh", mustache: true, glasses: false },
@@ -26,9 +29,64 @@ window.KosharyShop.CustomerManager = class CustomerManager {
   }
 
   resetDay() {
+    const pacing = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
     this.slots = [null, null, null];
-    this.spawnTimer = 0.5;
+    this.spawnTimer = pacing.FIRST_SPAWN_DELAY ?? 1.8;
     this.time = 0;
+    this.paceState = "calm";
+    this.breatherTimer = 0;
+    this.lastSpawnInterval = pacing.MAX_INTERVAL ?? 7.6;
+  }
+
+  /** Computes a smooth staged arrival interval (slower early, gradual ramp-up, breather pauses). */
+  getNextSpawnInterval(day, shiftProgress = 0, activeCount = 0, maxCustomers = 3) {
+    const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
+    const minInt = p.MIN_INTERVAL ?? 2.8;
+    const maxInt = p.MAX_INTERVAL ?? 7.6;
+    const jitter = p.JITTER ?? 0.85;
+    const rushStart = p.RUSH_START ?? 0.45;
+    const rushEnd = p.RUSH_END ?? 0.84;
+    const closingStart = p.CLOSING_START ?? 0.88;
+
+    const prog = Math.max(0, Math.min(1, shiftProgress));
+    // Day progression gradually tightens intervals (caps smoothly)
+    const dayEase = Math.min(0.45, (Math.max(1, day) - 1) * 0.08);
+
+    // Staged shift curve intensity: 0 (calm) -> 1 (peak rush) -> 0.3 (closing)
+    let intensity = 0.15;
+    if (prog < 0.25) {
+      intensity = 0.1 + (prog / 0.25) * 0.25;
+      this.paceState = "calm";
+    } else if (prog < rushStart) {
+      intensity = 0.35 + ((prog - 0.25) / Math.max(0.01, rushStart - 0.25)) * 0.35;
+      this.paceState = "warming";
+    } else if (prog <= rushEnd) {
+      intensity = 0.82 + Math.sin(((prog - rushStart) / Math.max(0.01, rushEnd - rushStart)) * Math.PI) * 0.18;
+      this.paceState = "rush";
+    } else if (prog >= closingStart) {
+      intensity = 0.28;
+      this.paceState = "closing";
+    } else {
+      intensity = 0.55;
+      this.paceState = "warming";
+    }
+
+    const effectiveIntensity = Math.min(1, intensity + dayEase);
+    let interval = maxInt - (maxInt - minInt) * effectiveIntensity;
+
+    // Add gentle random jitter so arrivals feel organic instead of robotic
+    interval += (Math.random() * 2 - 1) * jitter;
+
+    // Occasional prep breather when shop already has waiting customers
+    if (activeCount >= Math.max(1, maxCustomers - 1) && prog < closingStart && Math.random() < (p.BREATHER_CHANCE ?? 0.22)) {
+      const breather = p.BREATHER_DURATION ?? 2.8;
+      interval += breather;
+      this.breatherTimer = breather;
+      this.paceState = "breather";
+    }
+
+    this.lastSpawnInterval = Math.max(minInt, Math.min(maxInt + (p.BREATHER_DURATION ?? 2.8), interval));
+    return this.lastSpawnInterval;
   }
 
   allocateOrderNumber() {
@@ -86,31 +144,56 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ];
   }
 
-  _generateOrder(day, upgrades = {}) {
-    const order = ["rice", "pasta"];
-    const extrasPool =
+  _generateOrder(day, upgrades = {}, counter = null) {
+    const canUse = (id) => (!counter ? true : counter.isAvailable(id, upgrades));
+    const order = [];
+
+    // Core base items (include only if in stock)
+    if (canUse("rice")) order.push("rice");
+    if (canUse("pasta")) order.push("pasta");
+
+    const extrasPool = (
       day === 1
         ? ["hommos", "salsa", "daa", "takleya"]
-        : ["hommos", "salsa", "daa", "shatta", "takleya"];
+        : ["hommos", "salsa", "daa", "shatta", "takleya"]
+    ).filter(canUse);
 
-    if (Math.random() < 0.85) order.push("salsa");
+    if (extrasPool.includes("salsa") && Math.random() < 0.85) {
+      order.push("salsa");
+    }
 
     const extraCount =
       day === 1 ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 3);
+    const maxItems = order.length + extraCount;
 
     const shuffled = extrasPool.slice().sort(() => Math.random() - 0.5);
     for (const item of shuffled) {
-      if (order.length >= 2 + extraCount + 1) break;
+      if (order.length >= maxItems) break;
       if (!order.includes(item)) order.push(item);
     }
 
-    // Add unlocked dessert ~60% of the time for higher-value orders!
+    // Add unlocked & in-stock dessert ~60% of the time for higher-value orders
     const unlockedDesserts = (window.KosharyShop.CONFIG.DESSERTS || []).filter(
-      (d) => (upgrades[d.id] || 0) > 0
+      (d) => (upgrades[d.id] || 0) > 0 && canUse(d.id)
     );
     if (unlockedDesserts.length > 0 && Math.random() < 0.6) {
       const picked = unlockedDesserts[Math.floor(Math.random() * unlockedDesserts.length)];
       order.push(picked.id);
+    }
+
+    // Safety fallback: if core items were depleted, allow any single available item
+    if (order.length === 0) {
+      const fallback = (window.KosharyShop.CONFIG.INGREDIENTS || [])
+        .map((i) => i.id)
+        .filter(canUse);
+      if (fallback.length > 0) {
+        order.push(fallback[Math.floor(Math.random() * fallback.length)]);
+      } else if (unlockedDesserts.length > 0) {
+        order.push(unlockedDesserts[0].id);
+      } else {
+        // Everything is truly out of stock — avoid generating an impossible order
+        return null;
+      }
     }
 
     const canonical = [
@@ -121,14 +204,19 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     return order;
   }
 
-  spawnCustomer(day, upgrades = {}) {
+  spawnCustomer(day, upgrades = {}, counter = null) {
     const positions = this._getSlotPositions(day);
     const open = positions.filter((p) => !this.slots[p.slotIdx]);
     if (open.length === 0) return null;
 
+    const order = this._generateOrder(day, upgrades, counter);
+    if (!order) {
+      this.paceState = "restockWait";
+      return null;
+    }
+
     const chosenPos = open[Math.floor(Math.random() * open.length)];
     const arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
-    const order = this._generateOrder(day, upgrades);
 
     const patienceMult = 1 + (upgrades.patience || 0) * 0.2;
     const basePatience = Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7;
@@ -153,17 +241,47 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     return customer;
   }
 
-  update(dt, day, upgrades, soundFX, particles, onPatienceExpired) {
+  update(dt, day, upgrades, soundFX, particles, onPatienceExpired, counter = null, shiftProgress = 0) {
     this.time += dt;
+    const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
+    const prog = Math.max(0, Math.min(1, shiftProgress));
+    const rushStart = p.RUSH_START ?? 0.45;
+    const rushEnd = p.RUSH_END ?? 0.84;
+    const closingStart = p.CLOSING_START ?? 0.88;
+
+    if (this.breatherTimer > 0) {
+      this.breatherTimer = Math.max(0, this.breatherTimer - dt);
+      this.paceState = "breather";
+    } else if (counter && typeof counter.hasAnyAvailable === "function" && !counter.hasAnyAvailable(upgrades)) {
+      this.paceState = "restockWait";
+    } else if (prog < 0.25) {
+      this.paceState = "calm";
+    } else if (prog < rushStart) {
+      this.paceState = "warming";
+    } else if (prog <= rushEnd) {
+      this.paceState = "rush";
+    } else if (prog >= closingStart) {
+      this.paceState = "closing";
+    } else {
+      this.paceState = "warming";
+    }
 
     const activeCount = this.slots.filter((c) => c !== null).length;
-    const maxCustomers = this.isPortrait || day === 1 ? 2 : 3;
+    const baseMax = this.isPortrait || day === 1 ? 2 : 3;
+    // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
+    const maxCustomers = prog < 0.22 ? Math.min(baseMax, 2) : baseMax;
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
-      this.spawnCustomer(day, upgrades);
-      this.spawnTimer = Math.max(2.6, 5.4 - day * 0.45);
-    } else if (activeCount === 0 && this.spawnTimer > 1.0) {
-      this.spawnTimer = 0.8;
+      const spawned = this.spawnCustomer(day, upgrades, counter);
+      if (spawned) {
+        this.spawnTimer = this.getNextSpawnInterval(day, shiftProgress, activeCount + 1, maxCustomers);
+      } else {
+        // Retry gently while waiting for supplies to arrive
+        this.spawnTimer = 1.6;
+      }
+    } else if (activeCount === 0 && this.spawnTimer > 1.8 && this.breatherTimer <= 0) {
+      // Smooth early nudge if shop is empty without causing instant bursts
+      this.spawnTimer = 1.4;
     }
 
     for (let i = 0; i < this.slots.length; i++) {

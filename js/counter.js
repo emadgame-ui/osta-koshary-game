@@ -189,6 +189,9 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.takleyaMax = 6;
     this.autoRefillTakleya = false;
 
+    // Full per-ingredient & dessert stock map (initialized from CONFIG.STOCK)
+    this.stock = this._createDefaultStock();
+
     this.pots = window.KosharyShop.CONFIG.INGREDIENTS.map((ing) => ({
       ...ing,
       x: 525,
@@ -295,7 +298,123 @@ window.KosharyShop.CounterStation = class CounterStation {
     };
   }
 
-  resetDay(upgrades) {
+  _createDefaultStock() {
+    const cfgStock = window.KosharyShop.CONFIG.STOCK || {};
+    const out = {};
+    for (const [id, info] of Object.entries(cfgStock)) {
+      out[id] = info.start ?? info.max ?? 10;
+    }
+    return out;
+  }
+
+  getMaxStock(id) {
+    const info = (window.KosharyShop.CONFIG.STOCK || {})[id];
+    return info ? info.max : 10;
+  }
+
+  getLowThreshold(id) {
+    const info = (window.KosharyShop.CONFIG.STOCK || {})[id];
+    return info ? info.lowThreshold : 3;
+  }
+
+  isInfinite(id, upgrades = null) {
+    const autoTak = upgrades ? (upgrades.autoTakleya || 0) > 0 : this.autoRefillTakleya;
+    return id === "takleya" && autoTak;
+  }
+
+  getStock(id) {
+    if (typeof this.stock[id] === "number") return this.stock[id];
+    return this.getMaxStock(id);
+  }
+
+  isAvailable(id, upgrades = null) {
+    if (this.isInfinite(id, upgrades)) return true;
+    const isDessert = (window.KosharyShop.CONFIG.DESSERTS || []).some((d) => d.id === id);
+    if (isDessert) {
+      const lvl = upgrades ? (upgrades[id] || 0) : (this.unlockedDesserts[id] || 0);
+      if (lvl <= 0) return false;
+    }
+    return this.getStock(id) > 0;
+  }
+
+  isOutOfStock(id, upgrades = null) {
+    if (this.isInfinite(id, upgrades)) return false;
+    const isDessert = (window.KosharyShop.CONFIG.DESSERTS || []).some((d) => d.id === id);
+    if (isDessert) {
+      const lvl = upgrades ? (upgrades[id] || 0) : (this.unlockedDesserts[id] || 0);
+      if (lvl <= 0) return false;
+    }
+    return this.getStock(id) <= 0;
+  }
+
+  isLowStock(id, upgrades = null) {
+    if (this.isInfinite(id, upgrades)) return false;
+    const isDessert = (window.KosharyShop.CONFIG.DESSERTS || []).some((d) => d.id === id);
+    if (isDessert) {
+      const lvl = upgrades ? (upgrades[id] || 0) : (this.unlockedDesserts[id] || 0);
+      if (lvl <= 0) return false;
+    }
+    return this.getStock(id) <= this.getLowThreshold(id);
+  }
+
+  getLowStockCount(upgrades = null) {
+    const cfg = window.KosharyShop.CONFIG;
+    let count = 0;
+    for (const ing of cfg.INGREDIENTS || []) {
+      if (this.isLowStock(ing.id, upgrades)) count++;
+    }
+    for (const d of cfg.DESSERTS || []) {
+      if (this.isLowStock(d.id, upgrades)) count++;
+    }
+    return count;
+  }
+
+  hasAnyAvailable(upgrades = null) {
+    const cfg = window.KosharyShop.CONFIG;
+    for (const ing of cfg.INGREDIENTS || []) {
+      if (this.isAvailable(ing.id, upgrades)) return true;
+    }
+    for (const d of cfg.DESSERTS || []) {
+      if (this.isAvailable(d.id, upgrades)) return true;
+    }
+    return false;
+  }
+
+  addStock(id, qty) {
+    const max = this.getMaxStock(id);
+    const next = Math.min(max, Math.max(0, this.getStock(id) + qty));
+    this.stock[id] = next;
+    if (id === "takleya") {
+      this.takleyaStock = Math.min(this.takleyaMax, next);
+    }
+    return next;
+  }
+
+  restockItemToFull(id) {
+    const max = this.getMaxStock(id);
+    this.stock[id] = max;
+    if (id === "takleya") {
+      this.takleyaStock = this.takleyaMax;
+    }
+    return max;
+  }
+
+  getStockSnapshot() {
+    return { ...this.stock };
+  }
+
+  applyStockSnapshot(snapStock) {
+    if (!snapStock || typeof snapStock !== "object") return;
+    const cfgStock = window.KosharyShop.CONFIG.STOCK || {};
+    for (const id of Object.keys(cfgStock)) {
+      if (typeof snapStock[id] === "number" && Number.isFinite(snapStock[id])) {
+        this.stock[id] = Math.max(0, Math.min(cfgStock[id].max, Math.floor(snapStock[id])));
+      }
+    }
+    this.takleyaStock = Math.min(this.takleyaMax, this.stock.takleya ?? this.takleyaMax);
+  }
+
+  resetDay(upgrades, preserveStock = false) {
     this.extraSlotUnlocked = (upgrades.extraSlot || 0) > 0;
     this.autoRefillTakleya = (upgrades.autoTakleya || 0) > 0;
     this.unlockedDesserts = {
@@ -303,7 +422,10 @@ window.KosharyShop.CounterStation = class CounterStation {
       omAli: upgrades.omAli || 0,
       qashouta: upgrades.qashouta || 0,
     };
-    this.takleyaStock = this.takleyaMax;
+    if (!preserveStock) {
+      this.stock = this._createDefaultStock();
+    }
+    this.takleyaStock = Math.min(this.takleyaMax, this.getStock("takleya"));
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
       s.hasBowl = false;
@@ -350,17 +472,19 @@ window.KosharyShop.CounterStation = class CounterStation {
     if (!pot) return { ok: false };
     pot.bounce = 1;
 
-    // Handle Takleya stock refill click
-    if (pot.id === "takleya" && !this.autoRefillTakleya && this.takleyaStock <= 0) {
-      const I18n = window.KosharyShop.I18n;
-      this.takleyaStock = this.takleyaMax;
-      particles.emitSplash(pot.x, pot.y - 12, "#d18442", 10);
-      particles.addReaction(pot.x, pot.y - 45, I18n.t("refilled"), "#ffca3a", 0.95);
-      soundFX.playSprinkle();
-      return { ok: true, refilled: true };
+    const I18n = window.KosharyShop.I18n;
+
+    // Prevent prepping depleted ingredients/desserts until restocked via Supply Phone
+    if (this.isOutOfStock(pot.id, upgrades)) {
+      particles.addReaction(pot.x, pot.y - 45, I18n.t("stockEmpty"), "#ff595e", 1.0);
+      if (soundFX && typeof soundFX.playOutOfStock === "function") {
+        soundFX.playOutOfStock();
+      } else if (soundFX && typeof soundFX.playTrash === "function") {
+        soundFX.playTrash();
+      }
+      return { ok: false, reason: "out_of_stock" };
     }
 
-    const I18n = window.KosharyShop.I18n;
     const slot =
       targetSlotIndex !== null ? this.slots[targetSlotIndex] : this.getActiveSlot();
     if (!slot || !slot.hasBowl) {
@@ -379,8 +503,13 @@ window.KosharyShop.CounterStation = class CounterStation {
       return { ok: false, reason: "duplicate" };
     }
 
-    if (pot.id === "takleya" && !this.autoRefillTakleya) {
-      this.takleyaStock = Math.max(0, this.takleyaStock - 1);
+    // Decrement stock on use/prep (except auto-refill Takleya)
+    if (!this.isInfinite(pot.id, upgrades)) {
+      const nextVal = Math.max(0, this.getStock(pot.id) - 1);
+      this.stock[pot.id] = nextVal;
+      if (pot.id === "takleya") {
+        this.takleyaStock = nextVal;
+      }
     }
 
     // Sauce pouring animation vs instant scoop/sprinkle/dessert
@@ -597,26 +726,51 @@ window.KosharyShop.CounterStation = class CounterStation {
   _drawDessertTray(ctx, d, outline) {
     const I18n = window.KosharyShop.I18n;
     const pop = Math.sin(d.bounce * Math.PI) * 0.13;
+    const stockVal = this.getStock(d.id);
+    const maxVal = this.getMaxStock(d.id);
+    const isOut = stockVal <= 0;
+    const isLow = !isOut && stockVal <= this.getLowThreshold(d.id);
+
     ctx.save();
     ctx.translate(d.x, d.y);
     ctx.scale(1 + pop, 1 - pop * 0.5);
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.8;
+    if (isOut) ctx.globalAlpha = 0.72;
 
-    ctx.fillStyle = d.trayColor;
+    ctx.fillStyle = isOut ? "#6b5a52" : d.trayColor;
     ctx.beginPath();
     ctx.ellipse(0, 8, d.r * 0.96, d.r * 0.48, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#fff9ec";
+    ctx.fillStyle = isOut ? "#3c322e" : "#fff9ec";
     ctx.beginPath();
     ctx.ellipse(0, 4, d.r * 0.82, d.r * 0.38, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    window.KosharyShop.drawIngredientIcon(ctx, d.id, 0, -2, 13.5);
-    this._drawLabelPill(ctx, 0, 34, `[${d.hotkey}] ${I18n.t(`ingredients.${d.id}.short`)}`, "#ffe8a3");
+    if (!isOut) {
+      window.KosharyShop.drawIngredientIcon(ctx, d.id, 0, -2, 13.5);
+    } else {
+      ctx.fillStyle = "#ff595e";
+      ctx.font = I18n.getFont(900, 11);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(I18n.t("outOfStockShort"), 0, 2);
+    }
+
+    ctx.globalAlpha = 1;
+    this._drawStockBadge(ctx, d.r * 0.74, -18, `${stockVal}/${maxVal}`, isOut, isLow);
+    this._drawLabelPill(
+      ctx,
+      0,
+      34,
+      `[${d.hotkey}] ${I18n.t(`ingredients.${d.id}.short`)}`,
+      isOut ? "#ff595e" : isLow ? "#ffca3a" : "#ffe8a3",
+      isOut ? "#fff" : "#1a110d"
+    );
     ctx.restore();
   }
 
@@ -852,16 +1006,21 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   _drawPot(ctx, pot, outline) {
     const pop = Math.sin(pot.bounce * Math.PI) * 0.13;
-    const isEmptyTakleya = pot.id === "takleya" && !this.autoRefillTakleya && this.takleyaStock <= 0;
+    const isInf = this.isInfinite(pot.id);
+    const stockVal = this.getStock(pot.id);
+    const maxVal = this.getMaxStock(pot.id);
+    const isOut = !isInf && stockVal <= 0;
+    const isLow = !isInf && !isOut && stockVal <= this.getLowThreshold(pot.id);
 
     ctx.save();
     ctx.translate(pot.x, pot.y);
     ctx.scale(1 + pop, 1 - pop * 0.5);
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
+    if (isOut) ctx.globalAlpha = 0.78;
 
     // 2.5D Pot / Container cylinder base
-    ctx.fillStyle = pot.potColor;
+    ctx.fillStyle = isOut ? "#5a4942" : pot.potColor;
     ctx.beginPath();
     ctx.ellipse(0, 18, pot.r * 0.92, pot.r * 0.42, 0, 0, Math.PI);
     ctx.lineTo(-pot.r * 0.92, -4);
@@ -878,7 +1037,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.stroke();
 
     // Pot contents
-    ctx.fillStyle = isEmptyTakleya ? "#523a28" : pot.color;
+    ctx.fillStyle = isOut ? "#3f2e25" : pot.color;
     ctx.beginPath();
     ctx.ellipse(0, -4, pot.r * 0.82, pot.r * 0.42, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -886,25 +1045,23 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     // Ingredient icon inside pot
     const I18n = window.KosharyShop.I18n;
-    if (!isEmptyTakleya) {
+    if (!isOut) {
       window.KosharyShop.drawIngredientIcon(ctx, pot.id, 0, -5, 13);
     } else {
-      ctx.fillStyle = "#ffca3a";
-      ctx.font = I18n.getFont(900, 12);
+      ctx.fillStyle = "#ff595e";
+      ctx.font = I18n.getFont(900, 11.5);
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
       ctx.textAlign = "center";
-      ctx.fillText(I18n.t("refillLabel"), 0, -1);
+      ctx.textBaseline = "middle";
+      ctx.fillText(I18n.t("outOfStockShort"), 0, -4);
     }
 
-    // Takleya stock dots
-    if (pot.id === "takleya" && !this.autoRefillTakleya) {
-      for (let i = 0; i < this.takleyaMax; i++) {
-        ctx.fillStyle = i < this.takleyaStock ? "#ffca3a" : "#3a2b20";
-        ctx.beginPath();
-        ctx.arc(-22 + i * 9, 25, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
+    ctx.globalAlpha = 1;
+    // Compact stock badge pill on top-right corner of pot
+    if (!isInf) {
+      this._drawStockBadge(ctx, pot.r * 0.68, -22, `${stockVal}`, isOut, isLow);
+    } else {
+      this._drawStockBadge(ctx, pot.r * 0.68, -22, "∞", false, false, "#38d399");
     }
 
     const shortLabel = I18n.t(`ingredients.${pot.id}.short`);
@@ -913,9 +1070,31 @@ window.KosharyShop.CounterStation = class CounterStation {
       0,
       42,
       `[${pot.hotkey}] ${shortLabel}`,
-      isEmptyTakleya ? "#ff595e" : "#fff6e5",
-      isEmptyTakleya ? "#fff" : "#1a110d"
+      isOut ? "#ff595e" : isLow ? "#ffca3a" : "#fff6e5",
+      isOut ? "#fff" : "#1a110d"
     );
+    ctx.restore();
+  }
+
+  _drawStockBadge(ctx, x, y, text, isOut, isLow, customBg = null) {
+    ctx.save();
+    ctx.font = '900 10px "Cairo", "Trebuchet MS", sans-serif';
+    ctx.direction = "ltr";
+    const w = Math.max(24, ctx.measureText(text).width + 10);
+    const bg = customBg || (isOut ? "#ff595e" : isLow ? "#ffca3a" : "#1a110d");
+    const fg = customBg ? "#1a110d" : isOut ? "#fff" : isLow ? "#1a110d" : "#fff6e5";
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = window.KosharyShop.CONFIG.OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - 9, w, 18, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, x, y + 0.5);
     ctx.restore();
   }
 

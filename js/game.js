@@ -7,7 +7,7 @@
 window.KosharyShop = window.KosharyShop || {};
 
 (function () {
-  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, UpgradeShop, CoopManager } =
+  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, SupplyPhone, UpgradeShop, CoopManager } =
     window.KosharyShop;
 
   const PLAYER_ID = CoopManager.getOrCreatePlayerId();
@@ -27,6 +27,20 @@ window.KosharyShop = window.KosharyShop || {};
   const dayCompleteOverlay = document.getElementById("dayCompleteOverlay");
   const shopOverlay = document.getElementById("shopOverlay");
   const coopOverlay = document.getElementById("coopOverlay");
+  const supplyPhoneOverlay = document.getElementById("supplyPhoneOverlay");
+
+  const phoneToggleBtn = document.getElementById("phoneToggleBtn");
+  const phoneAlertBadge = document.getElementById("phoneAlertBadge");
+  const phoneEtaChip = document.getElementById("phoneEtaChip");
+  const supplyPhoneCloseBtn = document.getElementById("supplyPhoneCloseBtn");
+  const supplyPhoneEls = {
+    walletEl: document.getElementById("supplyPhoneWallet"),
+    speedEl: document.getElementById("supplyPhoneSpeedTag"),
+    deliveriesEl: document.getElementById("supplyPhoneDeliveries"),
+    tabItemsBtn: document.getElementById("supplyTabItems"),
+    tabBundlesBtn: document.getElementById("supplyTabBundles"),
+    listEl: document.getElementById("supplyPhoneList"),
+  };
 
   const coopTopBtn = document.getElementById("coopTopBtn");
   const coopStatusChip = document.getElementById("coopStatusChip");
@@ -109,6 +123,7 @@ window.KosharyShop = window.KosharyShop || {};
   const counter = new CounterStation();
   const customers = new CustomerManager();
   const helpers = new HelperCrew();
+  const supply = new SupplyPhone();
   window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
@@ -424,6 +439,7 @@ window.KosharyShop = window.KosharyShop || {};
       patience: 0,
       bigTips: 0,
       autoTakleya: 0,
+      supplierSpeed: 0,
       prepAssistant: 0,
       cashierHelper: 0,
       deliveryRider: 0,
@@ -545,6 +561,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (stageExitFsBtn) {
       stageExitFsBtn.hidden = !isFs;
+    }
+    if (phoneToggleBtn) {
+      phoneToggleBtn.hidden = game.state !== STATE.PLAYING;
     }
   }
 
@@ -668,6 +687,8 @@ window.KosharyShop = window.KosharyShop || {};
         combo: game.combo,
         upgrades: game.upgrades,
         muted: soundFX.muted,
+        stock: counter.getStockSnapshot(),
+        deliveries: supply.serialize(),
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       localStorage.setItem(BEST_KEY, String(game.bestCash));
@@ -722,6 +743,12 @@ window.KosharyShop = window.KosharyShop || {};
       game.bestCash = Math.max(scopedBest, legacyBest, Number(data.bestCash) || 0);
       game.combo = Math.max(0, Number(data.combo) || 0);
       game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
+      if (data.stock && typeof data.stock === "object") {
+        counter.applyStockSnapshot(data.stock);
+      }
+      if (Array.isArray(data.deliveries)) {
+        supply.hydrate(data.deliveries);
+      }
       if (data.muted) {
         soundFX.muted = true;
       }
@@ -748,9 +775,10 @@ window.KosharyShop = window.KosharyShop || {};
     game.combo = 0;
     game.goalBonusClaimed = false;
     game.upgrades = defaultUpgrades();
-    counter.resetDay(game.upgrades);
+    counter.resetDay(game.upgrades, false);
     customers.resetDay();
     helpers.resetDay();
+    supply.reset();
     particles.clear();
     updateSummaryChip();
     renderSidePanel();
@@ -767,9 +795,10 @@ window.KosharyShop = window.KosharyShop || {};
     if (stayInMenu) {
       game.dayGoal = CONFIG.getDayGoal(1);
       game.dayCash = 0;
-      counter.resetDay(game.upgrades);
+      counter.resetDay(game.upgrades, false);
       customers.resetDay();
       helpers.resetDay();
+      supply.reset();
       refreshAllTexts();
       game.state = STATE.MENU;
       showOverlay(startOverlay);
@@ -779,10 +808,41 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
-    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay].forEach(
+    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay].forEach(
       (ov) => ov && ov.classList.toggle("active", ov === target)
     );
     syncStageControls();
+  }
+
+  function isSupplyPhoneOpen() {
+    return Boolean(supplyPhoneOverlay && supplyPhoneOverlay.classList.contains("active"));
+  }
+
+  function renderSupplyPhone() {
+    supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
+    if (!isSupplyPhoneOpen()) return;
+    supply.renderModal(
+      supplyPhoneEls,
+      counter,
+      game.wallet,
+      game.upgrades,
+      (itemId) => dispatchAction({ type: "order_supply_item", itemId }),
+      (bundleId) => dispatchAction({ type: "order_supply_bundle", bundleId }),
+      () => dispatchAction({ type: "order_supply_emergency" })
+    );
+  }
+
+  function toggleSupplyPhone(forceOpen = null) {
+    if (game.state !== STATE.PLAYING) return;
+    const shouldOpen = forceOpen === null ? !isSupplyPhoneOpen() : Boolean(forceOpen);
+    if (shouldOpen) {
+      soundFX.unlock();
+      if (typeof soundFX.playPhoneOpen === "function") soundFX.playPhoneOpen();
+      showOverlay(supplyPhoneOverlay);
+      renderSupplyPhone();
+    } else if (isSupplyPhoneOpen()) {
+      showOverlay(null);
+    }
   }
 
   function updateSummaryChip() {
@@ -841,7 +901,11 @@ window.KosharyShop = window.KosharyShop || {};
       particles.addReaction(counter.slots[1].x, counter.slots[1].y - 50, I18n.t("upgrades.extraSlot.name"), "#38d399", 0.95);
     } else if (upgradeId === "autoTakleya") {
       counter.autoRefillTakleya = true;
-      counter.takleyaStock = counter.takleyaMax;
+      counter.restockItemToFull("takleya");
+    } else if (upgradeId === "supplierSpeed") {
+      const sx = view.isPortrait ? 270 : 512;
+      const sy = view.isPortrait ? 210 : 185;
+      particles.addReaction(sx, sy, I18n.t("upgrades.supplierSpeed.name"), "#38d399", 0.95);
     } else if (upgradeId === "prepAssistant") {
       const px = view.isPortrait ? 470 : 942;
       const py = view.isPortrait ? counter.counterTopY - 85 : 195;
@@ -856,6 +920,7 @@ window.KosharyShop = window.KosharyShop || {};
       helpers.riderSpawnTimer = Math.min(helpers.riderSpawnTimer, 2.0);
     } else if (upgradeId === "rozBelLaban" || upgradeId === "omAli" || upgradeId === "qashouta") {
       counter.unlockedDesserts[upgradeId] = game.upgrades[upgradeId];
+      if (lvl === 0) counter.restockItemToFull(upgradeId);
       counter.setLayout(view.isPortrait, view.worldW, view.worldH);
       customers.setLayout(view.isPortrait, view.worldH);
       helpers.setLayout(view.isPortrait, view.worldH);
@@ -876,6 +941,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     saveProgress();
     renderSidePanel();
+    renderSupplyPhone();
     if (game.state === STATE.SHOP) renderShopOverlay();
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     updateAffordableBadge();
@@ -898,6 +964,7 @@ window.KosharyShop = window.KosharyShop || {};
     applyDeviceMode(game.deviceMode);
     syncFullscreenState();
     renderSidePanel();
+    renderSupplyPhone();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     if (game.state === STATE.SHOP) renderShopOverlay();
@@ -925,6 +992,10 @@ window.KosharyShop = window.KosharyShop || {};
       upgrades: { ...game.upgrades },
       activeSlotIndex: counter.activeSlotIndex,
       takleyaStock: counter.takleyaStock,
+      stock: counter.getStockSnapshot(),
+      deliveries: supply.serialize(),
+      paceState: customers.paceState,
+      breatherTimer: Number((customers.breatherTimer || 0).toFixed(2)),
       slots: counter.slots.map((s) => ({
         hasBowl: s.hasBowl,
         ingredients: s.ingredients.slice(),
@@ -994,6 +1065,18 @@ window.KosharyShop = window.KosharyShop || {};
       qashouta: game.upgrades.qashouta || 0,
     };
     counter.takleyaStock = snap.takleyaStock;
+    if (snap.stock) {
+      counter.applyStockSnapshot(snap.stock);
+    }
+    if (Array.isArray(snap.deliveries)) {
+      supply.hydrate(snap.deliveries);
+    }
+    if (typeof snap.paceState === "string") {
+      customers.paceState = snap.paceState;
+    }
+    if (typeof snap.breatherTimer === "number") {
+      customers.breatherTimer = snap.breatherTimer;
+    }
     counter.activeSlotIndex = snap.activeSlotIndex || 0;
 
     if (prevUpgrades !== JSON.stringify(game.upgrades)) {
@@ -1083,6 +1166,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     updateSummaryChip();
     renderSidePanel();
+    renderSupplyPhone();
     if (game.state === STATE.SHOP) renderShopOverlay();
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
   }
@@ -1118,6 +1202,12 @@ window.KosharyShop = window.KosharyShop || {};
         action.slotIndex ?? null
       );
       changed = Boolean(res && res.ok);
+      if (changed) {
+        saveProgress();
+        renderSupplyPhone();
+      } else if (res && res.reason === "out_of_stock" && coop && coop.role === "host") {
+        coop.send({ type: "sfx", method: "playOutOfStock" });
+      }
     } else if (action.type === "discard_slot") {
       changed = counter.discardSlot(
         action.slotIndex ?? counter.activeSlotIndex,
@@ -1131,6 +1221,29 @@ window.KosharyShop = window.KosharyShop || {};
       changed = attemptServeDelivery(action.slotIndex ?? counter.activeSlotIndex);
     } else if (action.type === "buy_upgrade") {
       changed = applyUpgradePurchase(action.upgradeId, undefined, fromGuest);
+    } else if (action.type === "order_supply_item") {
+      changed = supply.orderItem(action.itemId, counter, game, soundFX);
+      if (changed) {
+        saveProgress();
+        renderSidePanel();
+        renderSupplyPhone();
+        if (coop && coop.role === "host") coop.send({ type: "sfx", method: "playOrderPlaced" });
+      }
+    } else if (action.type === "order_supply_bundle") {
+      changed = supply.orderBundle(action.bundleId, counter, game, soundFX);
+      if (changed) {
+        saveProgress();
+        renderSidePanel();
+        renderSupplyPhone();
+        if (coop && coop.role === "host") coop.send({ type: "sfx", method: "playOrderPlaced" });
+      }
+    } else if (action.type === "order_supply_emergency") {
+      changed = supply.orderEmergency(counter, game, soundFX);
+      if (changed) {
+        saveProgress();
+        renderSupplyPhone();
+        if (coop && coop.role === "host") coop.send({ type: "sfx", method: "playOrderPlaced" });
+      }
     } else if (action.type === "start_next_day") {
       startDay(game.day + 1);
       changed = true;
@@ -1157,17 +1270,29 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayGoal = CONFIG.getDayGoal(dayNum);
     game.goalBonusClaimed = false;
 
-    counter.resetDay(game.upgrades);
+    // Preserve stock between days (or resumed saved runs) for realism, while preventing broke soft-locks
+    const preserveStock = dayNum > 1 || game.hasSavedRun;
+    counter.resetDay(game.upgrades, preserveStock);
+    if (preserveStock && supply.deliveries.length === 0) {
+      const riceCfg = CONFIG.STOCK && CONFIG.STOCK.rice;
+      const pastaCfg = CONFIG.STOCK && CONFIG.STOCK.pasta;
+      if (counter.getStock("rice") <= 0 && game.wallet < (riceCfg ? riceCfg.restockCost : 22)) {
+        counter.addStock("rice", 4);
+      }
+      if (counter.getStock("pasta") <= 0 && game.wallet < (pastaCfg ? pastaCfg.restockCost : 22)) {
+        counter.addStock("pasta", 4);
+      }
+    }
     customers.resetDay();
     helpers.resetDay();
     particles.clear();
-    customers.spawnCustomer(game.day, game.upgrades);
 
     game.state = STATE.PLAYING;
     showOverlay(null);
     saveProgress();
     updateSummaryChip();
     renderSidePanel();
+    renderSupplyPhone();
     if (coop && coop.role === "host") {
       coop.maybeSendSnapshot(buildSnapshot(), true);
     }
@@ -1230,6 +1355,9 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function endDay() {
+    // Commit any paid in-flight supply deliveries so players never lose shipments at shift end
+    supply.completeAllNow(counter);
+
     // Award +25 EGP bonus if daily target reached; shop always stays open!
     if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
       game.goalBonusClaimed = true;
@@ -1493,6 +1621,11 @@ window.KosharyShop = window.KosharyShop || {};
 
   // Keyboard shortcuts
   window.addEventListener("keydown", (e) => {
+    const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      if (e.code === "Escape" && isSupplyPhoneOpen()) toggleSupplyPhone(false);
+      return;
+    }
     soundFX.unlock();
     if (e.code === "KeyM") {
       soundFX.toggleMute();
@@ -1501,10 +1634,20 @@ window.KosharyShop = window.KosharyShop || {};
       return;
     }
     if (e.code === "KeyP" || e.code === "Escape") {
+      if (isSupplyPhoneOpen()) {
+        toggleSupplyPhone(false);
+        return;
+      }
       if (game.state === STATE.PLAYING || game.state === STATE.PAUSED) togglePause();
       return;
     }
     if (game.state !== STATE.PLAYING) return;
+
+    if (e.code === "KeyO") {
+      e.preventDefault();
+      toggleSupplyPhone();
+      return;
+    }
 
     if (e.code === "Space") {
       e.preventDefault();
@@ -1535,6 +1678,26 @@ window.KosharyShop = window.KosharyShop || {};
 
   sideShopToggleBtn.addEventListener("click", () => toggleSidePanel());
   sideShopCloseBtn.addEventListener("click", () => toggleSidePanel(false));
+
+  if (phoneToggleBtn) phoneToggleBtn.addEventListener("click", () => toggleSupplyPhone());
+  if (supplyPhoneCloseBtn) supplyPhoneCloseBtn.addEventListener("click", () => toggleSupplyPhone(false));
+  if (supplyPhoneOverlay) {
+    supplyPhoneOverlay.addEventListener("click", (e) => {
+      if (e.target === supplyPhoneOverlay) toggleSupplyPhone(false);
+    });
+  }
+  if (supplyPhoneEls.tabItemsBtn) {
+    supplyPhoneEls.tabItemsBtn.addEventListener("click", () => {
+      supply.activeTab = "items";
+      renderSupplyPhone();
+    });
+  }
+  if (supplyPhoneEls.tabBundlesBtn) {
+    supplyPhoneEls.tabBundlesBtn.addEventListener("click", () => {
+      supply.activeTab = "bundles";
+      renderSupplyPhone();
+    });
+  }
 
   if (deviceModeBtn) {
     deviceModeBtn.addEventListener("click", () => {
@@ -1724,8 +1887,9 @@ window.KosharyShop = window.KosharyShop || {};
   if (coopLeaveBtn) {
     coopLeaveBtn.addEventListener("click", () => {
       coop.leaveRoom();
+      supply.reset();
       loadProgress();
-      counter.resetDay(game.upgrades);
+      counter.resetDay(game.upgrades, true);
       refreshAllTexts();
       game.state = STATE.MENU;
       showOverlay(startOverlay);
@@ -1770,6 +1934,7 @@ window.KosharyShop = window.KosharyShop || {};
   bindSafeReset(sideResetBtn, true);
 
   // --- Update Loop ---
+  let supplyUiTimer = 0;
   function update(dt) {
     game.bgTime += dt;
     if (game.shakeTimer > 0) game.shakeTimer = Math.max(0, game.shakeTimer - dt);
@@ -1781,18 +1946,54 @@ window.KosharyShop = window.KosharyShop || {};
       counter.time += dt;
       customers.time += dt;
       helpers.time += dt;
+      for (const d of supply.deliveries) {
+        d.remaining = Math.max(0, d.remaining - dt);
+      }
       particles.update(dt);
+      supplyUiTimer += dt;
+      if (supplyUiTimer >= 0.2) {
+        supplyUiTimer = 0;
+        renderSupplyPhone();
+      }
       return;
     }
 
     game.dayTimeLeft -= dt;
+    const shiftProgress = Math.max(
+      0,
+      Math.min(1, 1 - game.dayTimeLeft / Math.max(1, CONFIG.DAY_DURATION))
+    );
+
     counter.update(dt, soundFX, particles);
+    supply.update(dt, counter, soundFX, particles, () => {
+      saveProgress();
+      renderSupplyPhone();
+      if (coop && coop.role === "host") {
+        coop.send({ type: "sfx", method: "playDeliveryArrived" });
+        coop.maybeSendSnapshot(buildSnapshot(), true);
+      }
+    });
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles);
     particles.update(dt);
 
-    customers.update(dt, game.day, game.upgrades, soundFX, particles, (cust) => {
-      applyMistakePenalty(cust.x, cust.y - 120);
-    });
+    customers.update(
+      dt,
+      game.day,
+      game.upgrades,
+      soundFX,
+      particles,
+      (cust) => {
+        applyMistakePenalty(cust.x, cust.y - 120);
+      },
+      counter,
+      shiftProgress
+    );
+
+    supplyUiTimer += dt;
+    if (supplyUiTimer >= 0.2) {
+      supplyUiTimer = 0;
+      renderSupplyPhone();
+    }
 
     if (game.state === STATE.PLAYING && game.dayTimeLeft <= 0) {
       game.dayTimeLeft = 0;
@@ -1966,6 +2167,7 @@ window.KosharyShop = window.KosharyShop || {};
       }
 
       drawOrderTicketBoard(14, 88, 512, 28);
+      drawPacingBadge(270, 128);
       ctx.restore();
       return;
     }
@@ -2022,6 +2224,41 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.fillText(statusText, 986, hudY + 27);
     }
 
+    drawPacingBadge(512, hudY + 58);
+
+    ctx.restore();
+  }
+
+  /** Draws subtle customer pacing indicator (calm / warming / rush / breather / restockWait). */
+  function drawPacingBadge(cx, cy) {
+    const state = customers.paceState || "calm";
+    const label = I18n.t(`pacing.${state}`);
+    const bgMap = {
+      calm: "rgba(56, 211, 153, 0.9)",
+      warming: "rgba(255, 202, 58, 0.92)",
+      rush: "rgba(255, 89, 94, 0.95)",
+      breather: "rgba(142, 202, 230, 0.92)",
+      closing: "rgba(199, 179, 255, 0.92)",
+      restockWait: "rgba(255, 123, 0, 0.95)",
+    };
+    const fg = state === "rush" || state === "restockWait" ? "#fff" : "#1a110d";
+
+    ctx.save();
+    ctx.font = I18n.getFont(900, 11);
+    ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+    const w = Math.max(96, ctx.measureText(label).width + 20);
+    ctx.fillStyle = bgMap[state] || bgMap.calm;
+    ctx.strokeStyle = CONFIG.OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, cy - 11, w, 22, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, cx, cy + 0.5);
     ctx.restore();
   }
 
@@ -2088,7 +2325,7 @@ window.KosharyShop = window.KosharyShop || {};
   syncCanvasResolution();
   loadProgress();
   game.deviceMode = loadDeviceMode();
-  counter.resetDay(game.upgrades);
+  counter.resetDay(game.upgrades, true);
   refreshAllTexts();
 
   const urlRoomCode = CoopManager.getCodeFromURL();
@@ -2105,6 +2342,7 @@ window.KosharyShop = window.KosharyShop || {};
     counter,
     customers,
     helpers,
+    supply,
     buildSnapshot,
     applySnapshot,
     dispatchAction,

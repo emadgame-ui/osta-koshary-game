@@ -172,6 +172,66 @@ window.KosharyShop.I18n = (function () {
       refilled: "تمت التعبئة!",
       dumped: "في السلة!",
       bowlEmpty: "الطبق فارغ!",
+      stockEmpty: "نفذ المخزون! اطلب من الهاتف",
+      outOfStockShort: "نفذ!",
+      lowStockShort: "قليل",
+
+      // Supply Phone UI
+      supply: {
+        btnLabel: "الهاتف",
+        title: "هاتف الموردين",
+        subtitle: "اطلب المكونات والحلويات الناقصة قبل نفادها!",
+        closeBtn: "إغلاق",
+        tabItems: "المخزون",
+        tabBundles: "الباقات",
+        lowOnlyBadge: "{n} ناقص",
+        allStocked: "كل المكونات متوفرة ✓",
+        inStock: "متوفر",
+        lowStock: "مخزون منخفض",
+        outOfStock: "نفذ!",
+        autoInf: "تلقائي ∞",
+        orderBtn: "طلب +{qty} • {cost} ج.م",
+        fullStockBtn: "ممتلئ",
+        bundleBtn: "طلب الباقة • {cost} ج.م",
+        noFunds: "الرصيد لا يكفي",
+        deliveriesTitle: "شحنات في الطريق",
+        etaLabel: "الوصول خلال {secs}ث",
+        deliverySpeedInfo: "سرعة التوصيل: {secs}ث",
+        deliveredToast: "📦 وصلت الشحنة!",
+        bundleReady: "ممتلئ حالياً",
+        needsDessertUnlock: "افتح حلى أولاً",
+        emergencyTitle: "🆘 توريد طوارئ مجاني",
+        emergencyDesc: "نفد المخزون الأساسي والرصيد منخفض — احصل على +4 أرز ومكرونة وصلصة مجاناً.",
+        emergencyBtn: "طلب مجاني",
+        bundles: {
+          baseBundle: {
+            name: "باقة الأساسيات",
+            desc: "تعبئة الأرز والمكرونة والحمص للحد الأقصى.",
+          },
+          sauceBundle: {
+            name: "باقة الصلصة والإضافات",
+            desc: "تعبئة الصلصة والدقة والشطة والتقلية.",
+          },
+          dessertBundle: {
+            name: "باقة الحلويات",
+            desc: "تعبئة جميع الحلويات المفتوحة.",
+          },
+          fullBundle: {
+            name: "الباقة الشاملة",
+            desc: "تعبئة كاملة لجميع المكونات والحلويات المفتوحة!",
+          },
+        },
+      },
+
+      // Customer pacing indicators
+      pacing: {
+        calm: "🌿 هادئ",
+        warming: "🔥 إقبال متوسط",
+        rush: "⚡ وقت الذروة!",
+        breather: "☕ استراحة سريعة",
+        closing: "🌙 قرب الإغلاق",
+        restockWait: "📦 انتظر التوريد",
+      },
 
       // Ingredients (concise short names for bubbles & pots)
       ingredients: {
@@ -221,6 +281,10 @@ window.KosharyShop.I18n = (function () {
         autoTakleya: {
           name: "تعبئة تقلية تلقائية",
           desc: "علبة البصل المقرمش لا تفرغ أبداً!",
+        },
+        supplierSpeed: {
+          name: "مورد سريع",
+          desc: "يسرّع وصول طلبات هاتف المورد بنسبة 22% لكل مستوى.",
         },
         prepAssistant: {
           name: "صبي التجهيز",
@@ -430,6 +494,66 @@ window.KosharyShop.I18n = (function () {
       refilled: "Refilled!",
       dumped: "Dumped!",
       bowlEmpty: "Bowl is Empty!",
+      stockEmpty: "Out of Stock! Order on Phone",
+      outOfStockShort: "OUT!",
+      lowStockShort: "LOW",
+
+      // Supply Phone UI
+      supply: {
+        btnLabel: "Phone",
+        title: "Supplier Phone",
+        subtitle: "Order low or out-of-stock ingredients & desserts!",
+        closeBtn: "Close",
+        tabItems: "Stock",
+        tabBundles: "Bundles",
+        lowOnlyBadge: "{n} low",
+        allStocked: "All items stocked ✓",
+        inStock: "In Stock",
+        lowStock: "Low Stock",
+        outOfStock: "Out of Stock",
+        autoInf: "Auto ∞",
+        orderBtn: "Order +{qty} • {cost} EGP",
+        fullStockBtn: "FULL",
+        bundleBtn: "Order Bundle • {cost} EGP",
+        noFunds: "Need EGP",
+        deliveriesTitle: "Incoming Deliveries",
+        etaLabel: "ETA {secs}s",
+        deliverySpeedInfo: "Delivery ETA: {secs}s",
+        deliveredToast: "📦 Supplies Arrived!",
+        bundleReady: "Already Full",
+        needsDessertUnlock: "Unlock a dessert first",
+        emergencyTitle: "🆘 Free Emergency Drop",
+        emergencyDesc: "Out of stock & low funds — get +4 Rice, Pasta & Salsa free.",
+        emergencyBtn: "Free Drop",
+        bundles: {
+          baseBundle: {
+            name: "Koshary Base Pack",
+            desc: "Restocks Rice, Pasta & Hommos to full.",
+          },
+          sauceBundle: {
+            name: "Sauces & Toppings",
+            desc: "Restocks Salsa, Da'a, Shatta & Takleya.",
+          },
+          dessertBundle: {
+            name: "Desserts Pack",
+            desc: "Restocks all unlocked dessert trays.",
+          },
+          fullBundle: {
+            name: "Full Cart Restock",
+            desc: "Refills every ingredient & unlocked dessert!",
+          },
+        },
+      },
+
+      // Customer pacing indicators
+      pacing: {
+        calm: "🌿 Calm",
+        warming: "🔥 Warming Up",
+        rush: "⚡ Rush Hour!",
+        breather: "☕ Prep Breather",
+        closing: "🌙 Closing Soon",
+        restockWait: "📦 Wait Restock",
+      },
 
       ingredients: {
         rice: { label: "Rice & Lentils", short: "Rice" },
@@ -477,6 +601,10 @@ window.KosharyShop.I18n = (function () {
         autoTakleya: {
           name: "Takleya Auto-Refill",
           desc: "Crispy Fried Onions never run empty!",
+        },
+        supplierSpeed: {
+          name: "Express Supplier",
+          desc: "Speeds up Supply Phone deliveries by 22% per level.",
         },
         prepAssistant: {
           name: "Prep Assistant (Sobey)",

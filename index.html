@@ -45,6 +45,40 @@
         <button id="stageExitFsBtn" class="stage-exit-fs-btn" type="button" hidden data-i18n="fullscreenExit"
           title="Exit Fullscreen (Esc)">⛶ تصغير</button>
 
+        <!-- COMPACT IN-GAME SUPPLY PHONE TRIGGER (works in Solo, Co-op, Mobile & Fullscreen) -->
+        <button id="phoneToggleBtn" class="phone-fab-btn" type="button" hidden aria-label="Supplier Phone">
+          <span class="phone-fab-icon" aria-hidden="true">📱</span>
+          <span class="phone-fab-label" data-i18n="supply.btnLabel">الهاتف</span>
+          <span id="phoneAlertBadge" class="phone-alert-badge" hidden>0</span>
+          <span id="phoneEtaChip" class="phone-eta-chip" hidden>0s</span>
+        </button>
+
+        <!-- SUPPLY PHONE OVERLAY (compact smartphone ordering UI) -->
+        <section id="supplyPhoneOverlay" class="overlay supply-phone-overlay" aria-modal="true">
+          <div class="card phone-device-card">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <div class="phone-header">
+              <div>
+                <h3 data-i18n="supply.title">هاتف الموردين</h3>
+                <div class="phone-meta-row">
+                  <span id="supplyPhoneWallet" class="phone-wallet-pill">0 ج.م</span>
+                  <span id="supplyPhoneSpeedTag" class="phone-speed-pill">8.5ث</span>
+                </div>
+              </div>
+              <button id="supplyPhoneCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+            </div>
+
+            <div id="supplyPhoneDeliveries" class="supply-deliveries-box"></div>
+
+            <div class="supply-tabs" role="tablist">
+              <button id="supplyTabItems" class="supply-tab active" type="button" data-i18n="supply.tabItems">المخزون</button>
+              <button id="supplyTabBundles" class="supply-tab" type="button" data-i18n="supply.tabBundles">الباقات</button>
+            </div>
+
+            <div id="supplyPhoneList" class="supply-phone-list"></div>
+          </div>
+        </section>
+
         <!-- START OVERLAY -->
         <section id="startOverlay" class="overlay active" aria-modal="true">
           <div class="card hero-card">
@@ -317,6 +351,7 @@
   <script defer src="./js/counter.js"></script>
   <script defer src="./js/customers.js"></script>
   <script defer src="./js/helpers.js"></script>
+  <script defer src="./js/supply.js"></script>
   <script defer src="./js/shop.js"></script>
   <script defer src="./js/coop.js"></script>
   <script defer src="./js/game.js"></script>

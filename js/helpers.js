@@ -50,18 +50,29 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return day === 1 ? 512 : 354;
   }
 
-  _generatePhoneOrder(day, upgrades = {}) {
-    const order = ["rice", "pasta", "salsa"];
-    const extras = ["hommos", "daa", "shatta", "takleya"].sort(() => Math.random() - 0.5);
+  _generatePhoneOrder(day, upgrades = {}, counter = null) {
+    const canUse = (id) => (!counter ? true : counter.isAvailable(id, upgrades));
+    const order = [];
+    for (const base of ["rice", "pasta", "salsa"]) {
+      if (canUse(base)) order.push(base);
+    }
+
+    const extras = ["hommos", "daa", "shatta", "takleya"]
+      .filter(canUse)
+      .sort(() => Math.random() - 0.5);
     const extraCount = day === 1 ? 1 : 2;
-    for (let i = 0; i < extraCount; i++) order.push(extras[i]);
+    for (let i = 0; i < extras.length && i < extraCount; i++) {
+      order.push(extras[i]);
+    }
 
     const unlockedDesserts = (window.KosharyShop.CONFIG.DESSERTS || []).filter(
-      (d) => (upgrades[d.id] || 0) > 0
+      (d) => (upgrades[d.id] || 0) > 0 && canUse(d.id)
     );
     if (unlockedDesserts.length > 0 && Math.random() < 0.55) {
       order.push(unlockedDesserts[Math.floor(Math.random() * unlockedDesserts.length)].id);
     }
+
+    if (order.length === 0) return null;
 
     const canonical = [
       ...window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id),
@@ -161,8 +172,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
       const missing = matchingOrder.filter((id) => {
         if (got.includes(id)) return false;
-        // Don't consume empty Takleya if not unlocked/auto-refilled yet
-        if (id === "takleya" && !counter.autoRefillTakleya && counter.takleyaStock <= 0) {
+        // Skip any ingredient/dessert currently out of stock
+        if (!counter.isAvailable(id, upgrades)) {
           return false;
         }
         return true;
@@ -201,30 +212,10 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Prep Assistant (Sobey): auto-refills Takleya + actively preps bowls!
+    // 1. Prep Assistant (Sobey): actively preps bowls (respects stock depletion!)
     const prepLvl = upgrades.prepAssistant || 0;
     if (prepLvl > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
-
-      if (!counter.autoRefillTakleya && counter.takleyaStock <= 1) {
-        this.prepTimer += dt;
-        const delay = prepLvl >= 2 ? 0.25 : 0.6;
-        if (this.prepTimer >= delay) {
-          this.prepTimer = 0;
-          counter.takleyaStock = counter.takleyaMax;
-          this.prepActionAnim = 1;
-          const takPot = counter.pots.find((p) => p.id === "takleya");
-          if (takPot) {
-            particles.emitSplash(takPot.x, takPot.y - 14, "#d18442", 9);
-          }
-          const px = this.isPortrait ? 450 : 926;
-          const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
-          particles.addReaction(px, py, I18n.t("helpers.prepRefill"), "#ffca3a", 0.9);
-          soundFX.playSprinkle();
-        }
-      } else {
-        this.prepTimer = 0;
-      }
 
       // Active order preparation
       this.prepAssistTimer -= dt;
@@ -273,20 +264,24 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       if (!this.riderOrder) {
         this.riderSpawnTimer -= dt;
         if (this.riderSpawnTimer <= 0) {
-          const order = this._generatePhoneOrder(day, upgrades);
-          const maxTime = (riderLvl >= 2 ? 22 : 18) + order.length * 1.4;
-          this.riderOrder = {
-            orderNum: customers.allocateOrderNumber(),
-            x: this._getRiderX(day),
-            y: this.isPortrait ? this.portraitCounterY - 20 : 288,
-            order,
-            timer: maxTime,
-            maxTime,
-            enterAnim: 0,
-            mood: "waiting",
-            exitTimer: 0,
-          };
-          soundFX.playImpatientBell();
+          const order = this._generatePhoneOrder(day, upgrades, counter);
+          if (!order) {
+            this.riderSpawnTimer = 2.0;
+          } else {
+            const maxTime = (riderLvl >= 2 ? 22 : 18) + order.length * 1.4;
+            this.riderOrder = {
+              orderNum: customers.allocateOrderNumber(),
+              x: this._getRiderX(day),
+              y: this.isPortrait ? this.portraitCounterY - 20 : 288,
+              order,
+              timer: maxTime,
+              maxTime,
+              enterAnim: 0,
+              mood: "waiting",
+              exitTimer: 0,
+            };
+            soundFX.playImpatientBell();
+          }
         }
       } else {
         const r = this.riderOrder;

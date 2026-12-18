@@ -265,7 +265,80 @@ window.KosharyShop.CONFIG = {
       maxLevel: 1,
       costs: [95],
     },
+    {
+      id: "supplierSpeed",
+      category: "cart",
+      icon: "📦",
+      name: "Express Supplier",
+      desc: "Speeds up Supply Phone deliveries by 22% per level.",
+      maxLevel: 3,
+      costs: [70, 125, 195],
+    },
   ],
+
+  // Per-ingredient & dessert stock tuning (depletes on prep/use, restocked via Supply Phone)
+  STOCK: {
+    rice:        { max: 14, start: 14, lowThreshold: 4, restockQty: 10, restockCost: 22 },
+    pasta:       { max: 14, start: 14, lowThreshold: 4, restockQty: 10, restockCost: 22 },
+    hommos:      { max: 10, start: 10, lowThreshold: 3, restockQty: 8,  restockCost: 18 },
+    salsa:       { max: 12, start: 12, lowThreshold: 3, restockQty: 9,  restockCost: 20 },
+    daa:         { max: 10, start: 10, lowThreshold: 3, restockQty: 8,  restockCost: 16 },
+    shatta:      { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 14 },
+    takleya:     { max: 6,  start: 6,  lowThreshold: 2, restockQty: 6,  restockCost: 16 },
+    rozBelLaban: { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 28 },
+    omAli:       { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 36 },
+    qashouta:    { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 44 },
+  },
+
+  // In-game Supply Phone ordering & delivery tuning
+  SUPPLY_PHONE: {
+    BASE_DELIVERY_TIME: 8.5, // seconds at level 0
+    SPEED_STEP: 0.22,        // delivery speed multiplier gain per supplierSpeed level
+    MIN_DELIVERY_TIME: 2.8,  // floor seconds
+    BUNDLES: [
+      {
+        id: "baseBundle",
+        icon: "🍚",
+        items: ["rice", "pasta", "hommos"],
+        cost: 48,
+      },
+      {
+        id: "sauceBundle",
+        icon: "🌶️",
+        items: ["salsa", "daa", "shatta", "takleya"],
+        cost: 52,
+      },
+      {
+        id: "dessertBundle",
+        icon: "🍮",
+        items: ["rozBelLaban", "omAli", "qashouta"],
+        requiresDessert: true,
+        cost: 84,
+      },
+      {
+        id: "fullBundle",
+        icon: "📦",
+        items: [
+          "rice", "pasta", "hommos", "salsa", "daa", "shatta", "takleya",
+          "rozBelLaban", "omAli", "qashouta",
+        ],
+        cost: 118,
+      },
+    ],
+  },
+
+  // Gradual staged customer arrival curve (avoids bursty/instant spawns)
+  CUSTOMER_PACING: {
+    FIRST_SPAWN_DELAY: 1.8,   // calm start delay
+    MIN_INTERVAL: 2.8,        // fastest interval during late-day rush
+    MAX_INTERVAL: 7.6,        // slowest interval at shift start
+    JITTER: 0.85,             // +/- random smoothness seconds
+    BREATHER_CHANCE: 0.22,    // chance for a brief prep breather when busy
+    BREATHER_DURATION: 2.8,   // extra calm pause seconds
+    RUSH_START: 0.45,         // shift progress (0..1) where rush begins
+    RUSH_END: 0.84,           // shift progress where rush eases off
+    CLOSING_START: 0.88,      // shift progress where arrivals wind down
+  },
 
   getDayGoal(day) {
     return 110 + (day - 1) * 75;

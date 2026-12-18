@@ -1182,3 +1182,367 @@ body {
     text-align: center;
   }
 }
+
+/* =====================================================================
+ * IN-GAME SUPPLY PHONE (Floating Trigger + Smartphone Ordering Overlay)
+ * ===================================================================== */
+.phone-fab-btn {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 26;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.8rem;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: var(--gold);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.08s ease;
+}
+
+.stage-wrapper.is-fullscreen .phone-fab-btn,
+.stage-wrapper:fullscreen .phone-fab-btn {
+  bottom: max(58px, calc(env(safe-area-inset-bottom) + 52px));
+}
+
+.phone-fab-btn[hidden] {
+  display: none;
+}
+
+.phone-fab-btn:active {
+  transform: translateY(2px);
+}
+
+.phone-fab-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.phone-alert-badge {
+  position: absolute;
+  top: -8px;
+  left: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--coral);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: phonePulse 1.1s ease-in-out infinite;
+}
+
+.phone-alert-badge[hidden] {
+  display: none;
+}
+
+.phone-eta-chip {
+  background: var(--ink);
+  color: var(--mint);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  direction: ltr;
+}
+
+.phone-eta-chip[hidden] {
+  display: none;
+}
+
+@keyframes phonePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+
+.supply-phone-overlay {
+  z-index: 40;
+}
+
+.phone-device-card {
+  width: min(390px, 94%);
+  max-height: 88%;
+  padding: 12px 14px 14px;
+  border-radius: 26px;
+  border: 5px solid var(--ink);
+  background: #fff9ec;
+  color: var(--ink);
+  box-shadow: 0 10px 0 var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: start;
+}
+
+.phone-notch {
+  width: 78px;
+  height: 6px;
+  border-radius: 999px;
+  background: #d3c6b2;
+  margin: 0 auto 2px;
+}
+
+.phone-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid #e6d7be;
+  padding-bottom: 7px;
+}
+
+.phone-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.phone-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+
+.phone-wallet-pill,
+.phone-speed-pill {
+  font-size: 0.74rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+}
+
+.phone-wallet-pill {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.phone-speed-pill {
+  background: #e6f2ff;
+  color: var(--ink);
+}
+
+.supply-deliveries-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.supply-deliveries-box:empty {
+  display: none;
+}
+
+.supply-deliveries-title {
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: #1b9aaa;
+}
+
+.delivery-row {
+  background: #e8f7f3;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delivery-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.delivery-track {
+  width: 100%;
+  height: 7px;
+  background: #2b1b14;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.delivery-fill {
+  height: 100%;
+  background: var(--mint);
+  transition: width 0.12s linear;
+}
+
+.supply-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.supply-tab {
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.84rem;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2.5px solid var(--ink);
+  background: #e6d7be;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.supply-tab.active {
+  background: var(--teal);
+  color: #fff;
+}
+
+.supply-phone-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-inline-end: 2px;
+}
+
+.supply-card {
+  background: #f5e6cc;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.supply-card.status-out {
+  background: #ffe1e2;
+  border-color: #b91c1c;
+}
+
+.supply-card.status-low,
+.supply-card.needs-restock {
+  background: #fff3c7;
+  border-color: #b45309;
+}
+
+.supply-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.supply-card-info strong {
+  font-size: 0.86rem;
+}
+
+.supply-card-info > span {
+  font-size: 0.72rem;
+  color: #5a4033;
+}
+
+.supply-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stock-pill {
+  font-size: 0.66rem;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  white-space: nowrap;
+}
+
+.stock-pill.pill-ok {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.stock-pill.pill-low {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.stock-pill.pill-out {
+  background: var(--coral);
+  color: #fff;
+}
+
+.stock-pill.pill-inf {
+  background: var(--mint);
+  color: var(--ink);
+}
+
+.stock-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stock-bar-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: #2b1b14;
+  overflow: hidden;
+}
+
+.stock-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.stock-bar-fill.ok {
+  background: var(--mint);
+}
+
+.stock-bar-fill.low {
+  background: var(--gold);
+}
+
+.stock-bar-fill.out {
+  background: var(--coral);
+}
+
+.stock-count-text {
+  font-size: 0.72rem;
+  font-weight: 900;
+  direction: ltr;
+  min-width: 34px;
+  text-align: end;
+}
+
+.supply-order-btn {
+  padding: 6px 9px;
+  font-size: 0.74rem;
+  min-height: 36px;
+}
+
+:root[data-device="mobile"] .phone-fab-btn {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+}
+
+:root[data-device="mobile"] .phone-fab-label {
+  display: none;
+}
