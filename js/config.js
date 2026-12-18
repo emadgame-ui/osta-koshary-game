@@ -327,14 +327,14 @@ window.KosharyShop.CONFIG = {
     ],
   },
 
-  // Gradual staged customer arrival curve (avoids bursty/instant spawns)
+  // Gradual staged customer arrival curve (at least 30s gap between customers)
   CUSTOMER_PACING: {
-    FIRST_SPAWN_DELAY: 1.8,   // calm start delay
-    MIN_INTERVAL: 2.8,        // fastest interval during late-day rush
-    MAX_INTERVAL: 7.6,        // slowest interval at shift start
-    JITTER: 0.85,             // +/- random smoothness seconds
+    FIRST_SPAWN_DELAY: 3.0,   // calm start delay
+    MIN_INTERVAL: 30.0,       // strictly at least 30s between customers
+    MAX_INTERVAL: 38.0,       // slowest interval at shift start
+    JITTER: 2.0,              // +/- gentle variation (clamped >= MIN_INTERVAL)
     BREATHER_CHANCE: 0.22,    // chance for a brief prep breather when busy
-    BREATHER_DURATION: 2.8,   // extra calm pause seconds
+    BREATHER_DURATION: 5.0,   // extra calm pause seconds
     RUSH_START: 0.45,         // shift progress (0..1) where rush begins
     RUSH_END: 0.84,           // shift progress where rush eases off
     CLOSING_START: 0.88,      // shift progress where arrivals wind down

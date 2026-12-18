@@ -277,21 +277,21 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const baseMax = this.isPortrait || day === 1 ? 2 : 3;
     // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
     const maxCustomers = prog < 0.22 && !extra.matchRush && !extra.isRushMode ? Math.min(baseMax, 2) : baseMax;
+    const minInt = p.MIN_INTERVAL ?? 30.0;
     const speedBoost = extra.matchRush ? 0.62 : extra.isRushMode ? 0.72 : 1.0;
     const eventPatienceDrain = extra.eventPatienceMult ?? 1.0;
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
       const spawned = this.spawnCustomer(day, upgrades, counter);
       if (spawned) {
-        this.spawnTimer =
+        const rawNext =
           this.getNextSpawnInterval(day, shiftProgress, activeCount + 1, maxCustomers) * speedBoost;
+        // Enforce strict minimum gap in normal shifts so customers never arrive back-to-back
+        this.spawnTimer = extra.isRushMode || extra.matchRush ? rawNext : Math.max(minInt, rawNext);
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;
       }
-    } else if (activeCount === 0 && this.spawnTimer > 1.8 && this.breatherTimer <= 0) {
-      // Smooth early nudge if shop is empty without causing instant bursts
-      this.spawnTimer = 1.4;
     }
 
     for (let i = 0; i < this.slots.length; i++) {
