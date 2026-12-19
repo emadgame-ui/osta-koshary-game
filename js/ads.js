@@ -403,6 +403,130 @@ window.KosharyShop.Ads = (function () {
     };
   })();
 
+  /**
+   * CrazyGames HTML5 SDK v3 Provider.
+   * Automatically loads crazygames-sdk-v3.js when running on CrazyGames or when PROVIDER === "crazygames".
+   */
+  const CrazyGamesProvider = (function () {
+    let sdkReady = false;
+    let sdkFailed = false;
+    let loadPromise = null;
+
+    function ensureSdk() {
+      if (sdkReady && window.CrazyGames && window.CrazyGames.SDK) {
+        return Promise.resolve(true);
+      }
+      if (sdkFailed) return Promise.resolve(false);
+      if (loadPromise) return loadPromise;
+
+      const initSdk = () => {
+        const sdk = window.CrazyGames && window.CrazyGames.SDK;
+        if (!sdk) {
+          sdkFailed = true;
+          return Promise.resolve(false);
+        }
+        return Promise.resolve(typeof sdk.init === "function" ? sdk.init() : true)
+          .then(() => {
+            sdkReady = true;
+            return true;
+          })
+          .catch(() => {
+            sdkFailed = true;
+            return false;
+          });
+      };
+
+      if (window.CrazyGames && window.CrazyGames.SDK) {
+        loadPromise = initSdk();
+        return loadPromise;
+      }
+
+      loadPromise = new Promise((resolve) => {
+        try {
+          const script = document.createElement("script");
+          script.async = true;
+          script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
+          script.onload = () => initSdk().then(resolve);
+          script.onerror = () => {
+            sdkFailed = true;
+            resolve(false);
+          };
+          document.head.appendChild(script);
+        } catch (_) {
+          sdkFailed = true;
+          resolve(false);
+        }
+      });
+      return loadPromise;
+    }
+
+    return {
+      name: "crazygames",
+      init() {
+        return ensureSdk();
+      },
+      showBanner() {
+        // CrazyGames handles surrounding page ads natively; keep game viewport clean.
+        return Promise.resolve(false);
+      },
+      hideBanner() {},
+      showRewarded(reason) {
+        return ensureSdk().then((ok) => {
+          const sdk = window.CrazyGames && window.CrazyGames.SDK;
+          if (!ok || !sdk || !sdk.ad || typeof sdk.ad.requestAd !== "function") {
+            return MockAdProvider.showRewarded(reason);
+          }
+          return new Promise((resolve) => {
+            let settled = false;
+            const finish = (rewarded, outReason) => {
+              if (settled) return;
+              settled = true;
+              resolve({ ok: rewarded, rewarded, reason: outReason });
+            };
+            try {
+              sdk.ad.requestAd("rewarded", {
+                adStarted() {},
+                adFinished() {
+                  finish(true, reason);
+                },
+                adError() {
+                  finish(false, "failed");
+                },
+              });
+            } catch (_) {
+              finish(false, "failed");
+            }
+          });
+        });
+      },
+    };
+  })();
+
+  function isCrazyGamesHost() {
+    try {
+      const host = (window.location && window.location.hostname) || "";
+      return /crazygames|1001juegos|speelspelletjes/i.test(host) || Boolean(window.CrazyGames);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function selectProvider() {
+    if (externalProvider) return externalProvider;
+    const cfg = window.KosharyShop && window.KosharyShop.CONFIG && window.KosharyShop.CONFIG.ADS;
+    const mode = (cfg && cfg.PROVIDER) || "auto";
+    if (mode === "mock") return MockAdProvider;
+    if (mode === "crazygames") return CrazyGamesProvider;
+    if (mode === "adsense") return AdSenseH5Provider;
+
+    if (isCrazyGamesHost()) return CrazyGamesProvider;
+    const adSenseCfg = getAdSenseConfig();
+    if (adSenseCfg && adSenseCfg.PUBLISHER_ID && adSenseCfg.PUBLISHER_ID.trim()) {
+      return AdSenseH5Provider;
+    }
+    return MockAdProvider;
+  }
+
   function registerProvider(provider) {
     if (provider && typeof provider === "object") {
       externalProvider = provider;
@@ -422,9 +546,7 @@ window.KosharyShop.Ads = (function () {
     loadStandalone();
     normalizeDailyCounter();
 
-    const adSenseCfg = getAdSenseConfig();
-    const hasAdSense = Boolean(adSenseCfg && adSenseCfg.PUBLISHER_ID && adSenseCfg.PUBLISHER_ID.trim());
-    activeProvider = externalProvider || (hasAdSense ? AdSenseH5Provider : MockAdProvider);
+    activeProvider = selectProvider();
     initialized = true;
     bannerBlocked = false;
 
