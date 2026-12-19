@@ -662,6 +662,20 @@ window.KosharyShop.CONFIG = {
     MAX_STRIKES: 3,
   },
 
+  // Optional Rewarded Ads & Compact Banner limits
+  ADS: {
+    MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
+    HEART_RECOVERY_COOLDOWN_MS: 35000,
+    DAILY_REWARDED_CAP: 6,
+    ADSENSE: {
+      // Set PUBLISHER_ID (e.g. "ca-pub-1234567890123456") and BANNER_SLOT_ID from your Google AdSense account.
+      // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.
+      PUBLISHER_ID: "",
+      BANNER_SLOT_ID: "",
+      TEST_MODE: true,
+    },
+  },
+
   getShopTier(totalCash = 0) {
     const tiers = this.SHOP_TIERS || [];
     let current = tiers[0] || { tier: 1, minTotalCash: 0, priceMult: 1.0, icon: "🛒" };

@@ -7,7 +7,7 @@
 window.KosharyShop = window.KosharyShop || {};
 
 (function () {
-  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, SupplyPhone, StreetEventManager, ShopFeatures, UpgradeShop, CoopManager } =
+  const { CONFIG, I18n, SoundFX, ParticleSystem, CounterStation, CustomerManager, HelperCrew, SupplyPhone, StreetEventManager, ShopFeatures, UpgradeShop, CoopManager, Ads } =
     window.KosharyShop;
 
   const PLAYER_ID = CoopManager.getOrCreatePlayerId();
@@ -29,6 +29,15 @@ window.KosharyShop = window.KosharyShop || {};
   const coopOverlay = document.getElementById("coopOverlay");
   const supplyPhoneOverlay = document.getElementById("supplyPhoneOverlay");
   const featuresOverlay = document.getElementById("featuresOverlay");
+  const heartRecoveryOverlay = document.getElementById("heartRecoveryOverlay");
+  const heartPromptHearts = document.getElementById("heartPromptHearts");
+  const heartPromptDesc = document.getElementById("heartPromptDesc");
+  const heartPromptStatus = document.getElementById("heartPromptStatus");
+  const heartPromptCoopNotice = document.getElementById("heartPromptCoopNotice");
+  const watchAdHeartBtn = document.getElementById("watchAdHeartBtn");
+  const continueNoAdBtn = document.getElementById("continueNoAdBtn");
+  const mockRewardedAdOverlay = document.getElementById("mockRewardedAdOverlay");
+  const adBannerSlot = document.getElementById("adBannerSlot");
   const radioBtn = document.getElementById("radioBtn");
   const themesBtn = document.getElementById("themesBtn");
   const featuresCloseBtn = document.getElementById("featuresCloseBtn");
@@ -434,6 +443,15 @@ window.KosharyShop = window.KosharyShop || {};
         applySnapshot(msg.snapshot);
       } else if (coop.role === "guest" && msg.type === "sfx" && msg.method) {
         if (typeof soundFX[msg.method] === "function") soundFX[msg.method]();
+      } else if (msg.type === "heart_recovered") {
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.recoveredCoopToast", { name: msg.by || "Partner" }), "#38d399", 1.15);
+        soundFX.playUpgrade();
+      } else if (coop.role === "guest" && msg.type === "heart_recovery_denied") {
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.coopDeniedToast"), "#ff9f1c", 1.0);
       }
     },
   });
@@ -478,6 +496,9 @@ window.KosharyShop = window.KosharyShop || {};
     shopTier: 1,
     rushMode: false,
     rushStrikes: 0,
+    rushRecoveriesUsed: 0,
+    heartRecoveryOffer: null,
+    coopAllowHeartRecovery: true,
     combo: 0,
     goalBonusClaimed: false,
     hasSavedRun: false,
@@ -643,6 +664,10 @@ window.KosharyShop = window.KosharyShop || {};
     if (fullscreenBtn) {
       fullscreenBtn.textContent = active ? I18n.t("fullscreenExit") : I18n.t("fullscreenEnter");
     }
+    if (Ads) {
+      if (active) Ads.hideBanner();
+      else Ads.showBanner();
+    }
     syncStageControls();
     syncCanvasResolution();
   }
@@ -711,6 +736,7 @@ window.KosharyShop = window.KosharyShop || {};
         stock: counter.getStockSnapshot(),
         deliveries: supply.serialize(),
         features: features.serializeSave(),
+        ads: Ads ? Ads.serialize() : undefined,
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       localStorage.setItem(BEST_KEY, String(game.bestCash));
@@ -782,6 +808,9 @@ window.KosharyShop = window.KosharyShop || {};
       if (data.features) {
         features.hydrateSave(data.features);
       }
+      if (data.ads && Ads) {
+        Ads.hydrate(data.ads);
+      }
       if (data.muted) {
         soundFX.muted = true;
       }
@@ -809,6 +838,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.shopTier = 1;
     game.rushMode = false;
     game.rushStrikes = 0;
+    game.rushRecoveriesUsed = 0;
+    game.heartRecoveryOffer = null;
+    game.coopAllowHeartRecovery = true;
     game.combo = 0;
     game.feverTimer = 0;
     counter.feverActive = false;
@@ -850,7 +882,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
-    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay].forEach(
+    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay].forEach(
       (ov) => ov && ov.classList.toggle("active", ov === target)
     );
     syncStageControls();
@@ -1037,6 +1069,8 @@ window.KosharyShop = window.KosharyShop || {};
     renderSidePanel();
     renderSupplyPhone();
     syncRadioLabel();
+    if (Ads) Ads.refreshTranslations();
+    if (game.heartRecoveryOffer) renderHeartRecoveryPrompt();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     if (game.state === STATE.SHOP) renderShopOverlay();
@@ -1064,6 +1098,9 @@ window.KosharyShop = window.KosharyShop || {};
       shopTier: game.shopTier,
       rushMode: game.rushMode,
       rushStrikes: game.rushStrikes,
+      rushRecoveriesUsed: game.rushRecoveriesUsed,
+      heartRecoveryOffer: game.heartRecoveryOffer,
+      coopAllowHeartRecovery: game.coopAllowHeartRecovery,
       combo: game.combo,
       upgrades: { ...game.upgrades },
       activeSlotIndex: counter.activeSlotIndex,
@@ -1135,6 +1172,9 @@ window.KosharyShop = window.KosharyShop || {};
     if (typeof snap.shopTier === "number") game.shopTier = snap.shopTier;
     if (typeof snap.rushMode === "boolean") game.rushMode = snap.rushMode;
     if (typeof snap.rushStrikes === "number") game.rushStrikes = snap.rushStrikes;
+    if (typeof snap.rushRecoveriesUsed === "number") game.rushRecoveriesUsed = snap.rushRecoveriesUsed;
+    if (typeof snap.coopAllowHeartRecovery === "boolean") game.coopAllowHeartRecovery = snap.coopAllowHeartRecovery;
+    game.heartRecoveryOffer = snap.heartRecoveryOffer || null;
     game.combo = snap.combo;
     game.upgrades = { ...defaultUpgrades(), ...(snap.upgrades || {}) };
 
@@ -1230,7 +1270,10 @@ window.KosharyShop = window.KosharyShop || {};
 
     // Sync state & overlays cleanly (don't close Coop modal if Guest just opened it)
     const coopOpen = coopOverlay && coopOverlay.classList.contains("active");
-    if (game.state !== snap.state) {
+    if (game.heartRecoveryOffer && !coopOpen) {
+      renderHeartRecoveryPrompt();
+      showOverlay(heartRecoveryOverlay);
+    } else if (game.state !== snap.state || (heartRecoveryOverlay && heartRecoveryOverlay.classList.contains("active") && !game.heartRecoveryOffer)) {
       game.state = snap.state;
       if (!coopOpen) {
         if (snap.state === STATE.PLAYING) showOverlay(null);
@@ -1391,6 +1434,22 @@ window.KosharyShop = window.KosharyShop || {};
     } else if (action.type === "toggle_pause") {
       togglePause();
       changed = true;
+    } else if (action.type === "recover_heart") {
+      const allowed =
+        game.rushMode &&
+        game.rushStrikes > 0 &&
+        game.coopAllowHeartRecovery !== false &&
+        (!Ads || game.rushRecoveriesUsed < Ads.getChallengeRecoveryLimit());
+      if (allowed) {
+        applyHeartRecovery(action.by || "Partner");
+        return true;
+      }
+      if (fromGuest && coop && coop.role === "host") {
+        coop.send({ type: "heart_recovery_denied" });
+      }
+    } else if (action.type === "decline_heart_recovery") {
+      declineHeartRecovery();
+      return true;
     }
 
     if (changed && coop && coop.role === "host") {
@@ -1425,6 +1484,8 @@ window.KosharyShop = window.KosharyShop || {};
     enterFullscreenSafe();
     game.rushMode = true;
     game.rushStrikes = 0;
+    game.rushRecoveriesUsed = 0;
+    game.heartRecoveryOffer = null;
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
     game.dayBowls = 0;
@@ -1457,6 +1518,8 @@ window.KosharyShop = window.KosharyShop || {};
     }
     game.rushMode = false;
     game.rushStrikes = 0;
+    game.rushRecoveriesUsed = 0;
+    game.heartRecoveryOffer = null;
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -1543,6 +1606,129 @@ window.KosharyShop = window.KosharyShop || {};
     if (!shouldCollapse) renderSidePanel();
   }
 
+  function renderHeartRecoveryPrompt() {
+    const maxStrikes = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.MAX_STRIKES) || 3;
+    const heartsLeft = Math.max(0, maxStrikes - game.rushStrikes);
+    const maxRec = Ads ? Ads.getChallengeRecoveryLimit() : 2;
+    const remRec = Math.max(0, maxRec - (game.rushRecoveriesUsed || 0));
+    const isFatal = Boolean(game.heartRecoveryOffer && game.heartRecoveryOffer.isFatal);
+
+    if (heartPromptHearts) {
+      heartPromptHearts.textContent = `${"❤️".repeat(heartsLeft)}${"🖤".repeat(Math.min(maxStrikes, game.rushStrikes))}`;
+    }
+    if (heartPromptDesc) {
+      heartPromptDesc.textContent = I18n.t(isFatal ? "ads.heartPromptDescFatal" : "ads.heartPromptDesc");
+    }
+    if (heartPromptStatus) {
+      heartPromptStatus.textContent = I18n.t("ads.heartPromptStatus", {
+        left: heartsLeft,
+        max: maxStrikes,
+        rem: remRec,
+      });
+    }
+    if (heartPromptCoopNotice) {
+      heartPromptCoopNotice.hidden = !(coop && coop.isActive());
+    }
+    if (watchAdHeartBtn) {
+      watchAdHeartBtn.disabled = false;
+      watchAdHeartBtn.textContent = I18n.t("ads.watchAdBtn");
+    }
+    if (continueNoAdBtn) {
+      continueNoAdBtn.disabled = false;
+      continueNoAdBtn.textContent = I18n.t("ads.continueNoAdBtn");
+    }
+  }
+
+  function openHeartRecoveryOffer(isFatal) {
+    game.heartRecoveryOffer = {
+      isFatal: Boolean(isFatal),
+      strikes: game.rushStrikes,
+      recoveriesUsed: game.rushRecoveriesUsed,
+    };
+    game.state = STATE.PAUSED;
+    if (Ads) Ads.recordHeartRecoveryOffer();
+    renderHeartRecoveryPrompt();
+    showOverlay(heartRecoveryOverlay);
+    if (coop && coop.role === "host") {
+      coop.maybeSendSnapshot(buildSnapshot(), true);
+    }
+  }
+
+  function applyHeartRecovery(triggeredByName) {
+    game.rushStrikes = Math.max(0, game.rushStrikes - 1);
+    game.rushRecoveriesUsed = (game.rushRecoveriesUsed || 0) + 1;
+    game.heartRecoveryOffer = null;
+    if (Ads) Ads.recordHeartRecovery();
+
+    const cx = view.isPortrait ? 270 : 512;
+    const cy = view.isPortrait ? 190 : 150;
+    const isCoop = Boolean(coop && coop.isActive());
+    const toast = isCoop
+      ? I18n.t("ads.recoveredCoopToast", { name: triggeredByName || "Partner" })
+      : I18n.t("ads.recoveredToast");
+    particles.addReaction(cx, cy, toast, "#38d399", 1.15);
+    soundFX.playUpgrade();
+
+    game.state = STATE.PLAYING;
+    showOverlay(null);
+    saveProgress();
+    updateSummaryChip();
+
+    if (coop && coop.role === "host") {
+      coop.send({ type: "heart_recovered", by: triggeredByName || "Host" });
+      coop.maybeSendSnapshot(buildSnapshot(), true);
+    }
+  }
+
+  function declineHeartRecovery() {
+    const maxStrikes = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.MAX_STRIKES) || 3;
+    game.heartRecoveryOffer = null;
+    if (game.rushStrikes >= maxStrikes) {
+      endDay();
+      return;
+    }
+    game.state = STATE.PLAYING;
+    showOverlay(null);
+    if (coop && coop.role === "host") {
+      coop.maybeSendSnapshot(buildSnapshot(), true);
+    }
+  }
+
+  function handleWatchAdForHeart() {
+    if (!Ads || !game.heartRecoveryOffer) return;
+    if (watchAdHeartBtn) watchAdHeartBtn.disabled = true;
+    if (continueNoAdBtn) continueNoAdBtn.disabled = true;
+
+    Ads.showRewarded("heart_recovery", {
+      day: game.day,
+      strikes: game.rushStrikes,
+      isCoop: Boolean(coop && coop.isActive()),
+    }).then((res) => {
+      if (res && res.rewarded) {
+        const localName =
+          (coop && coop.localProfile && coop.localProfile.name) ||
+          (coop && coop.role === "guest" ? "Guest" : "Host");
+        if (coop && coop.role === "guest") {
+          coop.sendAction({ type: "recover_heart", by: localName });
+          return;
+        }
+        applyHeartRecovery(localName);
+        return;
+      }
+
+      const cx = view.isPortrait ? 270 : 512;
+      const cy = view.isPortrait ? 190 : 150;
+      const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
+      particles.addReaction(cx, cy, I18n.t(msgKey), "#ff9f1c", 1.0);
+
+      if (coop && coop.role === "guest") {
+        coop.sendAction({ type: "decline_heart_recovery" });
+        return;
+      }
+      declineHeartRecovery();
+    });
+  }
+
   /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
   function applyMistakePenalty(fx, fy, isImpatient = false) {
     game.dayMistakes = (game.dayMistakes || 0) + 1;
@@ -1558,7 +1744,23 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.rushMode) {
       game.rushStrikes += 1;
       const maxStrikes = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.MAX_STRIKES) || 3;
-      if (game.rushStrikes >= maxStrikes) {
+      const isFatal = game.rushStrikes >= maxStrikes;
+      const canOffer =
+        Ads &&
+        Ads.canOfferHeartRecovery({
+          rushMode: true,
+          rushStrikes: game.rushStrikes,
+          rushRecoveriesUsed: game.rushRecoveriesUsed,
+          isCoop: Boolean(coop && coop.isActive()),
+          coopAllowRecovery: game.coopAllowHeartRecovery !== false,
+        });
+
+      if (canOffer) {
+        saveProgress();
+        openHeartRecoveryOffer(isFatal);
+        return;
+      }
+      if (isFatal) {
         endDay();
         return;
       }
@@ -2972,9 +3174,31 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.restore();
   }
 
+  if (watchAdHeartBtn) {
+    watchAdHeartBtn.addEventListener("click", handleWatchAdForHeart);
+  }
+  if (continueNoAdBtn) {
+    continueNoAdBtn.addEventListener("click", () => {
+      if (coop && coop.role === "guest") {
+        coop.sendAction({ type: "decline_heart_recovery" });
+        return;
+      }
+      declineHeartRecovery();
+    });
+  }
+
   // Initialize DPR canvas, restore device mode & saved progress, and check URL Co-op invite
   syncCanvasResolution();
   loadProgress();
+  if (Ads) {
+    Ads.init({
+      bannerContainer: adBannerSlot,
+      mockOverlay: mockRewardedAdOverlay,
+    });
+    if (!isFullscreenActive()) {
+      Ads.showBanner();
+    }
+  }
   game.deviceMode = loadDeviceMode();
   counter.resetDay(game.upgrades, true);
   refreshAllTexts();

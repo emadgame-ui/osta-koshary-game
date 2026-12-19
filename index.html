@@ -335,6 +335,33 @@
             </div>
           </div>
         </section>
+
+        <!-- OPTIONAL HEART RECOVERY PROMPT OVERLAY (Challenge / Rush Mode) -->
+        <section id="heartRecoveryOverlay" class="overlay" aria-modal="true">
+          <div class="card heart-recovery-card">
+            <div class="card-tag mint-tag" data-i18n="ads.heartPromptTag">فرصة إنقاذ ❤️</div>
+            <h2 id="heartPromptTitle" data-i18n="ads.heartPromptTitle">خسرت قلباً في التحدي!</h2>
+            <div id="heartPromptHearts" class="heart-prompt-hearts" aria-hidden="true">❤️❤️🖤</div>
+            <p id="heartPromptDesc" class="subtitle" data-i18n="ads.heartPromptDesc">
+              يمكنك مشاهدة إعلان اختياري لاستعادة قلب واحد أو المتابعة بدونه.
+            </p>
+            <div id="heartPromptStatus" class="heart-prompt-status"></div>
+            <div id="heartPromptCoopNotice" class="heart-prompt-coop" hidden data-i18n="ads.heartPromptCoopNotice">
+              تعاوني: موافقة المضيف مفعّلة — سيتم مزامنة القلب للجميع.
+            </div>
+            <div class="card-actions">
+              <button id="watchAdHeartBtn" class="primary-btn" type="button" data-i18n="ads.watchAdBtn">
+                📺 شاهد إعلاناً لاستعادة 1 قلب
+              </button>
+              <button id="continueNoAdBtn" class="secondary-btn" type="button" data-i18n="ads.continueNoAdBtn">
+                المتابعة بدون إعلان
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- FALLBACK MOCK REWARDED AD OVERLAY (used when no external Ad SDK is registered) -->
+        <section id="mockRewardedAdOverlay" class="overlay" aria-modal="true"></section>
       </main>
 
       <!-- COLLAPSIBLE SIDE UPGRADES PANEL (never overlaps Canvas) -->
@@ -367,6 +394,9 @@
       <span data-i18n-html="ctrlTrash"><strong>اضغط السلة</strong> ← التخلص من الخطأ</span>
       <span data-i18n-html="ctrlKeys"><strong>أرقام 1–7</strong> للمكونات • <strong>مسافة</strong> لطبق</span>
     </footer>
+
+    <!-- Compact Non-Intrusive Banner Ad Slot (outside stage/counter/pots/phone hitboxes; hidden in fullscreen & tight mobile) -->
+    <aside id="adBannerSlot" class="ad-banner-slot" data-ad-state="hidden" hidden aria-label="Advertisement"></aside>
   </div>
 
   <!-- PeerJS (serverless WebRTC for GitHub Pages Co-op) + Relative modular scripts -->
@@ -383,6 +413,7 @@
   <script defer src="./js/features.js"></script>
   <script defer src="./js/shop.js"></script>
   <script defer src="./js/coop.js"></script>
+  <script defer src="./js/ads.js"></script>
   <script defer src="./js/game.js"></script>
 </body>
 
