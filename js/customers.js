@@ -17,6 +17,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.paceState = "calm"; // "calm" | "warming" | "rush" | "breather" | "closing" | "restockWait"
     this.breatherTimer = 0;
     this.lastSpawnInterval = 5.4;
+    this.hypeTimer = 0;
+    this.nextGroupId = 1;
+    this.activeGroups = {}; // groupId -> { total, served }
 
     this.archetypes = [
       { name: "Uncle Samir", skin: "#cf8e63", shirt: "#2b6cb0", hair: "#dcdcdc", hat: "tarboosh", mustache: true, glasses: false },
@@ -28,6 +31,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       { name: "Mr. Atef", skin: "#c98b63", shirt: "#1e3a8a", hair: "#333333", hat: "none", mustache: true, glasses: true, vipType: "teacher", cashBonus: 18, patienceScale: 0.8 },
       { name: "Salma VIP", skin: "#e3aa86", shirt: "#db2777", hair: "#1f1a24", hat: "hijab", hijabColor: "#ffca3a", mustache: false, glasses: true, vipType: "blogger", cashBonus: 35, patienceScale: 0.92 },
       { name: "Youssef", skin: "#d1936a", shirt: "#059669", hair: "#1b1820", hat: "cap", mustache: false, glasses: false, vipType: "kindYouth", cashBonus: 8, patienceScale: 1.15 },
+      { name: "Tarek", skin: "#c4845a", shirt: "#f97316", hair: "#1c1922", hat: "none", mustache: false, glasses: true, vipType: "rushed", cashBonus: 16, patienceScale: 0.68 },
+      { name: "Laila", skin: "#e2ac87", shirt: "#0891b2", hair: "#1f1a24", hat: "hijab", hijabColor: "#f43f5e", mustache: false, glasses: false, canModify: true, cashBonus: 10, patienceScale: 1.05 },
     ];
   }
 
@@ -39,6 +44,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.paceState = "calm";
     this.breatherTimer = 0;
     this.lastSpawnInterval = pacing.MAX_INTERVAL ?? 7.6;
+    this.hypeTimer = 0;
+    this.activeGroups = {};
   }
 
   /** Computes a smooth staged arrival interval (~30s in calm times, fast during Rush Hour!). */
@@ -179,6 +186,30 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       order.push(picked.id);
     }
 
+    // Add quick side item (Tagine or Cold Pepsi) ~28% of the time
+    const availableSides = (window.KosharyShop.CONFIG.SIDES || []).filter((s) => canUse(s.id));
+    if (availableSides.length > 0 && Math.random() < 0.28) {
+      const pickedSide = availableSides[Math.floor(Math.random() * availableSides.length)];
+      order.push(pickedSide.id);
+    }
+
+    // Spice / Sauce modifiers (Day 2+ or 30% chance): Extra Shatta, Extra Salsa, or No Da'a
+    let modifier = null;
+    if (day >= 2 || Math.random() < 0.28) {
+      const roll = Math.random();
+      if (roll < 0.22 && order.includes("shatta")) {
+        order.push("shatta");
+        modifier = "extraShatta";
+      } else if (roll < 0.4 && order.includes("salsa")) {
+        order.push("salsa");
+        modifier = "extraSalsa";
+      } else if (roll < 0.54 && order.includes("daa")) {
+        const idx = order.indexOf("daa");
+        if (idx !== -1) order.splice(idx, 1);
+        modifier = "noDaa";
+      }
+    }
+
     // Safety fallback: if core items were depleted, allow any single available item
     if (order.length === 0) {
       const fallback = (window.KosharyShop.CONFIG.INGREDIENTS || [])
@@ -197,26 +228,28 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const canonical = [
       ...window.KosharyShop.CONFIG.INGREDIENTS.map((i) => i.id),
       ...(window.KosharyShop.CONFIG.DESSERTS || []).map((d) => d.id),
+      ...(window.KosharyShop.CONFIG.SIDES || []).map((s) => s.id),
     ];
     order.sort((a, b) => canonical.indexOf(a) - canonical.indexOf(b));
-    return order;
+    return { order, modifier };
   }
 
-  spawnCustomer(day, upgrades = {}, counter = null) {
+  spawnCustomer(day, upgrades = {}, counter = null, groupId = null) {
     const positions = this._getSlotPositions(day);
     const open = positions.filter((p) => !this.slots[p.slotIdx]);
     if (open.length === 0) return null;
 
-    const order = this._generateOrder(day, upgrades, counter);
-    if (!order) {
+    const gen = this._generateOrder(day, upgrades, counter);
+    if (!gen || !gen.order) {
       this.paceState = "restockWait";
       return null;
     }
+    const { order, modifier } = gen;
 
     const chosenPos = open[Math.floor(Math.random() * open.length)];
     const arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
 
-    const patienceMult = 1 + (upgrades.patience || 0) * 0.2;
+    const patienceMult = 1 + (upgrades.patience || 0) * 0.2 + (upgrades.heavySalsa || 0) * 0.12;
     const vipPatience = arch.patienceScale || 1.0;
     const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience;
     const maxPatience = basePatience * patienceMult;
@@ -230,6 +263,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       arch,
       vipType: arch.vipType || null,
       order,
+      modifier: modifier || null,
+      groupId: groupId || null,
+      modifiedOnce: false,
       patience: maxPatience,
       maxPatience,
       warned: false,
@@ -243,6 +279,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
   update(dt, day, upgrades, soundFX, particles, onPatienceExpired, counter = null, shiftProgress = 0, extra = {}) {
     this.time += dt;
+    if (this.hypeTimer > 0) this.hypeTimer = Math.max(0, this.hypeTimer - dt);
     const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
     const prog = Math.max(0, Math.min(1, shiftProgress));
     const rushStart = p.RUSH_START ?? 0.45;
@@ -284,16 +321,33 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
     this.spawnTimer -= dt;
     if (this.spawnTimer <= 0 && activeCount < maxCustomers) {
-      const spawned = this.spawnCustomer(day, upgrades, counter);
+      // Occasionally spawn a 2-person Group Order when 2+ slots are open
+      const freeSlots = maxCustomers - activeCount;
+      let spawned = null;
+      if (freeSlots >= 2 && Math.random() < 0.18) {
+        const gId = this.nextGroupId++;
+        const c1 = this.spawnCustomer(day, upgrades, counter, gId);
+        const c2 = this.spawnCustomer(day, upgrades, counter, gId);
+        if (c1 && c2) {
+          this.activeGroups[gId] = { total: 2, served: 0 };
+          spawned = c1;
+        } else if (c1) {
+          c1.groupId = null;
+          spawned = c1;
+        }
+      } else {
+        spawned = this.spawnCustomer(day, upgrades, counter);
+      }
+
       if (spawned) {
         const rawNext = this.getNextSpawnInterval(
           day,
           shiftProgress,
-          activeCount + 1,
+          this.slots.filter((c) => c !== null).length,
           maxCustomers,
-          isRushNow
+          isRushNow || this.hypeTimer > 0
         );
-        this.spawnTimer = Math.max(minInt, rawNext);
+        this.spawnTimer = Math.max(minInt, rawNext * (this.hypeTimer > 0 ? 0.72 : 1));
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;
@@ -318,6 +372,20 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain;
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
+
+      // Order-changer customer modifies order once mid-wait!
+      if (c.arch && c.arch.canModify && !c.modifiedOnce && frac <= 0.62 && frac >= 0.42) {
+        c.modifiedOnce = true;
+        const I18n = window.KosharyShop.I18n;
+        if (!c.order.includes("pepsi") && (!counter || counter.isAvailable("pepsi", upgrades))) {
+          c.order.push("pepsi");
+          particles.addReaction(c.x, c.y - 105, I18n.t("modifiers.orderChanged", { mod: I18n.t("ingredients.pepsi.short") }), "#38bdf8", 0.92);
+        } else if (!c.order.includes("hommos") && (!counter || counter.isAvailable("hommos", upgrades))) {
+          c.order.push("hommos");
+          particles.addReaction(c.x, c.y - 105, I18n.t("modifiers.orderChanged", { mod: I18n.t("ingredients.hommos.short") }), "#ffca3a", 0.92);
+        }
+      }
+
       if (frac <= 0.3 && !c.warned) {
         c.warned = true;
         const msg = window.KosharyShop.I18n.t("reactions.impatient");
@@ -341,37 +409,57 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     }
   }
 
-  /** Evaluates a served bowl/tray against customer order; includes dessert, VIP, rating, tier & event bonuses. */
+  /** Evaluates a served bowl/tray against customer order; includes dessert, sides, modifiers, VIP, group, rating, tier & event bonuses. */
   serveCustomer(slotIdx, bowlIngredients, upgrades, soundFX, particles, multipliers = {}) {
     const c = this.slots[slotIdx];
     if (!c || c.mood !== "waiting") return null;
 
-    const reqSet = new Set(c.order);
-    const gotSet = new Set(bowlIngredients);
+    const reqCounts = {};
+    for (const id of c.order) reqCounts[id] = (reqCounts[id] || 0) + 1;
+    const gotCounts = {};
+    for (const id of bowlIngredients) gotCounts[id] = (gotCounts[id] || 0) + 1;
+
+    const reqKeys = Object.keys(reqCounts);
+    const gotKeys = Object.keys(gotCounts);
     const exactMatch =
-      reqSet.size === gotSet.size && [...reqSet].every((id) => gotSet.has(id));
+      reqKeys.length === gotKeys.length &&
+      reqKeys.every((id) => reqCounts[id] === gotCounts[id]);
 
     if (exactMatch) {
       const patienceRatio = Math.max(0, c.patience / c.maxPatience);
       let dessertBonus = 0;
       for (const d of window.KosharyShop.CONFIG.DESSERTS || []) {
-        if (reqSet.has(d.id)) {
+        if (reqCounts[d.id]) {
           const lvl = upgrades[d.id] || 1;
           dessertBonus += Math.round(d.basePrice * (lvl >= 2 ? 1.35 : 1));
         }
       }
 
+      let sideBonus = 0;
+      const sideSpiceMult = 1 + (upgrades.specialTagine || 0) * 0.25;
+      for (const s of window.KosharyShop.CONFIG.SIDES || []) {
+        if (reqCounts[s.id]) {
+          sideBonus += Math.round(s.basePrice * sideSpiceMult);
+        }
+      }
+
       const vipCashBonus = (c.arch && c.arch.cashBonus) || 0;
-      const baseCash = 20 + c.order.length * 6 + dessertBonus + vipCashBonus;
+      const recipeMult = 1 + (upgrades.secretDaa || 0) * 0.18;
+      const baseCash = Math.round((20 + c.order.length * 6) * recipeMult) + dessertBonus + sideBonus + vipCashBonus;
+      const hypeMult = this.hypeTimer > 0 ? 1.35 : 1.0;
       const tipMult =
-        (1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18) *
-        (multipliers.eventTipMult || 1.0);
+        (1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18 + (upgrades.heavySalsa || 0) * 0.12) *
+        (multipliers.eventTipMult || 1.0) *
+        hypeMult;
       const revMult =
         (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
         (multipliers.ratingMult || 1.0) *
-        (multipliers.tierMult || 1.0);
+        (multipliers.tierMult || 1.0) *
+        (multipliers.fridayMult || 1.0);
       const speedTip = Math.round(patienceRatio * 18 * tipMult);
-      const total = Math.round((baseCash + speedTip) * revMult);
+      let total = Math.round((baseCash + speedTip) * revMult);
+      if (multipliers.goldenTakleya) total += 12;
+      if (multipliers.freshPotBonus) total += 5;
 
       c.mood = "happy";
       c.exitTimer = 0.65;
@@ -381,7 +469,20 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       particles.emitCoins(c.x, c.y - 45, c.vipType === "blogger" ? 20 : 14);
       particles.addReaction(c.x, c.y - 105, `${praise} +${total} ${curr}`, "#38d399", 1.08);
 
-      // Kind local restores patience to other waiting customers!
+      // Group Order Combo check
+      let groupCompleted = false;
+      if (c.groupId && this.activeGroups[c.groupId]) {
+        const g = this.activeGroups[c.groupId];
+        g.served += 1;
+        if (g.served >= g.total) {
+          groupCompleted = true;
+          total += 25;
+          particles.addReaction(c.x, c.y - 134, I18n.t("customerTypes.groupCombo"), "#ffca3a", 1.05);
+          delete this.activeGroups[c.groupId];
+        }
+      }
+
+      // Kind local restores patience to other waiting customers; Blogger triggers Hype Mode!
       if (c.vipType === "kindYouth") {
         for (const other of this.slots) {
           if (other && other !== c && other.mood === "waiting") {
@@ -390,16 +491,29 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         }
         particles.addReaction(c.x, c.y - 130, I18n.t("vip.kindBoost"), "#8ecae6", 0.96);
       } else if (c.vipType === "blogger") {
+        this.hypeTimer = 18;
         particles.addReaction(c.x, c.y - 130, I18n.t("vip.bloggerBoost"), "#ffca3a", 1.05);
       }
 
       soundFX.playCashRegister();
-      return { accurate: true, earned: total, tip: speedTip, orderNum: c.orderNum, vipType: c.vipType || null };
+      return {
+        accurate: true,
+        earned: total,
+        tip: speedTip,
+        orderNum: c.orderNum,
+        vipType: c.vipType || null,
+        groupCompleted,
+      };
     }
 
     c.mood = "angry";
     c.exitTimer = 0.75;
-    const gripe = window.KosharyShop.I18n.t("reactions.serveWrong");
+    const I18n = window.KosharyShop.I18n;
+    const accidentalShatta = (gotCounts.shatta || 0) > (reqCounts.shatta || 0);
+    const gripe = accidentalShatta ? I18n.t("modifiers.fireMouth") : I18n.t("reactions.serveWrong");
+    if (accidentalShatta) {
+      particles.emitSplash(c.x, c.y - 60, "#ff3326", 14);
+    }
     particles.addReaction(c.x, c.y - 105, gripe, "#ff595e", 1.05);
     soundFX.playWrongOrder();
     return { accurate: false, earned: 0, tip: 0, orderNum: c.orderNum, vipType: c.vipType || null };
@@ -583,12 +697,32 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.textBaseline = "middle";
     ctx.fillText(`#${c.orderNum}`, bx + 31, by - 1);
 
-    // Optional VIP / Special archetype pill on top-right corner of bubble
-    if (c.vipType) {
-      const vipLabel = I18n.t(`vip.${c.vipType}`);
-      const vbg = c.vipType === "blogger" ? "#db2777" : c.vipType === "teacher" ? "#1e3a8a" : "#059669";
+    // Optional VIP / Special archetype / Group / Modifier pill on top-right corner of bubble
+    const badgeLabel = c.groupId
+      ? I18n.t("customerTypes.group")
+      : c.vipType === "rushed"
+        ? I18n.t("customerTypes.rushed")
+        : c.vipType
+          ? I18n.t(`vip.${c.vipType}`)
+          : c.modifier
+            ? I18n.t(`modifiers.${c.modifier}`)
+            : null;
+
+    if (badgeLabel) {
+      const vbg =
+        c.vipType === "blogger"
+          ? "#db2777"
+          : c.vipType === "teacher"
+            ? "#1e3a8a"
+            : c.vipType === "rushed"
+              ? "#ea580c"
+              : c.groupId
+                ? "#7c3aed"
+                : c.modifier
+                  ? "#b91c1c"
+                  : "#059669";
       ctx.font = I18n.getFont(900, 9.5);
-      const vw = Math.max(54, ctx.measureText(vipLabel).width + 14);
+      const vw = Math.max(54, ctx.measureText(badgeLabel).width + 14);
       ctx.fillStyle = vbg;
       ctx.strokeStyle = outline;
       ctx.lineWidth = 2;
@@ -598,15 +732,24 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.stroke();
       ctx.fillStyle = "#fff";
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
-      ctx.fillText(vipLabel, bx + bw - vw / 2 - 8, by - 1);
+      ctx.fillText(badgeLabel, bx + bw - vw / 2 - 8, by - 1);
     }
 
-    // Ingredient & Dessert icons + labels inside bubble (up to 4 per row)
-    const count = c.order.length;
-    const cols = Math.min(4, count);
-    const cellW = (bw - 20) / cols;
+    // Ingredient & Dessert icons + labels inside bubble (deduped with x2 indicator)
+    const displayIds = [];
+    const reqCounts = {};
+    for (const id of c.order) {
+      reqCounts[id] = (reqCounts[id] || 0) + 1;
+      if (!displayIds.includes(id)) displayIds.push(id);
+    }
+    const gotCounts = {};
+    for (const id of activeBowlIngredients) gotCounts[id] = (gotCounts[id] || 0) + 1;
 
-    c.order.forEach((id, idx) => {
+    const count = displayIds.length;
+    const cols = Math.min(4, count);
+    const cellW = (bw - 20) / Math.max(1, cols);
+
+    displayIds.forEach((id, idx) => {
       const row = Math.floor(idx / 4);
       const col = idx % 4;
       const itemsInRow = row === 0 ? Math.min(4, count) : count - 4;
@@ -614,7 +757,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const ix = rowStartX + col * cellW;
       const iy = count > 4 ? by + 24 + row * 35 : by + 37;
 
-      const hasIt = activeBowlIngredients.includes(id);
+      const hasIt = (gotCounts[id] || 0) >= reqCounts[id];
       if (hasIt) {
         ctx.fillStyle = "rgba(56, 211, 153, 0.28)";
         ctx.beginPath();
@@ -628,7 +771,11 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
       ctx.textBaseline = "alphabetic";
       ctx.textAlign = "center";
-      ctx.fillText(I18n.t(`ingredients.${id}.short`), ix, iy + 16);
+      const labelTxt =
+        reqCounts[id] > 1
+          ? `${I18n.t(`ingredients.${id}.short`)} ×${reqCounts[id]}`
+          : I18n.t(`ingredients.${id}.short`);
+      ctx.fillText(labelTxt, ix, iy + 16);
     });
 
     // Patience meter bar at bottom of bubble

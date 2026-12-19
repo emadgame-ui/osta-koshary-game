@@ -35,12 +35,20 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     }
     this.missions = []; // [{ id, progress, target, reward, icon, claimed }]
     this.quickChange = null; // { paid, change, bonus, timer }
+    this.deliveryOrder = null; // { total, done, timer, maxTimer, reward }
+    this.deliveryCooldown = 22;
+    this.newsIndex = 0;
+    this.newsTimer = 14;
+    this.achievements = { unlocked: [], progress: {} };
+    this.stats = { bestCombo: 0, totalBowls: 0, bestDayCash: 0, noMistakeStreak: 0 };
   }
 
   resetForDay(day = 1) {
     const types = window.KosharyShop.CONFIG.WEATHER_TYPES || ["sunny", "rain", "lanternNight"];
     this.weather = types[(Math.max(1, day) - 1) % types.length];
     this.quickChange = null;
+    this.deliveryOrder = null;
+    this.deliveryCooldown = day === 1 ? 30 : 18;
 
     const pool = (window.KosharyShop.CONFIG.DAILY_MISSIONS || []).slice();
     // Pick 3 missions deterministically rotated by day
@@ -148,10 +156,116 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     return true;
   }
 
-  update(dt) {
+  recordAchievement(id, amountOrValue, isAbsolute, game, soundFX, particles, isPortrait = false) {
+    const list = window.KosharyShop.CONFIG.ACHIEVEMENTS || [];
+    const def = list.find((a) => a.id === id);
+    if (!def || this.achievements.unlocked.includes(id)) return false;
+
+    const prev = this.achievements.progress[id] || 0;
+    const next = isAbsolute ? Math.max(prev, amountOrValue) : prev + amountOrValue;
+    this.achievements.progress[id] = Math.min(def.target, next);
+
+    if (this.achievements.progress[id] >= def.target) {
+      this.achievements.unlocked.push(id);
+      if (game) {
+        game.wallet += def.reward;
+        game.totalCash += def.reward;
+        game.dayCash += def.reward;
+      }
+      if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+      if (particles && typeof particles.addReaction === "function") {
+        const I18n = window.KosharyShop.I18n;
+        const cx = isPortrait ? 270 : 512;
+        const cy = isPortrait ? 190 : 145;
+        particles.addReaction(
+          cx,
+          cy,
+          I18n.t("achievements.unlockedToast", {
+            name: I18n.t(`achievements.${id}.name`),
+            reward: def.reward,
+          }),
+          "#ffca3a",
+          1.18
+        );
+      }
+      return true;
+    }
+    return false;
+  }
+
+  serveDeliveryBowl(game, soundFX, particles, isPortrait = false) {
+    if (!this.deliveryOrder) return false;
+    this.deliveryOrder.done += 1;
+    if (soundFX && typeof soundFX.playCheckout === "function") soundFX.playCheckout();
+    if (this.deliveryOrder.done >= this.deliveryOrder.total) {
+      const bonus = this.deliveryOrder.reward;
+      this.deliveryOrder = null;
+      this.deliveryCooldown = 26;
+      if (game) {
+        game.wallet += bonus;
+        game.totalCash += bonus;
+        game.dayCash += bonus;
+      }
+      if (soundFX && typeof soundFX.playCashRegister === "function") soundFX.playCashRegister();
+      if (particles && typeof particles.addReaction === "function") {
+        const cx = isPortrait ? 270 : 512;
+        const cy = isPortrait ? 210 : 165;
+        particles.addReaction(
+          cx,
+          cy,
+          window.KosharyShop.I18n.t("delivery.completed", { bonus }),
+          "#38d399",
+          1.15
+        );
+      }
+      this.recordAchievement("deliveryPro", 1, false, game, soundFX, particles, isPortrait);
+      return true;
+    }
+    return true;
+  }
+
+  update(dt, game = null, soundFX = null, particles = null, isPortrait = false) {
     if (this.quickChange) {
       this.quickChange.timer -= dt;
       if (this.quickChange.timer <= 0) this.quickChange = null;
+    }
+
+    this.newsTimer -= dt;
+    if (this.newsTimer <= 0) {
+      this.newsTimer = 14;
+      this.newsIndex = (this.newsIndex + 1) % 5;
+    }
+
+    // Periodic Delivery Rider bulk order
+    if (game && game.mode === "playing") {
+      if (this.deliveryOrder) {
+        this.deliveryOrder.timer -= dt;
+        if (this.deliveryOrder.timer <= 0) {
+          this.deliveryOrder = null;
+          this.deliveryCooldown = 26;
+          if (particles) {
+            const cx = isPortrait ? 270 : 512;
+            const cy = isPortrait ? 210 : 165;
+            particles.addReaction(cx, cy, window.KosharyShop.I18n.t("delivery.missed"), "#ff595e", 1.0);
+          }
+        }
+      } else {
+        this.deliveryCooldown -= dt;
+        if (this.deliveryCooldown <= 0) {
+          const riderLv = (game.upgrades && game.upgrades.deliveryRider) || 0;
+          const totalBowls = riderLv >= 2 ? 3 : 2;
+          const maxTimer = riderLv >= 1 ? 42 : 35;
+          const reward = totalBowls * 25 + riderLv * 18;
+          this.deliveryOrder = {
+            total: totalBowls,
+            done: 0,
+            timer: maxTimer,
+            maxTimer,
+            reward,
+          };
+          if (soundFX && typeof soundFX.playImpatientBell === "function") soundFX.playImpatientBell();
+        }
+      }
     }
 
     if (this.activeSkin === "christmas") {
@@ -277,7 +391,7 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     }
   }
 
-  renderDrawer(skinsEl, missionsEl, wallet, onPickSkin) {
+  renderDrawer(skinsEl, missionsEl, wallet, onPickSkin, achievementsEl = null) {
     const I18n = window.KosharyShop.I18n;
     if (missionsEl) {
       missionsEl.innerHTML = "";
@@ -342,12 +456,57 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
         skinsEl.appendChild(row);
       }
     }
+
+    if (achievementsEl) {
+      achievementsEl.innerHTML = "";
+      const hdr = document.createElement("div");
+      hdr.className = "shop-category-header";
+      hdr.textContent = I18n.t("achievements.title");
+      achievementsEl.appendChild(hdr);
+
+      const statsRow = document.createElement("div");
+      statsRow.className = "supply-card";
+      statsRow.innerHTML = `
+        <div class="supply-card-info">
+          <strong>📊 ${I18n.t("achievements.bestComboLabel")}: ×${this.stats.bestCombo} • ${I18n.t("achievements.totalBowlsLabel")}: ${this.stats.totalBowls}</strong>
+          <span>${I18n.t("achievements.bestDayLabel")}: ${this.stats.bestDayCash} ${I18n.t("currency")}</span>
+        </div>
+      `;
+      achievementsEl.appendChild(statsRow);
+
+      for (const a of window.KosharyShop.CONFIG.ACHIEVEMENTS || []) {
+        const unlocked = this.achievements.unlocked.includes(a.id);
+        const progVal = unlocked ? a.target : (this.achievements.progress[a.id] || 0);
+        const row = document.createElement("div");
+        row.className = `supply-card${unlocked ? " status-ok" : ""}`;
+        const info = document.createElement("div");
+        info.className = "supply-card-info";
+        const title = document.createElement("strong");
+        title.textContent = `${a.icon} ${I18n.t(`achievements.${a.id}.name`)}`;
+        const desc = document.createElement("span");
+        desc.textContent = `${I18n.t(`achievements.${a.id}.desc`)} (+${a.reward} ${I18n.t("currency")})`;
+        info.appendChild(title);
+        info.appendChild(desc);
+
+        const badge = document.createElement("span");
+        badge.className = `stock-pill ${unlocked ? "pill-ok" : "pill-low"}`;
+        badge.textContent = unlocked ? I18n.t("missions.done") : `${progVal}/${a.target}`;
+        row.appendChild(info);
+        row.appendChild(badge);
+        achievementsEl.appendChild(row);
+      }
+    }
   }
 
   serializeSave() {
     return {
       ownedSkins: this.ownedSkins.slice(),
       activeSkin: this.activeSkin,
+      achievements: {
+        unlocked: this.achievements.unlocked.slice(),
+        progress: { ...this.achievements.progress },
+      },
+      stats: { ...this.stats },
     };
   }
 
@@ -359,6 +518,20 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     }
     if (typeof data.activeSkin === "string" && this.ownedSkins.includes(data.activeSkin)) {
       this.activeSkin = data.activeSkin;
+    }
+    if (data.achievements && typeof data.achievements === "object") {
+      if (Array.isArray(data.achievements.unlocked)) {
+        this.achievements.unlocked = data.achievements.unlocked.slice();
+      }
+      if (data.achievements.progress && typeof data.achievements.progress === "object") {
+        this.achievements.progress = { ...data.achievements.progress };
+      }
+    }
+    if (data.stats && typeof data.stats === "object") {
+      this.stats.bestCombo = Number(data.stats.bestCombo) || 0;
+      this.stats.totalBowls = Number(data.stats.totalBowls) || 0;
+      this.stats.bestDayCash = Number(data.stats.bestDayCash) || 0;
+      this.stats.noMistakeStreak = Number(data.stats.noMistakeStreak) || 0;
     }
   }
 };

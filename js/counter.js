@@ -160,6 +160,42 @@ window.KosharyShop.drawIngredientIcon = function drawIngredientIcon(ctx, id, x, 
     ctx.arc(0, -r * 0.35, r * 0.24, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+  } else if (id === "tagen") {
+    // Clay meat pasta tagine
+    ctx.fillStyle = "#92400e";
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.22, r * 0.78, r * 0.48, 0, 0, Math.PI);
+    ctx.lineTo(-r * 0.84, -r * 0.2);
+    ctx.lineTo(r * 0.84, -r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#d97706";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.2, r * 0.82, r * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#b91c1c";
+    ctx.beginPath();
+    ctx.arc(-3, -r * 0.2, r * 0.18, 0, Math.PI * 2);
+    ctx.arc(4, -r * 0.16, r * 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === "pepsi") {
+    // Cold soda can
+    ctx.fillStyle = "#1d4ed8";
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.45, -r * 0.75, r * 0.9, r * 1.5, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.05, r * 0.28, Math.PI, 0);
+    ctx.fill();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-r * 0.42, -r * 0.05, r * 0.84, r * 0.14);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(-r * 0.38, -r * 0.85, r * 0.76, r * 0.16);
+    ctx.strokeRect(-r * 0.38, -r * 0.85, r * 0.76, r * 0.16);
   }
 
   ctx.restore();
@@ -209,6 +245,24 @@ window.KosharyShop.CounterStation = class CounterStation {
       r: 36,
       bounce: 0,
     }));
+    this.sides = (window.KosharyShop.CONFIG.SIDES || []).map((s) => ({
+      ...s,
+      x: 960,
+      y: 356,
+      r: 34,
+      bounce: 0,
+    }));
+    this.takleyaPan = {
+      x: 952,
+      y: 486,
+      r: 36,
+      state: "idle", // "idle" | "frying" | "golden" | "burnt"
+      timer: 0,
+      fryTime: 3.6,
+      burnTime: 8.2,
+      bounce: 0,
+    };
+    this.hasGoldenTakleya = false;
     this.unlockedDesserts = { rozBelLaban: 0, omAli: 0, qashouta: 0 };
     this.setLayout(false, 1024, 600);
   }
@@ -248,6 +302,15 @@ window.KosharyShop.CounterStation = class CounterStation {
         qashouta: { x: 424, y: 365, r: 35 },
       };
       for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
+
+      const sCoords = {
+        tagen: { x: 966, y: 352, r: 33 },
+        pepsi: { x: 966, y: 424, r: 30 },
+      };
+      for (const s of this.sides) Object.assign(s, sCoords[s.id]);
+      this.takleyaPan.x = 954;
+      this.takleyaPan.y = 510;
+      this.takleyaPan.r = 35;
       return;
     }
 
@@ -286,6 +349,15 @@ window.KosharyShop.CounterStation = class CounterStation {
       qashouta: { x: 404, y: row3Y, r: 36 },
     };
     for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
+
+    const sCoords = {
+      tagen: { x: 54, y: row2Y, r: 31 },
+      pepsi: { x: 486, y: row2Y, r: 30 },
+    };
+    for (const s of this.sides) Object.assign(s, sCoords[s.id]);
+    this.takleyaPan.x = 486;
+    this.takleyaPan.y = row3Y;
+    this.takleyaPan.r = 32;
   }
 
   _createSlot(index, x, y) {
@@ -430,10 +502,15 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
     this.potHeat = { rice: 100, pasta: 100, hommos: 100, salsa: 100 };
     this.takleyaStock = Math.min(this.takleyaMax, this.getStock("takleya"));
+    this.takleyaPan.state = "idle";
+    this.takleyaPan.timer = 0;
+    this.hasGoldenTakleya = false;
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
       s.hasBowl = false;
       s.ingredients = [];
+      s.goldenTakleya = false;
+      s.freshPotBonus = false;
       s.bounce = 0;
       s.pouring = null;
     });
@@ -460,6 +537,8 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     slot.hasBowl = true;
     slot.ingredients = [];
+    slot.goldenTakleya = false;
+    slot.freshPotBonus = false;
     slot.pouring = null;
     slot.bounce = 1;
     this.bowlStack.bounce = 1;
@@ -468,11 +547,75 @@ window.KosharyShop.CounterStation = class CounterStation {
     return slot;
   }
 
-  /** Adds an ingredient or unlocked dessert to a prep bowl (or refills Takleya if empty). */
-  usePot(potId, upgrades, soundFX, particles, targetSlotIndex = null) {
+  /** Interacts with the Takleya frying pan (start, harvest golden, or clear burnt). */
+  useTakleyaPan(upgrades, soundFX, particles, game = null) {
+    const pan = this.takleyaPan;
+    const I18n = window.KosharyShop.I18n;
+    pan.bounce = 1;
+
+    if (pan.state === "idle") {
+      pan.state = "frying";
+      pan.timer = 0;
+      if (soundFX && typeof soundFX.playPourSauce === "function") soundFX.playPourSauce();
+      particles.emitSplash(pan.x, pan.y - 10, "#d18442", 8);
+      return { ok: true, state: "frying" };
+    }
+
+    if (pan.state === "golden") {
+      pan.state = "idle";
+      pan.timer = 0;
+      this.addStock("takleya", 5);
+      this.hasGoldenTakleya = true;
+      const slot = this.getActiveSlot();
+      if (slot && slot.hasBowl) slot.goldenTakleya = true;
+      if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+      particles.emitSplash(pan.x, pan.y - 12, "#ffca3a", 14);
+      particles.addReaction(pan.x, pan.y - 46, I18n.t("takleyaPan.goldenBonus"), "#ffca3a", 1.0);
+      return { ok: true, state: "harvested" };
+    }
+
+    if (pan.state === "burnt") {
+      pan.state = "idle";
+      pan.timer = 0;
+      if (soundFX && typeof soundFX.playTrash === "function") soundFX.playTrash();
+      particles.emitSplash(pan.x, pan.y - 10, "#4b5563", 10);
+      if (game && game.wallet >= 5) {
+        game.wallet -= 5;
+      }
+      return { ok: true, state: "cleared" };
+    }
+
+    return { ok: false, state: "frying" };
+  }
+
+  /** Stirs a cool hot pot back to 100% heat and awards a +5 EGP fresh-pot bonus. */
+  stirPot(potId, soundFX, particles, game = null) {
+    if (typeof this.potHeat[potId] !== "number") return false;
+    const pot = this.pots.find((p) => p.id === potId);
+    const wasCool = this.potHeat[potId] < 55;
+    this.potHeat[potId] = 100;
+    if (pot) pot.bounce = 1;
+    if (soundFX && typeof soundFX.playScoop === "function") soundFX.playScoop();
+    if (pot && particles) {
+      particles.emitSteam(pot.x, pot.y - 26);
+      if (wasCool) {
+        particles.addReaction(pot.x, pot.y - 48, window.KosharyShop.I18n.t("potStir.stirredBonus"), "#ff9f1c", 0.95);
+        if (game) {
+          game.wallet += 5;
+          game.dayCash += 5;
+          game.totalCash += 5;
+        }
+      }
+    }
+    return true;
+  }
+
+  /** Adds an ingredient, unlocked dessert, or side item to a prep bowl. */
+  usePot(potId, upgrades, soundFX, particles, targetSlotIndex = null, game = null) {
     const pot =
       this.pots.find((p) => p.id === potId) ||
-      this.desserts.find((d) => d.id === potId && (upgrades[d.id] || 0) > 0);
+      this.desserts.find((d) => d.id === potId && (upgrades[d.id] || 0) > 0) ||
+      this.sides.find((s) => s.id === potId);
     if (!pot) return { ok: false };
     pot.bounce = 1;
 
@@ -488,6 +631,11 @@ window.KosharyShop.CounterStation = class CounterStation {
     const slot =
       targetSlotIndex !== null ? this.slots[targetSlotIndex] : this.getActiveSlot();
     if (!slot || !slot.hasBowl) {
+      // If clicking a cool hot pot with no bowl, stir it!
+      if (typeof this.potHeat[pot.id] === "number" && this.potHeat[pot.id] < 55) {
+        this.stirPot(pot.id, soundFX, particles, game);
+        return { ok: true, stirred: true };
+      }
       const fx = slot ? slot.x : this.getActiveSlot().x;
       const fy = slot ? slot.y : this.getActiveSlot().y;
       particles.addReaction(fx, fy - 50, I18n.t("grabBowlFirst"), "#ff595e", 0.9);
@@ -498,7 +646,10 @@ window.KosharyShop.CounterStation = class CounterStation {
       return { ok: false, reason: "busy" };
     }
 
-    if (slot.ingredients.includes(pot.id)) {
+    // Allow salsa and shatta up to 2x for Extra Sauce / Extra Shatta modifiers!
+    const currentCount = slot.ingredients.filter((id) => id === pot.id).length;
+    const maxAllowed = pot.id === "salsa" || pot.id === "shatta" ? 2 : 1;
+    if (currentCount >= maxAllowed) {
       particles.addReaction(slot.x, slot.y - 55, I18n.t("alreadyAdded"), "#ffd166", 0.85);
       return { ok: false, reason: "duplicate" };
     }
@@ -511,8 +662,13 @@ window.KosharyShop.CounterStation = class CounterStation {
         this.takleyaStock = nextVal;
       }
     }
+    if (pot.id === "takleya" && this.hasGoldenTakleya) {
+      slot.goldenTakleya = true;
+      this.hasGoldenTakleya = false;
+    }
     if (typeof this.potHeat[pot.id] === "number") {
-      this.potHeat[pot.id] = Math.min(100, this.potHeat[pot.id] + 22);
+      if (this.potHeat[pot.id] < 45) slot.freshPotBonus = true;
+      this.potHeat[pot.id] = Math.min(100, this.potHeat[pot.id] + 28);
     }
 
     // Sauce pouring animation vs instant scoop/sprinkle/dessert
@@ -608,6 +764,28 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const d of this.desserts) {
       if (d.bounce > 0) d.bounce = Math.max(0, d.bounce - dt * 5);
     }
+    for (const s of this.sides) {
+      if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt * 5);
+    }
+
+    // Takleya Frying Pan progression
+    const pan = this.takleyaPan;
+    if (pan.bounce > 0) pan.bounce = Math.max(0, pan.bounce - dt * 5);
+    if (pan.state === "frying" || pan.state === "golden") {
+      pan.timer += dt;
+      if (pan.state === "frying" && pan.timer >= pan.fryTime) {
+        pan.state = "golden";
+        if (this.autoRefillTakleya) {
+          pan.state = "idle";
+          pan.timer = 0;
+          this.hasGoldenTakleya = true;
+        }
+      } else if (pan.state === "golden" && pan.timer >= pan.burnTime) {
+        pan.state = "burnt";
+        if (soundFX && typeof soundFX.playTrash === "function") soundFX.playTrash();
+        if (particles) particles.emitSplash(pan.x, pan.y - 10, "#374151", 10);
+      }
+    }
 
     for (const slot of this.slots) {
       if (slot.bounce > 0) slot.bounce = Math.max(0, slot.bounce - dt * 5);
@@ -662,6 +840,23 @@ window.KosharyShop.CounterStation = class CounterStation {
       if (dx * dx + dy * dy <= (d.r + 4) * (d.r + 4)) {
         return { type: "pot", id: d.id, pot: d };
       }
+    }
+
+    // 6. Quick Side Items (Tagine & Pepsi)
+    for (const s of this.sides) {
+      const dx = x - s.x;
+      const dy = y - s.y;
+      if (dx * dx + dy * dy <= (s.r + 4) * (s.r + 4)) {
+        return { type: "pot", id: s.id, pot: s };
+      }
+    }
+
+    // 7. Takleya Frying Pan
+    const pan = this.takleyaPan;
+    const pdx = x - pan.x;
+    const pdy = y - pan.y;
+    if (pdx * pdx + pdy * pdy <= (pan.r + 5) * (pan.r + 5)) {
+      return { type: "takleya_pan", pan };
     }
 
     return null;
@@ -735,6 +930,91 @@ window.KosharyShop.CounterStation = class CounterStation {
         this._drawDessertTray(ctx, d, outline);
       }
     }
+
+    // 7. Quick Side Items (Tagine & Cold Drink)
+    for (const s of this.sides) {
+      this._drawDessertTray(ctx, s, outline);
+    }
+
+    // 8. Takleya Frying Pan
+    this._drawTakleyaPan(ctx, outline);
+  }
+
+  _drawTakleyaPan(ctx, outline) {
+    const pan = this.takleyaPan;
+    const I18n = window.KosharyShop.I18n;
+    const pop = Math.sin(pan.bounce * Math.PI) * 0.12;
+    ctx.save();
+    ctx.translate(pan.x, pan.y);
+    ctx.scale(1 + pop, 1 - pop * 0.5);
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.8;
+
+    // Pan handle
+    ctx.fillStyle = "#1f2937";
+    ctx.beginPath();
+    ctx.roundRect(pan.r * 0.6, -4, 24, 9, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pan body
+    ctx.fillStyle = "#374151";
+    ctx.beginPath();
+    ctx.arc(0, 0, pan.r * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Oil / Onions inside
+    if (pan.state === "idle") {
+      ctx.fillStyle = "#78350f";
+    } else if (pan.state === "frying") {
+      ctx.fillStyle = "#d97706";
+    } else if (pan.state === "golden") {
+      ctx.fillStyle = "#fbbf24";
+    } else {
+      ctx.fillStyle = "#111827";
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, pan.r * 0.64, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Progress ring when frying or golden
+    if (pan.state === "frying" || pan.state === "golden") {
+      const frac =
+        pan.state === "frying"
+          ? Math.min(1, pan.timer / pan.fryTime)
+          : Math.max(0, 1 - (pan.timer - pan.fryTime) / (pan.burnTime - pan.fryTime));
+      ctx.strokeStyle = pan.state === "golden" ? "#38d399" : "#ffca3a";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, pan.r * 0.96, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
+      ctx.stroke();
+    }
+
+    if (pan.state !== "idle") {
+      window.KosharyShop.drawIngredientIcon(ctx, "takleya", 0, 0, 11);
+    }
+
+    const labelKey =
+      pan.state === "idle"
+        ? "takleyaPan.startFry"
+        : pan.state === "frying"
+          ? "takleyaPan.frying"
+          : pan.state === "golden"
+            ? "takleyaPan.goldenReady"
+            : "takleyaPan.burnt";
+    const bg =
+      pan.state === "golden"
+        ? "#38d399"
+        : pan.state === "burnt"
+          ? "#ff595e"
+          : pan.state === "frying"
+            ? "#ffca3a"
+            : "#fff6e5";
+    const fg = pan.state === "burnt" ? "#fff" : "#1a110d";
+    this._drawLabelPill(ctx, 0, pan.r + 10, I18n.t(labelKey), bg, fg);
+    ctx.restore();
   }
 
   _drawDessertTray(ctx, d, outline) {
@@ -1005,15 +1285,33 @@ window.KosharyShop.CounterStation = class CounterStation {
       }
     }
 
-    // Side dessert cups rendered cleanly next to the Koshary bowl
+    // Side dessert cups & quick sides rendered cleanly next to the Koshary bowl
     const sideDesserts = ingredients.filter(
-      (id) => id === "rozBelLaban" || id === "omAli" || id === "qashouta"
+      (id) =>
+        id === "rozBelLaban" ||
+        id === "omAli" ||
+        id === "qashouta" ||
+        id === "tagen" ||
+        id === "pepsi"
     );
     sideDesserts.forEach((dId, idx) => {
       const sx = idx % 2 === 0 ? r * 0.92 : -r * 0.92;
       const sy = idx >= 2 ? -r * 0.52 : -r * 0.12;
       window.KosharyShop.drawIngredientIcon(ctx, dId, sx, sy, 13);
     });
+
+    // Show x2 badge if double salsa or double shatta was added
+    const salsaCount = ingredients.filter((id) => id === "salsa").length;
+    const shattaCount = ingredients.filter((id) => id === "shatta").length;
+    if (salsaCount >= 2 || shattaCount >= 2) {
+      ctx.font = '900 11px "Cairo", sans-serif';
+      ctx.fillStyle = "#ff595e";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      const tag = `${salsaCount >= 2 ? "🍅×2 " : ""}${shattaCount >= 2 ? "🔥×2" : ""}`.trim();
+      ctx.strokeText(tag, 0, -r * 0.85);
+      ctx.fillText(tag, 0, -r * 0.85);
+    }
 
     ctx.restore();
   }
@@ -1061,9 +1359,17 @@ window.KosharyShop.CounterStation = class CounterStation {
     const I18n = window.KosharyShop.I18n;
     if (!isOut) {
       window.KosharyShop.drawIngredientIcon(ctx, pot.id, 0, -5, 13);
-      if (typeof this.potHeat[pot.id] === "number" && this.potHeat[pot.id] >= 55) {
-        ctx.font = '900 10px sans-serif';
-        ctx.fillText("🔥", -pot.r * 0.65, -20);
+      if (typeof this.potHeat[pot.id] === "number") {
+        if (this.potHeat[pot.id] >= 55) {
+          ctx.font = '900 10px sans-serif';
+          ctx.fillText("🔥", -pot.r * 0.65, -20);
+        } else if (this.potHeat[pot.id] < 45) {
+          const pulse = 1 + Math.sin(this.time * 8) * 0.08;
+          ctx.save();
+          ctx.scale(pulse, pulse);
+          this._drawStockBadge(ctx, -pot.r * 0.62, -22, I18n.t("potStir.stirPrompt"), false, true, "#ff9f1c");
+          ctx.restore();
+        }
       }
     } else {
       ctx.fillStyle = "#ff595e";

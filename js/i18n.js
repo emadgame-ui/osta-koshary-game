@@ -341,11 +341,77 @@ window.KosharyShop.I18n = (function () {
         rozBelLaban: { label: "أرز باللبن", short: "رز بلبن" },
         omAli: { label: "أم علي", short: "أم علي" },
         qashouta: { label: "قشوطة", short: "قشوطة" },
+        tagen: { label: "طاجن لحمة", short: "طاجن" },
+        pepsi: { label: "بيبسي ساقع", short: "بيبسي" },
+      },
+
+      takleyaPan: {
+        startFry: "🔥 حمّر تقلية!",
+        frying: "بيتحمر...",
+        goldenReady: "✨ دهبي! خدها",
+        burnt: "💨 اتحرقت! نظف",
+        goldenBonus: "✨ تقلية دهبية! +12 ج.م",
+      },
+
+      potStir: {
+        stirPrompt: "قلّب!",
+        stirredBonus: "🔥 اتقلبت! +5 ج.م",
+      },
+
+      modifiers: {
+        extraShatta: "🔥 شطة ×2",
+        noDaa: "🚫 بدون دقة",
+        extraSalsa: "🍅 صلصة ×2",
+        fireMouth: "🔥 نار يا أسطى!",
+        orderChanged: "✏️ تعديل: {mod}!",
+      },
+
+      customerTypes: {
+        rushed: "⚡ مستعجل",
+        group: "👥 شلة",
+        groupCombo: "🎉 كومبو الشلة! +25 ج.م",
+        hypeMode: "🌟 تريند الحارة! ×1.35",
+      },
+
+      delivery: {
+        title: "🛵 طلب دليفري",
+        progress: "{done}/{total} أطباق",
+        completed: "🛵 تم الدليفري! +{bonus} ج.م",
+        missed: "🛵 فات أوردر الدليفري!",
+      },
+
+      fridayRush: {
+        title: "🕌 ساعة ذروة الجمعة!",
+        desc: "زحمة شديدة • أرباح ×1.5 طوال اليوم!",
+      },
+
+      newsTicker: [
+        "⚽ الزمالك جاب جول.. استعد لطلبية الماتش!",
+        "🌧️ الجو بيمطر بره.. الكشري السخن مطلوب!",
+        "📺 برنامج طبخ اتكلم عن دقة عربيتك!",
+        "🔥 ريحة التقلية واصلة لآخر الشارع!",
+        "🛵 طيارات الدليفري شغالة نار النهاردة!",
+      ],
+
+      achievements: {
+        title: "🏅 الإنجازات والأرقام",
+        unlockedToast: "🏅 إنجاز جديد: {name}! +{reward} ج.م",
+        bestComboLabel: "أعلى كومبو",
+        totalBowlsLabel: "إجمالي الأطباق",
+        bestDayLabel: "أعلى يوم",
+        takleyaKing: { name: "ملك التقلية", desc: "قدّم 10 أطباق بتقلية دهبية" },
+        speedDemon: { name: "أسرع إيد في مصر", desc: "اوصل لكومبو ×5" },
+        noMistake: { name: "أسطى مايغلطش", desc: "10 أطباق صح ورا بعض" },
+        vipHost: { name: "مضيف المشاهير", desc: "اخدم 3 زباين VIP" },
+        groupMaster: { name: "لمّ الشلة", desc: "كمّل 3 أوردرات شلة" },
+        deliveryPro: { name: "ملك الدليفري", desc: "كمّل 3 أوردرات دليفري" },
+        tycoon: { name: "إمبراطور الكشري", desc: "اجمع 1500 ج.م إجمالي" },
       },
 
       upgradeCategories: {
         helpers: "👨‍🍳 طاقم المساعدة",
         desserts: "🍮 قسم الحلويات",
+        recipes: "🍋 وصفات وتوابل سرية",
         cart: "🛒 تطويرات العربة",
       },
 
@@ -405,6 +471,18 @@ window.KosharyShop.I18n = (function () {
         qashouta: {
           name: "قشوطة",
           desc: "يفتح كاسات القشوطة الفاخرة (+56 ج.م ربح، والمستوى 2 يزيد الربح 35%).",
+        },
+        secretDaa: {
+          name: "دقة بالليمون والكمون السري",
+          desc: "ترفع سعر طبق الكشري الأساسي +18% لكل مستوى.",
+        },
+        heavySalsa: {
+          name: "صلصة بيتي تقيلة",
+          desc: "تزيد صبر الزبائن +12% والبقشيش +12% لكل مستوى.",
+        },
+        specialTagine: {
+          name: "خلطة الطاجن والمشروبات",
+          desc: "تزيد ربح طاجن المكرونة والبيبسي +25% لكل مستوى.",
         },
       },
 
@@ -754,11 +832,77 @@ window.KosharyShop.I18n = (function () {
         rozBelLaban: { label: "Roz Bel Laban", short: "Roz Laban" },
         omAli: { label: "Om Ali", short: "Om Ali" },
         qashouta: { label: "Qashouta", short: "Qashouta" },
+        tagen: { label: "Meat Tagine", short: "Tagine" },
+        pepsi: { label: "Cold Pepsi", short: "Pepsi" },
+      },
+
+      takleyaPan: {
+        startFry: "🔥 Fry Onions!",
+        frying: "Frying...",
+        goldenReady: "✨ Golden! Grab",
+        burnt: "💨 Burnt! Clear",
+        goldenBonus: "✨ Golden Takleya! +12 EGP",
+      },
+
+      potStir: {
+        stirPrompt: "Stir!",
+        stirredBonus: "🔥 Stirred! +5 EGP",
+      },
+
+      modifiers: {
+        extraShatta: "🔥 2x Shatta",
+        noDaa: "🚫 No Da'a",
+        extraSalsa: "🍅 2x Salsa",
+        fireMouth: "🔥 Too Spicy!!",
+        orderChanged: "✏️ Changed: {mod}!",
+      },
+
+      customerTypes: {
+        rushed: "⚡ Rushed",
+        group: "👥 Group",
+        groupCombo: "🎉 Group Combo! +25 EGP",
+        hypeMode: "🌟 Street Hype! ×1.35",
+      },
+
+      delivery: {
+        title: "🛵 Delivery Order",
+        progress: "{done}/{total} bowls",
+        completed: "🛵 Delivery Done! +{bonus} EGP",
+        missed: "🛵 Delivery Missed!",
+      },
+
+      fridayRush: {
+        title: "🕌 Friday / Eid Rush!",
+        desc: "Heavy crowd • 1.5x Earnings all shift!",
+      },
+
+      newsTicker: [
+        "⚽ Big match goal! Get ready for the crowd!",
+        "🌧️ Rainy Cairo weather — hot Koshary in demand!",
+        "📺 Street food TV show just praised your cart!",
+        "🔥 Golden Takleya aroma is filling the block!",
+        "🛵 Delivery riders are buzzing across Downtown!",
+      ],
+
+      achievements: {
+        title: "🏅 Achievements & Records",
+        unlockedToast: "🏅 Unlocked: {name}! +{reward} EGP",
+        bestComboLabel: "Best Combo",
+        totalBowlsLabel: "Total Bowls",
+        bestDayLabel: "Best Day",
+        takleyaKing: { name: "Takleya King", desc: "Serve 10 Golden Takleya bowls" },
+        speedDemon: { name: "Fastest Hands", desc: "Reach a 5x Combo Streak" },
+        noMistake: { name: "Zero Mistakes", desc: "Serve 10 accurate bowls in a row" },
+        vipHost: { name: "VIP Host", desc: "Serve 3 VIP customers" },
+        groupMaster: { name: "Squad Leader", desc: "Complete 3 Group Orders" },
+        deliveryPro: { name: "Delivery Ace", desc: "Complete 3 Delivery Orders" },
+        tycoon: { name: "Koshary Tycoon", desc: "Earn 1,500 EGP total cash" },
       },
 
       upgradeCategories: {
         helpers: "👨‍🍳 Helper Crew",
         desserts: "🍮 Desserts Menu",
+        recipes: "🍋 Secret Recipes & Spices",
         cart: "🛒 Cart Upgrades",
       },
 
@@ -817,6 +961,18 @@ window.KosharyShop.I18n = (function () {
         qashouta: {
           name: "Qashouta",
           desc: "Unlocks rich Qashouta dessert cups (+56 EGP base, Lv2 +35% profit).",
+        },
+        secretDaa: {
+          name: "Secret Lemon-Cumin Da'a",
+          desc: "Boosts base Koshary bowl price by +18% per level.",
+        },
+        heavySalsa: {
+          name: "Rich Homemade Salsa",
+          desc: "Customers wait +12% longer and tip +12% more per level.",
+        },
+        specialTagine: {
+          name: "Special Tagine & Sides Spice",
+          desc: "Boosts Tagine & Cold Drink profit by +25% per level.",
         },
       },
 

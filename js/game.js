@@ -34,6 +34,7 @@ window.KosharyShop = window.KosharyShop || {};
   const featuresCloseBtn = document.getElementById("featuresCloseBtn");
   const missionsListEl = document.getElementById("missionsListEl");
   const skinsListEl = document.getElementById("skinsListEl");
+  const achievementsListEl = document.getElementById("achievementsListEl");
   const quickChangeBtn = document.getElementById("quickChangeBtn");
 
   const phoneToggleBtn = document.getElementById("phoneToggleBtn");
@@ -853,7 +854,7 @@ window.KosharyShop = window.KosharyShop || {};
         renderFeaturesDrawer();
         renderSidePanel();
       }
-    });
+    }, achievementsListEl);
   }
 
   function syncRadioLabel() {
@@ -1271,7 +1272,8 @@ window.KosharyShop = window.KosharyShop || {};
         game.upgrades,
         soundFX,
         particles,
-        action.slotIndex ?? null
+        action.slotIndex ?? null,
+        game
       );
       changed = Boolean(res && res.ok);
       if (changed) {
@@ -1280,6 +1282,23 @@ window.KosharyShop = window.KosharyShop || {};
       } else if (res && res.reason === "out_of_stock" && coop && coop.role === "host") {
         coop.send({ type: "sfx", method: "playOutOfStock" });
       }
+    } else if (action.type === "use_takleya_pan") {
+      const res = counter.useTakleyaPan(game.upgrades, soundFX, particles, game);
+      changed = Boolean(res && res.ok);
+      if (changed) {
+        saveProgress();
+        renderSupplyPhone();
+      }
+    } else if (action.type === "stir_all_pots") {
+      let stirredAny = false;
+      for (const id of Object.keys(counter.potHeat || {})) {
+        if (counter.potHeat[id] < 85) {
+          counter.stirPot(id, soundFX, particles, game);
+          stirredAny = true;
+        }
+      }
+      changed = stirredAny;
+      if (changed) saveProgress();
     } else if (action.type === "discard_slot") {
       changed = counter.discardSlot(
         action.slotIndex ?? counter.activeSlotIndex,
@@ -1416,6 +1435,11 @@ window.KosharyShop = window.KosharyShop || {};
 
     game.state = STATE.PLAYING;
     showOverlay(null);
+    if (dayNum > 0 && dayNum % 7 === 0) {
+      const cx = view.isPortrait ? 270 : 512;
+      const cy = view.isPortrait ? 185 : 150;
+      particles.addReaction(cx, cy, I18n.t("fridayRush.title"), "#ffca3a", 1.25);
+    }
     saveProgress();
     updateSummaryChip();
     renderSidePanel();
@@ -1453,6 +1477,7 @@ window.KosharyShop = window.KosharyShop || {};
 
   /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
   function applyMistakePenalty(fx, fy, isImpatient = false) {
+    features.stats.noMistakeStreak = 0;
     const rCfg = CONFIG.RATING || {};
     adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)));
 
@@ -1580,9 +1605,13 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     const tierInfo = CONFIG.getShopTier(game.totalCash);
+    const hadGoldenTakleya = Boolean(slot.goldenTakleya);
+    const hadFreshPot = Boolean(slot.freshPotBonus);
+    const servedIngs = slot.ingredients.slice();
+    const isFridayRush = !game.rushMode && game.day % 7 === 0;
     const result = customers.serveCustomer(
       customerIdx,
-      slot.ingredients,
+      servedIngs,
       game.upgrades,
       soundFX,
       particles,
@@ -1590,12 +1619,17 @@ window.KosharyShop = window.KosharyShop || {};
         ratingMult: CONFIG.getRatingMultiplier(game.rating),
         tierMult: tierInfo.priceMult || 1.0,
         eventTipMult: events.getTipMultiplier(),
+        goldenTakleya: hadGoldenTakleya,
+        freshPotBonus: hadFreshPot,
+        fridayMult: isFridayRush ? 1.5 : 1.0,
       }
     );
     if (!result) return false;
 
     slot.hasBowl = false;
     slot.ingredients = [];
+    slot.goldenTakleya = false;
+    slot.freshPotBonus = false;
     slot.pouring = null;
 
     if (result.accurate) {
@@ -1610,7 +1644,6 @@ window.KosharyShop = window.KosharyShop || {};
         adjustRating(evRes.ratingGain);
         features.recordMission("event1", 1, game, soundFX, particles, view.isPortrait);
       }
-      const servedIngs = slot.ingredients.slice();
       const hotMult = counter.isBowlHot() ? 1.15 : 1.0;
       const weatherMult = features.getWeatherBonusMult();
       const adjustedEarned = Math.round(result.earned * hotMult * weatherMult);
@@ -1618,6 +1651,28 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
       const earned = awardSuccessfulServe(adjustedEarned);
+      features.stats.totalBowls += 1;
+      features.stats.bestCombo = Math.max(features.stats.bestCombo, game.combo);
+      features.stats.bestDayCash = Math.max(features.stats.bestDayCash, game.dayCash);
+      features.stats.noMistakeStreak += 1;
+
+      if (hadGoldenTakleya) {
+        features.recordAchievement("takleyaKing", 1, false, game, soundFX, particles, view.isPortrait);
+      }
+      features.recordAchievement("speedDemon", game.combo, true, game, soundFX, particles, view.isPortrait);
+      features.recordAchievement("noMistake", features.stats.noMistakeStreak, true, game, soundFX, particles, view.isPortrait);
+      if (result.vipType) {
+        features.recordAchievement("vipHost", 1, false, game, soundFX, particles, view.isPortrait);
+      }
+      if (result.groupCompleted) {
+        features.recordAchievement("groupMaster", 1, false, game, soundFX, particles, view.isPortrait);
+      }
+      features.recordAchievement("tycoon", game.totalCash, true, game, soundFX, particles, view.isPortrait);
+
+      if (features.deliveryOrder) {
+        features.serveDeliveryBowl(game, soundFX, particles, view.isPortrait);
+      }
+
       features.recordMission("serve3", 1, game, soundFX, particles, view.isPortrait);
       if (servedIngs.includes("shatta")) {
         features.recordMission("shatta1", 1, game, soundFX, particles, view.isPortrait);
@@ -1733,6 +1788,11 @@ window.KosharyShop = window.KosharyShop || {};
         return;
       }
 
+      if (hit.type === "takleya_pan") {
+        dispatchAction({ type: "use_takleya_pan" });
+        return;
+      }
+
       if (hit.type === "trash") {
         dispatchAction({ type: "discard_slot", slotIndex: counter.activeSlotIndex });
         return;
@@ -1842,6 +1902,23 @@ window.KosharyShop = window.KosharyShop || {};
     if (e.code === "Space") {
       e.preventDefault();
       dispatchAction({ type: "grab_bowl" });
+      return;
+    }
+
+    if (e.code === "KeyT") {
+      dispatchAction({ type: "use_pot", potId: "tagen", slotIndex: counter.activeSlotIndex });
+      return;
+    }
+    if (e.code === "KeyB") {
+      dispatchAction({ type: "use_pot", potId: "pepsi", slotIndex: counter.activeSlotIndex });
+      return;
+    }
+    if (e.code === "KeyF") {
+      dispatchAction({ type: "use_takleya_pan" });
+      return;
+    }
+    if (e.code === "KeyR") {
+      dispatchAction({ type: "stir_all_pots" });
       return;
     }
 
@@ -2198,7 +2275,7 @@ window.KosharyShop = window.KosharyShop || {};
     if (evUpdate && evUpdate.started && evUpdate.id === "baladeya" && coop && coop.role === "host") {
       coop.send({ type: "sfx", method: "playPoliceSiren" });
     }
-    features.update(dt);
+    features.update(dt, game, soundFX, particles, view.isPortrait);
     syncQuickChangeBtn();
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles);
     particles.update(dt);
@@ -2495,6 +2572,55 @@ window.KosharyShop = window.KosharyShop || {};
 
     // Active Dynamic Cairo Street Event banner
     events.drawBanner(ctx, 512, hudY + 76);
+
+    // Delivery Order pill (right side under HUD)
+    if (features.deliveryOrder) {
+      const d = features.deliveryOrder;
+      const dLabel = `${I18n.t("delivery.title")} ${I18n.t("delivery.progress", { done: d.done, total: d.total })} (${Math.ceil(d.timer)}s)`;
+      ctx.font = I18n.getFont(900, 10.5);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      const dw = Math.max(140, ctx.measureText(dLabel).width + 20);
+      const dx = view.isPortrait ? 526 - dw : 1000 - dw;
+      const dy = hudY + 48;
+      ctx.fillStyle = "rgba(14, 165, 233, 0.94)";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(dx, dy, dw, 22, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(dLabel, dx + dw / 2, dy + 11.5);
+    }
+
+    // Hype Mode / Friday Rush / Cairo Street News Ticker pill
+    const newsList = I18n.t("newsTicker");
+    const newsLine = Array.isArray(newsList) ? newsList[features.newsIndex % newsList.length] : "";
+    const statusPillText =
+      customers.hypeTimer > 0
+        ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
+        : !game.rushMode && game.day % 7 === 0
+          ? I18n.t("fridayRush.title")
+          : newsLine;
+
+    if (statusPillText && !view.isPortrait) {
+      ctx.font = I18n.getFont(800, 10.5);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      const nw = Math.min(340, Math.max(160, ctx.measureText(statusPillText).width + 20));
+      ctx.fillStyle = customers.hypeTimer > 0 ? "rgba(219, 39, 119, 0.92)" : "rgba(26, 17, 13, 0.78)";
+      ctx.strokeStyle = customers.hypeTimer > 0 ? "#ffca3a" : "rgba(255, 202, 58, 0.45)";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(24, hudY + 76, nw, 20, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fff6e5";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(statusPillText, 24 + nw / 2, hudY + 86.5);
+    }
 
     ctx.restore();
   }

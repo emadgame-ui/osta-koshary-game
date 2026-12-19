@@ -157,7 +157,29 @@ window.KosharyShop.CONFIG = {
     impatient: ["Yalla Bsor'a!", "Ana Ga'an!", "Et'akhart!"],
   },
 
-  UPGRADE_CATEGORIES: ["helpers", "desserts", "cart"],
+  // Quick Side Upsells (always available on counter)
+  SIDES: [
+    {
+      id: "tagen",
+      hotkey: "T",
+      type: "side",
+      basePrice: 38,
+      color: "#d97706",
+      accent: "#92400e",
+      trayColor: "#b45309",
+    },
+    {
+      id: "pepsi",
+      hotkey: "B",
+      type: "side",
+      basePrice: 15,
+      color: "#1d4ed8",
+      accent: "#ef4444",
+      trayColor: "#38bdf8",
+    },
+  ],
+
+  UPGRADE_CATEGORIES: ["helpers", "desserts", "recipes", "cart"],
 
   // Categorized shop upgrades (available anytime in Side Panel or End-of-Day Shop)
   UPGRADES: [
@@ -217,6 +239,35 @@ window.KosharyShop.CONFIG = {
       desc: "Unlocks loaded Qashouta dessert cups (+56 EGP base, Lv2 +35% profit).",
       maxLevel: 2,
       costs: [150, 245],
+    },
+
+    // Secret Recipes & Spices
+    {
+      id: "secretDaa",
+      category: "recipes",
+      icon: "🍋",
+      name: "Secret Lemon-Cumin Da'a",
+      desc: "Boosts base Koshary bowl price by +18% per level.",
+      maxLevel: 2,
+      costs: [90, 165],
+    },
+    {
+      id: "heavySalsa",
+      category: "recipes",
+      icon: "🍅",
+      name: "Rich Homemade Salsa",
+      desc: "Customers wait +12% longer and tip +12% more per level.",
+      maxLevel: 2,
+      costs: [95, 175],
+    },
+    {
+      id: "specialTagine",
+      category: "recipes",
+      icon: "🥘",
+      name: "Special Tagine & Sides Spice",
+      desc: "Boosts Tagine & Cold Drink profit by +25% per level.",
+      maxLevel: 2,
+      costs: [85, 155],
     },
 
     // Cart Upgrades
@@ -288,6 +339,8 @@ window.KosharyShop.CONFIG = {
     rozBelLaban: { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 28 },
     omAli:       { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 36 },
     qashouta:    { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 44 },
+    tagen:       { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 30 },
+    pepsi:       { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 18 },
   },
 
   // In-game Supply Phone ordering & delivery tuning
@@ -392,6 +445,17 @@ window.KosharyShop.CONFIG = {
     MISTAKE_LOSS: 0.18,
     IMPATIENT_LOSS: 0.24,
   },
+
+  // Achievements
+  ACHIEVEMENTS: [
+    { id: "takleyaKing", icon: "🧅", target: 10, reward: 50 },
+    { id: "speedDemon",  icon: "⚡", target: 5,  reward: 45 },
+    { id: "noMistake",   icon: "🎯", target: 10, reward: 55 },
+    { id: "vipHost",     icon: "🌟", target: 3,  reward: 65 },
+    { id: "groupMaster", icon: "👥", target: 3,  reward: 60 },
+    { id: "deliveryPro", icon: "🛵", target: 3,  reward: 70 },
+    { id: "tycoon",      icon: "👑", target: 1500, reward: 100 },
+  ],
 
   // Crazy Shift Challenge Mode (3-minute high-score sprint with 3 strikes)
   RUSH_MODE: {
