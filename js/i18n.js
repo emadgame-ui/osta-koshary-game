@@ -413,6 +413,17 @@ window.KosharyShop.I18n = (function () {
         desserts: "🍮 قسم الحلويات",
         recipes: "🍋 وصفات وتوابل سرية",
         cart: "🛒 تطويرات العربة",
+        empire: "🏛️ توسعات وإمبراطورية",
+      },
+
+      rent: {
+        rentLine: "🧾 إيجار وفواتير اليوم: -{rent} ج.م",
+        rentOwnedLine: "🔑 تمليك المحل: الإيجار 0 ج.م!",
+        branchLine: "🏢 أرباح الفروع الأخرى: +{income} ج.م",
+        charityBtn: "🍲 وجبات الخير (150 ج.م)",
+        charityDone: "🤲 تم التبرع! بركة ×2 في اليوم الجاي",
+        blessingBadge: "🤲 بركة الخير ×2 بقشيش",
+        licenseImmune: "🔑 رخصة رسمية! مفيش غرامة",
       },
 
       ordersBoard: {
@@ -483,6 +494,42 @@ window.KosharyShop.I18n = (function () {
         specialTagine: {
           name: "خلطة الطاجن والمشروبات",
           desc: "تزيد ربح طاجن المكرونة والبيبسي +25% لكل مستوى.",
+        },
+        bigStorage: {
+          name: "مخزن وتلاجة كبيرة",
+          desc: "تزيد سعة المخزون في الحلل والتلاجة +50% لكل مستوى.",
+        },
+        smartPos: {
+          name: "كاشير ذكي (Smart POS)",
+          desc: "يرفع بقشيش الزباين بنسبة +30% لكل مستوى.",
+        },
+        thermalPots: {
+          name: "حلل ستانلس حرارية",
+          desc: "تحافظ على سخونة الحلل (والمستوى 2 يخليها سخنة دايماً!).",
+        },
+        viralAds: {
+          name: "إعلانات تيك توك وخرائط جوجل",
+          desc: "تزود ظهور الـ VIP وترفع أسعار المنيو +15% لكل مستوى.",
+        },
+        masterChef: {
+          name: "شيف كشري محترف",
+          desc: "يسرّع الصب وتحضير المساعدين بشكل ضخم.",
+        },
+        shopAc: {
+          name: "تكييف ومراوح للمحل",
+          desc: "يبطئ نفاد صبر الزباين بنسبة 18% لكل مستوى.",
+        },
+        goldenTrophy: {
+          name: "كأس أحسن كشري في مصر",
+          desc: "مضاعفة دائمة +20% لكل أرباح المحل!",
+        },
+        ownPlace: {
+          name: "تمليك المحل (بدون إيجار!)",
+          desc: "يلغي الإيجار اليومي للأبد ويحميك من غرامات البلدية!",
+        },
+        secondBranch: {
+          name: "فروع المعادي والمهندسين",
+          desc: "دخل يومي ثابت (+180 / +420 / +750 ج.م) في نهاية كل وردية!",
         },
       },
 
@@ -904,6 +951,17 @@ window.KosharyShop.I18n = (function () {
         desserts: "🍮 Desserts Menu",
         recipes: "🍋 Secret Recipes & Spices",
         cart: "🛒 Cart Upgrades",
+        empire: "🏛️ Empire & Endgame",
+      },
+
+      rent: {
+        rentLine: "🧾 Daily Rent & Bills: -{rent} EGP",
+        rentOwnedLine: "🔑 Shop Owned: 0 EGP Rent!",
+        branchLine: "🏢 2nd Branch Income: +{income} EGP",
+        charityBtn: "🍲 Charity Meals (150 EGP)",
+        charityDone: "🤲 Donated! 2x Tips Blessing Next Shift",
+        blessingBadge: "🤲 Charity Blessing 2x Tips",
+        licenseImmune: "🔑 Licensed! No Patrol Fine",
       },
 
       ordersBoard: {
@@ -973,6 +1031,42 @@ window.KosharyShop.I18n = (function () {
         specialTagine: {
           name: "Special Tagine & Sides Spice",
           desc: "Boosts Tagine & Cold Drink profit by +25% per level.",
+        },
+        bigStorage: {
+          name: "Big Storage Fridge",
+          desc: "Expands max pot & fridge stock capacity by +50% per level.",
+        },
+        smartPos: {
+          name: "Smart POS & Cashier",
+          desc: "Boosts customer tips by +30% per level.",
+        },
+        thermalPots: {
+          name: "Thermal Stainless Pots",
+          desc: "Keeps pots hot much longer (Lv2 never cools below hot!).",
+        },
+        viralAds: {
+          name: "TikTok & Maps Viral Ads",
+          desc: "Attracts more VIPs & boosts menu prices +15% per level.",
+        },
+        masterChef: {
+          name: "Master Koshary Chef",
+          desc: "Supercharges helper prep speed & pour speed.",
+        },
+        shopAc: {
+          name: "Shop Air Conditioning",
+          desc: "Slows customer patience drain by 18% per level.",
+        },
+        goldenTrophy: {
+          name: "Best in Egypt Trophy",
+          desc: "Permanent +20% boost to all shop earnings!",
+        },
+        ownPlace: {
+          name: "Own the Shop (No Rent!)",
+          desc: "Eliminates daily cart rent forever & grants Patrol fine immunity!",
+        },
+        secondBranch: {
+          name: "Downtown & Maadi Branches",
+          desc: "Generates +180 / +420 / +750 EGP passive income every shift!",
         },
       },
 

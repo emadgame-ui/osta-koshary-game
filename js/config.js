@@ -179,7 +179,7 @@ window.KosharyShop.CONFIG = {
     },
   ],
 
-  UPGRADE_CATEGORIES: ["helpers", "desserts", "recipes", "cart"],
+  UPGRADE_CATEGORIES: ["helpers", "desserts", "recipes", "cart", "empire"],
 
   // Categorized shop upgrades (available anytime in Side Panel or End-of-Day Shop)
   UPGRADES: [
@@ -325,6 +325,89 @@ window.KosharyShop.CONFIG = {
       maxLevel: 3,
       costs: [70, 125, 195],
     },
+
+    // Empire & Rich-Player Endgame Upgrades
+    {
+      id: "bigStorage",
+      category: "empire",
+      icon: "🏪",
+      name: "Big Storage Fridge",
+      desc: "Expands max pot & fridge stock capacity by +50% per level.",
+      maxLevel: 2,
+      costs: [350, 700],
+    },
+    {
+      id: "smartPos",
+      category: "empire",
+      icon: "💳",
+      name: "Smart POS & Cashier",
+      desc: "Boosts customer tips by +30% per level.",
+      maxLevel: 3,
+      costs: [400, 780, 1300],
+    },
+    {
+      id: "thermalPots",
+      category: "empire",
+      icon: "♨️",
+      name: "Thermal Stainless Pots",
+      desc: "Keeps pots piping hot much longer (Lv2 never cools below hot!).",
+      maxLevel: 2,
+      costs: [420, 820],
+    },
+    {
+      id: "viralAds",
+      category: "empire",
+      icon: "📱",
+      name: "TikTok & Maps Viral Ads",
+      desc: "More VIPs & +15% menu prices per level.",
+      maxLevel: 3,
+      costs: [450, 850, 1400],
+    },
+    {
+      id: "masterChef",
+      category: "empire",
+      icon: "🧑‍🍳",
+      name: "Master Koshary Chef",
+      desc: "Supercharges helper prep speed & pour speed.",
+      maxLevel: 3,
+      costs: [500, 950, 1600],
+    },
+    {
+      id: "shopAc",
+      category: "empire",
+      icon: "❄️",
+      name: "Shop Air Conditioning",
+      desc: "Slows customer patience drain by 18% per level.",
+      maxLevel: 2,
+      costs: [600, 1100],
+    },
+    {
+      id: "goldenTrophy",
+      category: "empire",
+      icon: "🏆",
+      name: "Best in Egypt Trophy",
+      desc: "Permanent +20% boost to all shop earnings!",
+      maxLevel: 1,
+      costs: [1200],
+    },
+    {
+      id: "ownPlace",
+      category: "empire",
+      icon: "🔑",
+      name: "Own the Shop (No Rent!)",
+      desc: "Eliminates daily cart rent forever & grants Patrol fine immunity!",
+      maxLevel: 1,
+      costs: [1500],
+    },
+    {
+      id: "secondBranch",
+      category: "empire",
+      icon: "🏢",
+      name: "Downtown & Maadi Branches",
+      desc: "Generates +180 / +420 / +750 EGP passive income every shift!",
+      maxLevel: 3,
+      costs: [1000, 2000, 3500],
+    },
   ],
 
   // Per-ingredient & dessert stock tuning (depletes on prep/use, restocked via Supply Phone)
@@ -425,6 +508,20 @@ window.KosharyShop.CONFIG = {
       { id: "baladeya",    duration: 13, icon: "🚨", tipMult: 1.0, patienceMult: 1.0,  fine: 15 },
       { id: "healthCheck", duration: 16, icon: "📸", tipMult: 1.5, patienceMult: 1.0,  fine: 0 },
     ],
+  },
+
+  // Daily Cart/Shop Rent, Passive Branch Income & Charity Blessing
+  RENT: {
+    tier1: 35,
+    tier2: 85,
+    tier3: 160,
+    utilitiesPerDay: 10,
+  },
+  BRANCH_INCOME: [0, 180, 420, 750],
+  CHARITY: {
+    cost: 150,
+    ratingGain: 0.45,
+    blessingDuration: 90,
   },
 
   // Shop Evolution Tiers (Street Cart -> Neon Kiosk -> Downtown Empire)

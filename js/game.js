@@ -118,6 +118,7 @@ window.KosharyShop = window.KosharyShop || {};
   const pauseDeviceBtn = document.getElementById("pauseDeviceBtn");
   const restartPauseBtn = document.getElementById("restartPauseBtn");
   const quickNextDayBtn = document.getElementById("quickNextDayBtn");
+  const charityBtn = document.getElementById("charityBtn");
   const openShopBtn = document.getElementById("openShopBtn");
   const nextDayBtn = document.getElementById("nextDayBtn");
 
@@ -954,6 +955,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     game.wallet -= actualCost;
     game.upgrades[upgradeId] = lvl + 1;
+    counter.syncUpgradeLevels(game.upgrades);
 
     if (upgradeId === "extraSlot") {
       counter.extraSlotUnlocked = true;
@@ -1440,6 +1442,13 @@ window.KosharyShop = window.KosharyShop || {};
       const cy = view.isPortrait ? 185 : 150;
       particles.addReaction(cx, cy, I18n.t("fridayRush.title"), "#ffca3a", 1.25);
     }
+    if (game.charityBlessingNextDay) {
+      customers.blessingTimer = (CONFIG.CHARITY && CONFIG.CHARITY.blessingDuration) || 90;
+      game.charityBlessingNextDay = false;
+      const cx = view.isPortrait ? 270 : 512;
+      const cy = view.isPortrait ? 215 : 175;
+      particles.addReaction(cx, cy, I18n.t("rent.blessingBadge"), "#38d399", 1.15);
+    }
     saveProgress();
     updateSummaryChip();
     renderSidePanel();
@@ -1524,13 +1533,30 @@ window.KosharyShop = window.KosharyShop || {};
 
     const metGoal = game.dayCash >= game.dayGoal;
     dayCompleteTitle.textContent = I18n.t("dayTitle", { day: game.day });
-    dayCompleteSubtitle.textContent = metGoal
+    const baseSub = metGoal
       ? I18n.t("daySubtitleMet", { goal: game.dayGoal })
       : I18n.t("daySubtitleKeepGoing", { cash: game.dayCash });
+    const rentLine =
+      (game.upgrades.ownPlace || 0) > 0
+        ? I18n.t("rent.rentOwnedLine")
+        : I18n.t("rent.rentLine", { rent: game.lastRentPaid || 0 });
+    const branchLine =
+      (game.lastBranchIncome || 0) > 0
+        ? ` • ${I18n.t("rent.branchLine", { income: game.lastBranchIncome })}`
+        : "";
+    dayCompleteSubtitle.textContent = `${baseSub} | ${rentLine}${branchLine}`;
     dayEarnedVal.textContent = `${game.dayCash} ${curr}`;
     dayBowlsVal.textContent = String(game.dayBowls);
     dayWalletVal.textContent = `${game.wallet} ${curr}`;
     if (quickNextDayBtn) quickNextDayBtn.textContent = I18n.t("quickNextDayBtn");
+    if (charityBtn) {
+      const cCost = (CONFIG.CHARITY && CONFIG.CHARITY.cost) || 150;
+      charityBtn.hidden = false;
+      charityBtn.disabled = Boolean(game.charityDonatedToday) || game.wallet < cCost;
+      charityBtn.textContent = game.charityDonatedToday
+        ? I18n.t("rent.charityDone")
+        : I18n.t("rent.charityBtn");
+    }
   }
 
   function endDay() {
@@ -1541,11 +1567,35 @@ window.KosharyShop = window.KosharyShop || {};
       if (game.dayCash > game.bestRushScore) {
         game.bestRushScore = game.dayCash;
       }
-    } else if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
-      // Award +25 EGP bonus if daily target reached; shop always stays open!
-      game.goalBonusClaimed = true;
-      game.wallet += 25;
-      game.totalCash += 25;
+      if (charityBtn) charityBtn.hidden = true;
+    } else {
+      if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
+        game.wallet += 25;
+        game.totalCash += 25;
+        game.dayCash += 25;
+        game.goalBonusClaimed = true;
+      }
+
+      // Daily Cart/Shop Rent & Utilities (waived if Own the Shop is purchased)
+      const rCfg = CONFIG.RENT || {};
+      const tierKey = `tier${game.shopTier || 1}`;
+      const rentCost =
+        (game.upgrades.ownPlace || 0) > 0
+          ? 0
+          : (rCfg[tierKey] || 35) + (rCfg.utilitiesPerDay || 10);
+      const actualRent = Math.min(game.wallet, rentCost);
+      game.wallet -= actualRent;
+      game.lastRentPaid = actualRent;
+
+      // 2nd Branch Passive Income
+      const bTable = CONFIG.BRANCH_INCOME || [0, 180, 420, 750];
+      const branchIncome = bTable[Math.min(bTable.length - 1, game.upgrades.secondBranch || 0)] || 0;
+      if (branchIncome > 0) {
+        game.wallet += branchIncome;
+        game.totalCash += branchIncome;
+      }
+      game.lastBranchIncome = branchIncome;
+      game.charityDonatedToday = false;
       checkShopEvolution();
     }
     if (game.totalCash > game.bestCash) {
@@ -2183,6 +2233,21 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.rushMode) startRushMode();
     else startDay(game.day + 1);
   });
+  if (charityBtn) {
+    charityBtn.addEventListener("click", () => {
+      const cCfg = CONFIG.CHARITY || {};
+      const cCost = cCfg.cost || 150;
+      if (game.charityDonatedToday || game.wallet < cCost) return;
+      game.wallet -= cCost;
+      game.charityDonatedToday = true;
+      game.charityBlessingNextDay = true;
+      adjustRating(cCfg.ratingGain || 0.45);
+      soundFX.playUpgrade();
+      saveProgress();
+      renderDayCompleteText();
+      renderSidePanel();
+    });
+  }
   nextDayBtn.addEventListener("click", () => {
     if (game.shopOpenedFromPause) {
       game.shopOpenedFromPause = false;
@@ -2599,11 +2664,13 @@ window.KosharyShop = window.KosharyShop || {};
     const newsList = I18n.t("newsTicker");
     const newsLine = Array.isArray(newsList) ? newsList[features.newsIndex % newsList.length] : "";
     const statusPillText =
-      customers.hypeTimer > 0
-        ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
-        : !game.rushMode && game.day % 7 === 0
-          ? I18n.t("fridayRush.title")
-          : newsLine;
+      customers.blessingTimer > 0
+        ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
+        : customers.hypeTimer > 0
+          ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
+          : !game.rushMode && game.day % 7 === 0
+            ? I18n.t("fridayRush.title")
+            : newsLine;
 
     if (statusPillText && !view.isPortrait) {
       ctx.font = I18n.getFont(800, 10.5);

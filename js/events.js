@@ -118,11 +118,15 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
         this._scheduleNextCooldown();
 
         if (expired.id === "baladeya" && !expired.cleared && expired.fine > 0) {
-          const fee = Math.min(expired.fine, game.wallet);
-          game.wallet -= fee;
           const I18n = window.KosharyShop.I18n;
           const cx = isPortrait ? 270 : 512;
           const cy = isPortrait ? 172 : 138;
+          if (game.upgrades && (game.upgrades.ownPlace || 0) > 0) {
+            if (particles) particles.addReaction(cx, cy, I18n.t("rent.licenseImmune"), "#38d399", 1.1);
+            return { cleared: true };
+          }
+          const fee = Math.min(expired.fine, game.wallet);
+          game.wallet -= fee;
           if (particles) {
             particles.addReaction(
               cx,

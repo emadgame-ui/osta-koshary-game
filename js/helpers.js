@@ -212,17 +212,20 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Prep Assistant (Sobey): actively preps bowls (respects stock depletion!)
+    // 1. Prep Assistant (Sobey) & Master Chef: actively preps bowls (respects stock depletion!)
     const prepLvl = upgrades.prepAssistant || 0;
-    if (prepLvl > 0) {
+    const chefLvl = upgrades.masterChef || 0;
+    const effectivePrep = Math.max(prepLvl, chefLvl);
+    if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
 
       // Active order preparation
       this.prepAssistTimer -= dt;
       if (this.prepAssistTimer <= 0) {
-        const interval = [3.6, 3.4, 2.3, 1.5][Math.min(3, prepLvl)];
+        const baseInterval = [3.6, 3.4, 2.3, 1.5][Math.min(3, effectivePrep)];
+        const interval = Math.max(0.7, baseInterval / (1 + chefLvl * 0.25));
         const assisted = this._runSobeyAssist(
-          prepLvl,
+          effectivePrep,
           upgrades,
           counter,
           customers,

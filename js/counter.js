@@ -263,6 +263,8 @@ window.KosharyShop.CounterStation = class CounterStation {
       bounce: 0,
     };
     this.hasGoldenTakleya = false;
+    this.bigStorageLevel = 0;
+    this.thermalPotsLevel = 0;
     this.unlockedDesserts = { rozBelLaban: 0, omAli: 0, qashouta: 0 };
     this.setLayout(false, 1024, 600);
   }
@@ -384,7 +386,8 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   getMaxStock(id) {
     const info = (window.KosharyShop.CONFIG.STOCK || {})[id];
-    return info ? info.max : 10;
+    const base = info ? info.max : 10;
+    return Math.round(base * (1 + (this.bigStorageLevel || 0) * 0.5));
   }
 
   getLowThreshold(id) {
@@ -489,14 +492,20 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.takleyaStock = Math.min(this.takleyaMax, this.stock.takleya ?? this.takleyaMax);
   }
 
-  resetDay(upgrades, preserveStock = false) {
+  syncUpgradeLevels(upgrades = {}) {
     this.extraSlotUnlocked = (upgrades.extraSlot || 0) > 0;
     this.autoRefillTakleya = (upgrades.autoTakleya || 0) > 0;
+    this.bigStorageLevel = upgrades.bigStorage || 0;
+    this.thermalPotsLevel = upgrades.thermalPots || 0;
     this.unlockedDesserts = {
       rozBelLaban: upgrades.rozBelLaban || 0,
       omAli: upgrades.omAli || 0,
       qashouta: upgrades.qashouta || 0,
     };
+  }
+
+  resetDay(upgrades, preserveStock = false) {
+    this.syncUpgradeLevels(upgrades || {});
     if (!preserveStock) {
       this.stock = this._createDefaultStock();
     }
@@ -674,7 +683,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     // Sauce pouring animation vs instant scoop/sprinkle/dessert
     if (pot.type === "pour") {
       const speedMult =
-        1 + (upgrades.pourSpeed || 0) * 0.35 + (upgrades.prepAssistant || 0) * 0.25;
+        1 +
+        (upgrades.pourSpeed || 0) * 0.35 +
+        (upgrades.prepAssistant || 0) * 0.25 +
+        (upgrades.masterChef || 0) * 0.35;
       const dur = pot.pourTime / speedMult;
       slot.pouring = {
         id: pot.id,
@@ -742,9 +754,11 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   update(dt, soundFX, particles) {
     this.time += dt;
-    // Gently cool hot pots over time (serving/stirring keeps them fresh & hot!)
+    // Gently cool hot pots over time (Thermal Pots slows or prevents cooling!)
+    const coolRate = this.thermalPotsLevel >= 2 ? 0.2 : this.thermalPotsLevel === 1 ? 0.48 : 1.15;
+    const minHeat = this.thermalPotsLevel >= 2 ? 65 : 20;
     for (const key of Object.keys(this.potHeat)) {
-      this.potHeat[key] = Math.max(20, this.potHeat[key] - dt * 1.15);
+      this.potHeat[key] = Math.max(minHeat, this.potHeat[key] - dt * coolRate);
     }
     this.steamTimer -= dt;
     if (this.steamTimer <= 0) {

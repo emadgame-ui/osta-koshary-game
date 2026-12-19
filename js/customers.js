@@ -18,6 +18,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.breatherTimer = 0;
     this.lastSpawnInterval = 5.4;
     this.hypeTimer = 0;
+    this.blessingTimer = 0;
     this.nextGroupId = 1;
     this.activeGroups = {}; // groupId -> { total, served }
 
@@ -45,6 +46,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     this.breatherTimer = 0;
     this.lastSpawnInterval = pacing.MAX_INTERVAL ?? 7.6;
     this.hypeTimer = 0;
+    this.blessingTimer = 0;
     this.activeGroups = {};
   }
 
@@ -247,7 +249,11 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const { order, modifier } = gen;
 
     const chosenPos = open[Math.floor(Math.random() * open.length)];
-    const arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
+    let arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
+    if ((upgrades.viralAds || 0) > 0 && Math.random() < 0.18 * (upgrades.viralAds || 0)) {
+      const vips = this.archetypes.filter((a) => a.vipType === "blogger" || a.vipType === "teacher");
+      if (vips.length > 0) arch = vips[Math.floor(Math.random() * vips.length)];
+    }
 
     const patienceMult = 1 + (upgrades.patience || 0) * 0.2 + (upgrades.heavySalsa || 0) * 0.12;
     const vipPatience = arch.patienceScale || 1.0;
@@ -280,6 +286,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
   update(dt, day, upgrades, soundFX, particles, onPatienceExpired, counter = null, shiftProgress = 0, extra = {}) {
     this.time += dt;
     if (this.hypeTimer > 0) this.hypeTimer = Math.max(0, this.hypeTimer - dt);
+    if (this.blessingTimer > 0) this.blessingTimer = Math.max(0, this.blessingTimer - dt);
     const p = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
     const prog = Math.max(0, Math.min(1, shiftProgress));
     const rushStart = p.RUSH_START ?? 0.45;
@@ -368,8 +375,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         continue;
       }
 
+      const acScale = Math.max(0.55, 1 - (upgrades.shopAc || 0) * 0.18);
       const drainScale =
-        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain;
+        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain * acScale;
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
 
@@ -444,18 +452,26 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       }
 
       const vipCashBonus = (c.arch && c.arch.cashBonus) || 0;
-      const recipeMult = 1 + (upgrades.secretDaa || 0) * 0.18;
+      const recipeMult = 1 + (upgrades.secretDaa || 0) * 0.18 + (upgrades.viralAds || 0) * 0.15;
       const baseCash = Math.round((20 + c.order.length * 6) * recipeMult) + dessertBonus + sideBonus + vipCashBonus;
       const hypeMult = this.hypeTimer > 0 ? 1.35 : 1.0;
+      const blessingMult = this.blessingTimer > 0 ? 2.0 : 1.0;
       const tipMult =
-        (1 + (upgrades.bigTips || 0) * 0.25 + (upgrades.cashierHelper || 0) * 0.18 + (upgrades.heavySalsa || 0) * 0.12) *
+        (1 +
+          (upgrades.bigTips || 0) * 0.25 +
+          (upgrades.cashierHelper || 0) * 0.18 +
+          (upgrades.heavySalsa || 0) * 0.12 +
+          (upgrades.smartPos || 0) * 0.3) *
         (multipliers.eventTipMult || 1.0) *
-        hypeMult;
+        hypeMult *
+        blessingMult;
+      const trophyMult = (upgrades.goldenTrophy || 0) > 0 ? 1.2 : 1.0;
       const revMult =
         (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
         (multipliers.ratingMult || 1.0) *
         (multipliers.tierMult || 1.0) *
-        (multipliers.fridayMult || 1.0);
+        (multipliers.fridayMult || 1.0) *
+        trophyMult;
       const speedTip = Math.round(patienceRatio * 18 * tipMult);
       let total = Math.round((baseCash + speedTip) * revMult);
       if (multipliers.goldenTakleya) total += 12;
