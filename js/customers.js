@@ -34,6 +34,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       { name: "Youssef", skin: "#d1936a", shirt: "#059669", hair: "#1b1820", hat: "cap", mustache: false, glasses: false, vipType: "kindYouth", cashBonus: 8, patienceScale: 1.15 },
       { name: "Tarek", skin: "#c4845a", shirt: "#f97316", hair: "#1c1922", hat: "none", mustache: false, glasses: true, vipType: "rushed", cashBonus: 16, patienceScale: 0.68 },
       { name: "Laila", skin: "#e2ac87", shirt: "#0891b2", hair: "#1f1a24", hat: "hijab", hijabColor: "#f43f5e", mustache: false, glasses: false, canModify: true, cashBonus: 10, patienceScale: 1.05 },
+      { name: "Alex", skin: "#f4c7a1", shirt: "#eab308", hair: "#92400e", hat: "cap", mustache: false, glasses: true, vipType: "tourist", cashBonus: 32, patienceScale: 1.15 },
     ];
   }
 
@@ -271,6 +272,16 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const sizeRoll = Math.random();
     const size = day >= 2 && sizeRoll < 0.16 ? "XL" : sizeRoll < 0.38 ? "L" : "M";
     const isMysteryCritic = !arch.vipType && Math.random() < 0.1;
+    const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < 0.18;
+    const isTakeaway = Math.random() < 0.22;
+
+    // Tourists prefer mild Koshary (no shatta)
+    if (arch.vipType === "tourist") {
+      for (let i = order.length - 1; i >= 0; i--) {
+        if (order[i] === "shatta") order.splice(i, 1);
+      }
+      if (modifier === "extraShatta") modifier = null;
+    }
 
     const customer = {
       orderNum,
@@ -282,6 +293,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       order,
       size,
       isMysteryCritic,
+      isRegular,
+      isTakeaway,
       modifier: modifier || null,
       groupId: groupId || null,
       modifiedOnce: false,
@@ -493,6 +506,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
         (multipliers.ratingMult || 1.0) *
         (multipliers.tierMult || 1.0) *
+        (multipliers.districtMult || 1.0) *
         (multipliers.fridayMult || 1.0) *
         trophyMult *
         feverMult;
@@ -501,6 +515,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       if (multipliers.goldenTakleya) total += 12;
       if (multipliers.freshPotBonus) total += 5;
       if (c.isMysteryCritic) total += 60;
+      if (c.isRegular) total += 20;
+      if (c.isTakeaway) total += 10;
 
       c.mood = "happy";
       c.exitTimer = 0.65;
@@ -743,16 +759,22 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.textBaseline = "middle";
     ctx.fillText(numTxt, bx + 8 + numW / 2, by - 1);
 
-    // Optional VIP / Special archetype / Group / Modifier pill on top-right corner of bubble
+    // Optional VIP / Special archetype / Group / Regular / Takeaway / Modifier pill on top-right corner of bubble
     const badgeLabel = c.groupId
       ? I18n.t("customerTypes.group")
-      : c.vipType === "rushed"
-        ? I18n.t("customerTypes.rushed")
-        : c.vipType
-          ? I18n.t(`vip.${c.vipType}`)
-          : c.modifier
-            ? I18n.t(`modifiers.${c.modifier}`)
-            : null;
+      : c.vipType === "tourist"
+        ? I18n.t("gameplayPlus.tourist")
+        : c.vipType === "rushed"
+          ? I18n.t("customerTypes.rushed")
+          : c.vipType
+            ? I18n.t(`vip.${c.vipType}`)
+            : c.isRegular
+              ? I18n.t("gameplayPlus.regular")
+              : c.isTakeaway
+                ? I18n.t("gameplayPlus.takeaway")
+                : c.modifier
+                  ? I18n.t(`modifiers.${c.modifier}`)
+                  : null;
 
     if (badgeLabel) {
       const vbg =

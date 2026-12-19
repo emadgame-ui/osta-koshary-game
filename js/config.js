@@ -177,6 +177,24 @@ window.KosharyShop.CONFIG = {
       accent: "#ef4444",
       trayColor: "#38bdf8",
     },
+    {
+      id: "torshi",
+      hotkey: "G",
+      type: "side",
+      basePrice: 14,
+      color: "#ec4899",
+      accent: "#be185d",
+      trayColor: "#f472b6",
+    },
+    {
+      id: "asab",
+      hotkey: "C",
+      type: "side",
+      basePrice: 18,
+      color: "#84cc16",
+      accent: "#4d7c0f",
+      trayColor: "#bef264",
+    },
   ],
 
   UPGRADE_CATEGORIES: ["helpers", "desserts", "recipes", "cart", "empire"],
@@ -343,6 +361,15 @@ window.KosharyShop.CONFIG = {
       maxLevel: 2,
       costs: [320, 620],
     },
+    {
+      id: "quickBase",
+      category: "cart",
+      icon: "⚡",
+      name: "Quick Base Combo [Q]",
+      desc: "Press Q (or button) to add Rice + Pasta + Hommos in 1 click!",
+      maxLevel: 1,
+      costs: [280],
+    },
 
     // Empire & Rich-Player Endgame Upgrades
     {
@@ -478,6 +505,8 @@ window.KosharyShop.CONFIG = {
     qashouta:    { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 44 },
     tagen:       { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 30 },
     pepsi:       { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 18 },
+    torshi:      { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 16 },
+    asab:        { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 18 },
   },
 
   // In-game Supply Phone ordering & delivery tuning
@@ -578,6 +607,23 @@ window.KosharyShop.CONFIG = {
     cost: 150,
     ratingGain: 0.45,
     blessingDuration: 90,
+  },
+
+  // Cairo Districts Progression
+  DISTRICTS: [
+    { id: "sayeda",   minTotalCash: 0,    mult: 1.0,  icon: "🏘️" },
+    { id: "downtown", minTotalCash: 700,  mult: 1.1,  icon: "🏙️" },
+    { id: "zamalek",  minTotalCash: 1800, mult: 1.22, icon: "🌴" },
+    { id: "hussein",  minTotalCash: 3200, mult: 1.35, icon: "🕌" },
+  ],
+
+  getDistrict(totalCash = 0) {
+    const list = this.DISTRICTS || [];
+    let cur = list[0] || { id: "sayeda", minTotalCash: 0, mult: 1.0, icon: "🏘️" };
+    for (const d of list) {
+      if (totalCash >= d.minTotalCash) cur = d;
+    }
+    return cur;
   },
 
   // Shop Evolution Tiers (Street Cart -> Neon Kiosk -> Downtown Empire)

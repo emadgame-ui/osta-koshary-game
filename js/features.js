@@ -38,6 +38,9 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     this.deliveryOrder = null; // { total, done, timer, maxTimer, reward }
     this.deliveryCooldown = 22;
     this.dailySpecial = "salsa";
+    this.cartName = "";
+    this.catCameo = { active: false, x: 92, y: 288, timer: 0, cooldown: 20 };
+    this.teaBoyCameo = { active: false, x: 932, y: 288, timer: 0, cooldown: 28 };
     this.newsIndex = 0;
     this.newsTimer = 14;
     this.achievements = { unlocked: [], progress: {} };
@@ -50,6 +53,8 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     this.quickChange = null;
     this.deliveryOrder = null;
     this.deliveryCooldown = day === 1 ? 30 : 18;
+    this.catCameo = { active: false, x: 92, y: 288, timer: 0, cooldown: 18 };
+    this.teaBoyCameo = { active: false, x: 932, y: 288, timer: 0, cooldown: 26 };
     const specialPool = ["salsa", "shatta", "takleya", "tagen", "pepsi", "hommos"];
     this.dailySpecial = specialPool[(Math.max(1, day) - 1) % specialPool.length];
 
@@ -257,9 +262,10 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
         if (this.deliveryCooldown <= 0) {
           const riderLv = (game.upgrades && game.upgrades.deliveryRider) || 0;
           const appLv = (game.upgrades && game.upgrades.foodApp) || 0;
-          const totalBowls = riderLv >= 2 ? 3 : 2;
-          const maxTimer = riderLv >= 1 ? 42 : 35;
-          const baseReward = totalBowls * 25 + riderLv * 18;
+          const isCatering = (game.day || 1) >= 3 && Math.random() < 0.25;
+          const totalBowls = isCatering ? 5 : riderLv >= 2 ? 3 : 2;
+          const maxTimer = isCatering ? 68 : riderLv >= 1 ? 42 : 35;
+          const baseReward = isCatering ? 300 : totalBowls * 25 + riderLv * 18;
           const reward = Math.round(baseReward * (1 + appLv * 0.4));
           this.deliveryOrder = {
             total: totalBowls,
@@ -267,8 +273,43 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
             timer: maxTimer,
             maxTimer,
             reward,
+            isCatering,
           };
           if (soundFX && typeof soundFX.playImpatientBell === "function") soundFX.playImpatientBell();
+        }
+      }
+
+      // Street Cat Cameo
+      if (this.catCameo.active) {
+        this.catCameo.timer -= dt;
+        if (this.catCameo.timer <= 0) {
+          this.catCameo.active = false;
+          this.catCameo.cooldown = 26;
+        }
+      } else {
+        this.catCameo.cooldown -= dt;
+        if (this.catCameo.cooldown <= 0) {
+          this.catCameo.active = true;
+          this.catCameo.timer = 11;
+          this.catCameo.x = isPortrait ? 68 : 92;
+          this.catCameo.y = isPortrait ? 286 : 284;
+        }
+      }
+
+      // Tea Boy Cameo
+      if (this.teaBoyCameo.active) {
+        this.teaBoyCameo.timer -= dt;
+        if (this.teaBoyCameo.timer <= 0) {
+          this.teaBoyCameo.active = false;
+          this.teaBoyCameo.cooldown = 30;
+        }
+      } else {
+        this.teaBoyCameo.cooldown -= dt;
+        if (this.teaBoyCameo.cooldown <= 0) {
+          this.teaBoyCameo.active = true;
+          this.teaBoyCameo.timer = 12;
+          this.teaBoyCameo.x = isPortrait ? 472 : 932;
+          this.teaBoyCameo.y = isPortrait ? 286 : 284;
         }
       }
     }
@@ -295,6 +336,74 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
         }
       }
     }
+  }
+
+  hitTestCameos(x, y) {
+    if (this.catCameo.active) {
+      if ((x - this.catCameo.x) ** 2 + (y - this.catCameo.y) ** 2 <= 32 * 32) {
+        return "cat";
+      }
+    }
+    if (this.teaBoyCameo.active) {
+      if ((x - this.teaBoyCameo.x) ** 2 + (y - this.teaBoyCameo.y) ** 2 <= 34 * 34) {
+        return "teaBoy";
+      }
+    }
+    return null;
+  }
+
+  drawCameos(ctx) {
+    const I18n = window.KosharyShop.I18n;
+    if (this.catCameo.active) {
+      ctx.save();
+      ctx.translate(this.catCameo.x, this.catCameo.y);
+      ctx.font = '900 28px sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🐈", 0, 0);
+      ctx.restore();
+    }
+    if (this.teaBoyCameo.active) {
+      ctx.save();
+      ctx.translate(this.teaBoyCameo.x, this.teaBoyCameo.y);
+      ctx.fillStyle = "rgba(26, 17, 13, 0.88)";
+      ctx.strokeStyle = "#ffca3a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-52, -16, 104, 28, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffca3a";
+      ctx.font = I18n.getFont(900, 10.5);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(I18n.t("gameplayPlus.teaBoyOffer"), 0, -1);
+      ctx.restore();
+    }
+  }
+
+  spinLuckyWheel(game, counter, soundFX) {
+    const I18n = window.KosharyShop.I18n;
+    const roll = Math.floor(Math.random() * 4);
+    if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+    if (roll === 0) {
+      game.wallet += 75;
+      game.totalCash += 75;
+      return I18n.t("gameplayPlus.wheelCash");
+    }
+    if (roll === 1) {
+      game.charityBlessingNextDay = true;
+      return I18n.t("gameplayPlus.wheelBlessing");
+    }
+    if (roll === 2) {
+      for (const ing of window.KosharyShop.CONFIG.INGREDIENTS || []) {
+        counter.restockItemToFull(ing.id);
+      }
+      return I18n.t("gameplayPlus.wheelRestock");
+    }
+    game.rating = Math.min(5.0, Number((game.rating + 0.3).toFixed(2)));
+    return I18n.t("gameplayPlus.wheelRating");
   }
 
   drawWeather(ctx, bounds, time = 0) {
@@ -507,6 +616,7 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     return {
       ownedSkins: this.ownedSkins.slice(),
       activeSkin: this.activeSkin,
+      cartName: this.cartName || "",
       achievements: {
         unlocked: this.achievements.unlocked.slice(),
         progress: { ...this.achievements.progress },
@@ -517,6 +627,9 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
 
   hydrateSave(data) {
     if (!data || typeof data !== "object") return;
+    if (typeof data.cartName === "string") {
+      this.cartName = data.cartName.slice(0, 22);
+    }
     if (Array.isArray(data.ownedSkins) && data.ownedSkins.length > 0) {
       const merged = new Set(["classic", "christmas", ...data.ownedSkins]);
       this.ownedSkins = [...merged];

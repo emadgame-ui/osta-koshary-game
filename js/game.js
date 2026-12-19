@@ -35,6 +35,7 @@ window.KosharyShop = window.KosharyShop || {};
   const missionsListEl = document.getElementById("missionsListEl");
   const skinsListEl = document.getElementById("skinsListEl");
   const achievementsListEl = document.getElementById("achievementsListEl");
+  const cartNameInput = document.getElementById("cartNameInput");
   const quickChangeBtn = document.getElementById("quickChangeBtn");
 
   const phoneToggleBtn = document.getElementById("phoneToggleBtn");
@@ -118,6 +119,7 @@ window.KosharyShop = window.KosharyShop || {};
   const pauseDeviceBtn = document.getElementById("pauseDeviceBtn");
   const restartPauseBtn = document.getElementById("restartPauseBtn");
   const quickNextDayBtn = document.getElementById("quickNextDayBtn");
+  const luckyWheelBtn = document.getElementById("luckyWheelBtn");
   const charityBtn = document.getElementById("charityBtn");
   const openShopBtn = document.getElementById("openShopBtn");
   const nextDayBtn = document.getElementById("nextDayBtn");
@@ -855,6 +857,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function renderFeaturesDrawer() {
+    if (cartNameInput) cartNameInput.value = features.cartName || "";
     features.renderDrawer(skinsListEl, missionsListEl, game.wallet, (skinId) => {
       if (features.buyOrEquipSkin(skinId, game, soundFX)) {
         saveProgress();
@@ -1307,6 +1310,43 @@ window.KosharyShop = window.KosharyShop || {};
       }
       changed = stirredAny;
       if (changed) saveProgress();
+    } else if (action.type === "collect_tip_jar") {
+      changed = counter.collectTipJar(game, soundFX, particles);
+      if (changed) saveProgress();
+    } else if (action.type === "quick_base") {
+      changed = counter.applyQuickBase(game.upgrades, soundFX, particles, game);
+      if (changed) { saveProgress(); renderSupplyPhone(); }
+    } else if (action.type === "fix_cart") {
+      changed = counter.fixCartMaintenance(game, soundFX, particles);
+      if (changed) saveProgress();
+    } else if (action.type === "pet_cat") {
+      if (features.catCameo.active) {
+        features.catCameo.active = false;
+        features.catCameo.cooldown = 28;
+        game.wallet += 10;
+        game.dayCash += 10;
+        game.totalCash += 10;
+        for (const c of customers.slots) {
+          if (c && c.mood === "waiting") {
+            c.patience = Math.min(c.maxPatience, c.patience + c.maxPatience * 0.12);
+          }
+        }
+        particles.addReaction(features.catCameo.x, features.catCameo.y - 30, I18n.t("gameplayPlus.catPet"), "#ffca3a", 1.0);
+        soundFX.playUpgrade();
+        changed = true;
+        saveProgress();
+      }
+    } else if (action.type === "buy_tea") {
+      if (features.teaBoyCameo.active && game.wallet >= 10) {
+        features.teaBoyCameo.active = false;
+        features.teaBoyCameo.cooldown = 32;
+        game.wallet -= 10;
+        game.teaBoostTimer = 20;
+        particles.addReaction(features.teaBoyCameo.x, features.teaBoyCameo.y - 35, I18n.t("gameplayPlus.teaBoostActive"), "#38d399", 1.05);
+        soundFX.playCheckout();
+        changed = true;
+        saveProgress();
+      }
     } else if (action.type === "discard_slot") {
       changed = counter.discardSlot(
         action.slotIndex ?? counter.activeSlotIndex,
@@ -1423,6 +1463,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayBowls = 0;
     game.dayGoal = CONFIG.getDayGoal(dayNum);
     game.goalBonusClaimed = false;
+    game.dayMistakes = 0;
+    game.teaBoostTimer = 0;
+    game.wheelSpunToday = false;
 
     // Preserve stock between days (or resumed saved runs) for realism, while preventing broke soft-locks
     const preserveStock = dayNum > 1 || game.hasSavedRun;
@@ -1502,6 +1545,7 @@ window.KosharyShop = window.KosharyShop || {};
 
   /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
   function applyMistakePenalty(fx, fy, isImpatient = false) {
+    game.dayMistakes = (game.dayMistakes || 0) + 1;
     features.stats.noMistakeStreak = 0;
     const rCfg = CONFIG.RATING || {};
     const queueSave = Math.max(0.4, 1 - (game.upgrades.digitalQueue || 0) * 0.25);
@@ -1575,6 +1619,12 @@ window.KosharyShop = window.KosharyShop || {};
         ? I18n.t("rent.charityDone")
         : I18n.t("rent.charityBtn");
     }
+    if (luckyWheelBtn) {
+      const canSpin = !game.rushMode && game.dayCash >= game.dayGoal && !game.wheelSpunToday;
+      luckyWheelBtn.hidden = game.rushMode || game.dayCash < game.dayGoal;
+      luckyWheelBtn.disabled = !canSpin;
+      luckyWheelBtn.textContent = game.wheelPrizeText || I18n.t("gameplayPlus.wheelBtn");
+    }
   }
 
   function endDay() {
@@ -1614,6 +1664,15 @@ window.KosharyShop = window.KosharyShop || {};
       }
       game.lastBranchIncome = branchIncome;
       game.charityDonatedToday = false;
+      game.wheelPrizeText = null;
+
+      // Perfect Shift Bonus
+      if ((game.dayMistakes || 0) === 0 && game.dayBowls >= 3) {
+        game.wallet += 100;
+        game.totalCash += 100;
+        game.dayCash += 100;
+        adjustRating(0.25);
+      }
       checkShopEvolution();
     }
     if (game.totalCash > game.bestCash) {
@@ -1673,6 +1732,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     const tierInfo = CONFIG.getShopTier(game.totalCash);
+    const distInfo = CONFIG.getDistrict ? CONFIG.getDistrict(game.totalCash) : { mult: 1.0 };
     const hadGoldenTakleya = Boolean(slot.goldenTakleya);
     const hadFreshPot = Boolean(slot.freshPotBonus);
     const servedIngs = slot.ingredients.slice();
@@ -1686,12 +1746,13 @@ window.KosharyShop = window.KosharyShop || {};
       {
         ratingMult: CONFIG.getRatingMultiplier(game.rating),
         tierMult: tierInfo.priceMult || 1.0,
+        districtMult: distInfo.mult || 1.0,
         eventTipMult: events.getTipMultiplier(),
         goldenTakleya: hadGoldenTakleya,
         freshPotBonus: hadFreshPot,
         fridayMult: isFridayRush ? 1.5 : 1.0,
         dailySpecial: features.dailySpecial,
-        feverActive: (game.feverTimer || 0) > 0,
+        feverActive: (game.feverTimer || 0) > 0 || (game.teaBoostTimer || 0) > 0,
       }
     );
     if (!result) return false;
@@ -1721,6 +1782,7 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
       const earned = awardSuccessfulServe(adjustedEarned);
+      counter.tipJar.coins = Math.min(counter.tipJar.maxCoins, counter.tipJar.coins + 1);
       if (game.combo >= 8 && game.combo % 8 === 0) {
         game.feverTimer = 15;
         counter.feverActive = true;
@@ -1876,10 +1938,35 @@ window.KosharyShop = window.KosharyShop || {};
         return;
       }
 
+      if (hit.type === "tip_jar") {
+        dispatchAction({ type: "collect_tip_jar" });
+        return;
+      }
+
+      if (hit.type === "quick_base") {
+        dispatchAction({ type: "quick_base" });
+        return;
+      }
+
+      if (hit.type === "cart_fix") {
+        dispatchAction({ type: "fix_cart" });
+        return;
+      }
+
       if (hit.type === "trash") {
         dispatchAction({ type: "discard_slot", slotIndex: counter.activeSlotIndex });
         return;
       }
+    }
+
+    const cameoHit = features.hitTestCameos(x, y);
+    if (cameoHit === "cat") {
+      dispatchAction({ type: "pet_cat" });
+      return;
+    }
+    if (cameoHit === "teaBoy") {
+      dispatchAction({ type: "buy_tea" });
+      return;
     }
 
     if (helpers.hitTestDelivery(x, y)) {
@@ -2002,6 +2089,18 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (e.code === "KeyR") {
       dispatchAction({ type: "stir_all_pots" });
+      return;
+    }
+    if (e.code === "KeyG") {
+      dispatchAction({ type: "use_pot", potId: "torshi", slotIndex: counter.activeSlotIndex });
+      return;
+    }
+    if (e.code === "KeyC") {
+      dispatchAction({ type: "use_pot", potId: "asab", slotIndex: counter.activeSlotIndex });
+      return;
+    }
+    if (e.code === "KeyQ" && (game.upgrades.quickBase || 0) > 0) {
+      dispatchAction({ type: "quick_base" });
       return;
     }
 
@@ -2266,6 +2365,22 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.rushMode) startRushMode();
     else startDay(game.day + 1);
   });
+  if (luckyWheelBtn) {
+    luckyWheelBtn.addEventListener("click", () => {
+      if (game.wheelSpunToday || game.dayCash < game.dayGoal) return;
+      game.wheelSpunToday = true;
+      game.wheelPrizeText = features.spinLuckyWheel(game, counter, soundFX);
+      saveProgress();
+      renderDayCompleteText();
+      renderSidePanel();
+    });
+  }
+  if (cartNameInput) {
+    cartNameInput.addEventListener("input", () => {
+      features.cartName = cartNameInput.value.slice(0, 22);
+      saveProgress();
+    });
+  }
   if (charityBtn) {
     charityBtn.addEventListener("click", () => {
       const cCfg = CONFIG.CHARITY || {};
@@ -2398,8 +2513,11 @@ window.KosharyShop = window.KosharyShop || {};
 
     if (game.feverTimer > 0) {
       game.feverTimer = Math.max(0, game.feverTimer - dt);
-      counter.feverActive = game.feverTimer > 0;
     }
+    if (game.teaBoostTimer > 0) {
+      game.teaBoostTimer = Math.max(0, game.teaBoostTimer - dt);
+    }
+    counter.feverActive = (game.feverTimer || 0) > 0 || (game.teaBoostTimer || 0) > 0;
 
     supplyUiTimer += dt;
     if (supplyUiTimer >= 0.2) {
@@ -2441,6 +2559,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     helpers.draw(ctx, game.upgrades, activeIngs);
     customers.draw(ctx, activeIngs);
+    features.drawCameos(ctx);
     counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);
     features.drawWeather(ctx, bounds, game.bgTime);
     events.drawAtmosphere(ctx, bounds);
@@ -2471,19 +2590,20 @@ window.KosharyShop = window.KosharyShop || {};
     const spanW = rightX - leftX;
     const outline = CONFIG.OUTLINE;
 
+    const shiftProg = game.rushMode ? 0.5 : Math.max(0, Math.min(1, 1 - game.dayTimeLeft / CONFIG.DAY_DURATION));
     const sky = ctx.createLinearGradient(0, topY, 0, skyBotY);
-    if (game.shopTier >= 3) {
-      // Tier 3: Downtown Empire warm sunset skyline
+    if (game.shopTier >= 3 || shiftProg >= 0.78) {
+      // Night / Downtown Empire twilight
       sky.addColorStop(0, "#1d2d50");
-      sky.addColorStop(0.55, "#8338ec");
+      sky.addColorStop(0.55, "#5b21b6");
       sky.addColorStop(1, "#ff9f1c");
-    } else if (game.shopTier === 2) {
-      // Tier 2: Glass & Neon Kiosk golden hour
+    } else if (game.shopTier === 2 || shiftProg >= 0.48) {
+      // Golden Sunset
       sky.addColorStop(0, "#1b9aaa");
-      sky.addColorStop(0.6, "#90e0ef");
-      sky.addColorStop(1, "#ffd28f");
+      sky.addColorStop(0.6, "#fb923c");
+      sky.addColorStop(1, "#fde047");
     } else {
-      // Tier 1: Classic Cairo Street Cart daylight
+      // Classic Cairo Street Cart daylight
       sky.addColorStop(0, "#5cb8ff");
       sky.addColorStop(0.6, "#ffd28f");
       sky.addColorStop(1, "#ffae63");
@@ -2543,6 +2663,29 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+    }
+
+    // Custom Neon Cart Name Sign on top of the awning
+    if (features.cartName && features.cartName.trim()) {
+      const signText = features.cartName.trim();
+      const cx = baseW / 2;
+      const sy = topY + awningH + 14;
+      ctx.save();
+      ctx.font = I18n.getFont(900, 13);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      const sw = Math.max(120, ctx.measureText(signText).width + 26);
+      ctx.fillStyle = "rgba(17, 24, 39, 0.92)";
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - sw / 2, sy - 11, sw, 22, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fde047";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(signText, cx, sy);
+      ctx.restore();
     }
   }
 
@@ -2656,11 +2799,12 @@ window.KosharyShop = window.KosharyShop || {};
 
     drawPacingBadge(512, hudY + 58);
 
-    // Compact Shop Rating ★ & Tier / Rush Strikes pill
+    // Compact Shop Rating ★ & Tier / District / Rush Strikes pill
     const tierInfo = CONFIG.getShopTier(game.totalCash);
+    const distInfo = CONFIG.getDistrict ? CONFIG.getDistrict(game.totalCash) : { id: "sayeda", icon: "🏘️" };
     const metaLabel = game.rushMode
       ? `⚡ ${"❤️".repeat(Math.max(0, 3 - game.rushStrikes))}${"🖤".repeat(Math.min(3, game.rushStrikes))}`
-      : `${tierInfo.icon} ★ ${game.rating.toFixed(1)} • ${I18n.t(`weather.${features.weather}`)}`;
+      : `${distInfo.icon} ${I18n.t(`districts.${distInfo.id}`)} • ${tierInfo.icon} ★ ${game.rating.toFixed(1)}`;
     ctx.font = I18n.getFont(900, 11);
     ctx.direction = "ltr";
     const mw = Math.max(82, ctx.measureText(metaLabel).width + 18);
@@ -2679,10 +2823,11 @@ window.KosharyShop = window.KosharyShop || {};
     // Active Dynamic Cairo Street Event banner
     events.drawBanner(ctx, 512, hudY + 76);
 
-    // Delivery Order pill (right side under HUD)
+    // Delivery / Catering Order pill (right side under HUD)
     if (features.deliveryOrder) {
       const d = features.deliveryOrder;
-      const dLabel = `${I18n.t("delivery.title")} ${I18n.t("delivery.progress", { done: d.done, total: d.total })} (${Math.ceil(d.timer)}s)`;
+      const dTitle = d.isCatering ? I18n.t("gameplayPlus.cateringTitle") : I18n.t("delivery.title");
+      const dLabel = `${dTitle} ${I18n.t("delivery.progress", { done: d.done, total: d.total })} (${Math.ceil(d.timer)}s)`;
       ctx.font = I18n.getFont(900, 10.5);
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
       const dw = Math.max(140, ctx.measureText(dLabel).width + 20);

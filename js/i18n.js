@@ -272,6 +272,33 @@ window.KosharyShop.I18n = (function () {
         criticReveal: "🕵️ ناقد غذائي متنكر! +60 ج.م",
         sizeL: "كبير L",
         sizeXL: "مخصوص XL",
+        tourist: "🌍 سائح",
+        regular: "❤️ دائم",
+        takeaway: "🥡 سفري",
+        tipJarReady: "🫙 فكة البركة! +40 ج.م",
+        tipJarLabel: "بقشيش",
+        quickBaseBtn: "⚡ قاعدة [Q]",
+        teaBoyOffer: "☕ شاي بـ 10 ج.م؟",
+        teaBoostActive: "☕ نشاط الشاي! +30% سرعة",
+        catPet: "🐈 بركة القطة! +صبر",
+        cartBreak: "🔧 صلح العطل!",
+        cartFixed: "🔧 اتصلحت! +25 ج.م",
+        perfectShift: "✨ شفت مثالي! +100 ج.م",
+        wheelBtn: "🎡 لف عجلة الحظ!",
+        wheelCash: "💵 ربحت +75 ج.م كاش!",
+        wheelBlessing: "🤲 بقشيش ×2 اليوم الجاي!",
+        wheelRestock: "📦 شحنة مجانية لكل الحلل!",
+        wheelRating: "⭐ سمعة المحل زادت +0.3★!",
+        cartNameLabel: "اسم عربيتك بالنيون:",
+        cartNamePlaceholder: "مثلاً: كشري البرنس",
+        cateringTitle: "🍱 أوردر عزومة!",
+      },
+
+      districts: {
+        sayeda: "السيدة زينب",
+        downtown: "وسط البلد",
+        zamalek: "الزمالك",
+        hussein: "الحسين",
       },
 
       // Shop Evolution Tiers
@@ -361,6 +388,8 @@ window.KosharyShop.I18n = (function () {
         qashouta: { label: "قشوطة", short: "قشوطة" },
         tagen: { label: "طاجن لحمة", short: "طاجن" },
         pepsi: { label: "بيبسي ساقع", short: "بيبسي" },
+        torshi: { label: "طرشي بلدي", short: "طرشي" },
+        asab: { label: "عصير قصب", short: "قصب" },
       },
 
       takleyaPan: {
@@ -556,6 +585,10 @@ window.KosharyShop.I18n = (function () {
         autoSauces: {
           name: "مفرمة ثوم وفلفل أوتوماتيك",
           desc: "المستوى 1: دقة لا تنتهي. المستوى 2: شطة لا تنتهي!",
+        },
+        quickBase: {
+          name: "القاعدة السريعة [Q]",
+          desc: "تضيف أرز + مكرونة + حمص بضغطة واحدة (أو حرف Q)!",
         },
         foodApp: {
           name: "تطبيق كشري أونلاين",
@@ -856,6 +889,33 @@ window.KosharyShop.I18n = (function () {
         criticReveal: "🕵️ Mystery Food Critic! +60 EGP",
         sizeL: "Large L",
         sizeXL: "Special XL",
+        tourist: "🌍 Tourist",
+        regular: "❤️ Regular",
+        takeaway: "🥡 Takeaway",
+        tipJarReady: "🫙 Tip Jar Bonus! +40 EGP",
+        tipJarLabel: "Tips",
+        quickBaseBtn: "⚡ Quick Base [Q]",
+        teaBoyOffer: "☕ Mint Tea 10 EGP?",
+        teaBoostActive: "☕ Tea Boost! +30% Speed",
+        catPet: "🐈 Lucky Cat! +Patience",
+        cartBreak: "🔧 Fix Cart!",
+        cartFixed: "🔧 Fixed! +25 EGP",
+        perfectShift: "✨ Perfect Shift! +100 EGP",
+        wheelBtn: "🎡 Spin Lucky Wheel!",
+        wheelCash: "💵 Won +75 EGP Cash!",
+        wheelBlessing: "🤲 2x Tips Next Shift!",
+        wheelRestock: "📦 Free Full Restock!",
+        wheelRating: "⭐ Shop Rating +0.3★!",
+        cartNameLabel: "Neon Cart Name:",
+        cartNamePlaceholder: "e.g., El Prince Koshary",
+        cateringTitle: "🍱 Catering Order!",
+      },
+
+      districts: {
+        sayeda: "Sayeda Zeinab",
+        downtown: "Downtown",
+        zamalek: "Zamalek",
+        hussein: "El Hussein",
       },
 
       shopTiers: {
@@ -941,6 +1001,8 @@ window.KosharyShop.I18n = (function () {
         qashouta: { label: "Qashouta", short: "Qashouta" },
         tagen: { label: "Meat Tagine", short: "Tagine" },
         pepsi: { label: "Cold Pepsi", short: "Pepsi" },
+        torshi: { label: "Baladi Pickles", short: "Pickles" },
+        asab: { label: "Sugarcane Juice", short: "Asab" },
       },
 
       takleyaPan: {
@@ -1135,6 +1197,10 @@ window.KosharyShop.I18n = (function () {
         autoSauces: {
           name: "Auto Spice Grinder",
           desc: "Lv1: Infinite Da'a. Lv2: Infinite Shatta too!",
+        },
+        quickBase: {
+          name: "Quick Base Combo [Q]",
+          desc: "Adds Rice + Pasta + Hommos in 1 click (or press Q)!",
         },
         foodApp: {
           name: "Koshary Online App",

@@ -196,6 +196,42 @@ window.KosharyShop.drawIngredientIcon = function drawIngredientIcon(ctx, id, x, 
     ctx.fillStyle = "#cbd5e1";
     ctx.fillRect(-r * 0.38, -r * 0.85, r * 0.76, r * 0.16);
     ctx.strokeRect(-r * 0.38, -r * 0.85, r * 0.76, r * 0.16);
+  } else if (id === "torshi") {
+    // Baladi pickles bowl
+    ctx.fillStyle = "#f472b6";
+    ctx.beginPath();
+    ctx.ellipse(0, r * 0.2, r * 0.72, r * 0.42, 0, 0, Math.PI);
+    ctx.lineTo(-r * 0.78, -r * 0.18);
+    ctx.lineTo(r * 0.78, -r * 0.18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fb7185";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.18, r * 0.76, r * 0.34, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(-4, -r * 0.2, 3, 0, Math.PI * 2);
+    ctx.arc(4, -r * 0.16, 3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (id === "asab") {
+    // Frothy sugarcane juice cup
+    ctx.fillStyle = "#84cc16";
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.45, -r * 0.6);
+    ctx.lineTo(r * 0.45, -r * 0.6);
+    ctx.lineTo(r * 0.34, r * 0.75);
+    ctx.lineTo(-r * 0.34, r * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fef9c3";
+    ctx.beginPath();
+    ctx.ellipse(0, -r * 0.6, r * 0.46, r * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
   }
 
   ctx.restore();
@@ -265,6 +301,12 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.hasGoldenTakleya = false;
     this.bigStorageLevel = 0;
     this.thermalPotsLevel = 0;
+    this.quickBaseUnlocked = false;
+    this.tipJar = { x: 162, y: 410, r: 26, coins: 0, maxCoins: 5, bounce: 0 };
+    this.quickBaseBtn = { x: 330, y: 410, w: 96, h: 26 };
+    this.cartBroken = false;
+    this.cartFixTimer = 28;
+    this.cartFixSpot = { x: 512, y: 325, r: 26 };
     this.unlockedDesserts = { rozBelLaban: 0, omAli: 0, qashouta: 0 };
     this.setLayout(false, 1024, 600);
   }
@@ -306,13 +348,21 @@ window.KosharyShop.CounterStation = class CounterStation {
       for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
 
       const sCoords = {
-        tagen: { x: 966, y: 352, r: 33 },
-        pepsi: { x: 966, y: 424, r: 30 },
+        tagen: { x: 966, y: 352, r: 30 },
+        pepsi: { x: 966, y: 422, r: 28 },
+        torshi: { x: 468, y: 486, r: 27 },
+        asab: { x: 164, y: 500, r: 27 },
       };
-      for (const s of this.sides) Object.assign(s, sCoords[s.id]);
+      for (const s of this.sides) if (sCoords[s.id]) Object.assign(s, sCoords[s.id]);
       this.takleyaPan.x = 954;
       this.takleyaPan.y = 510;
       this.takleyaPan.r = 35;
+      this.tipJar.x = 164;
+      this.tipJar.y = 415;
+      this.quickBaseBtn.x = 330;
+      this.quickBaseBtn.y = 412;
+      this.cartFixSpot.x = 512;
+      this.cartFixSpot.y = 324;
       return;
     }
 
@@ -353,13 +403,21 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
 
     const sCoords = {
-      tagen: { x: 54, y: row2Y, r: 31 },
-      pepsi: { x: 486, y: row2Y, r: 30 },
+      tagen: { x: 54, y: row2Y, r: 30 },
+      pepsi: { x: 486, y: row2Y, r: 29 },
+      torshi: { x: 54, y: row3Y, r: 28 },
+      asab: { x: 486, y: row2Y - 58, r: 26 },
     };
-    for (const s of this.sides) Object.assign(s, sCoords[s.id]);
+    for (const s of this.sides) if (sCoords[s.id]) Object.assign(s, sCoords[s.id]);
     this.takleyaPan.x = 486;
     this.takleyaPan.y = row3Y;
     this.takleyaPan.r = 32;
+    this.tipJar.x = 464;
+    this.tipJar.y = row0Y - 52;
+    this.quickBaseBtn.x = 270;
+    this.quickBaseBtn.y = row0Y + 58;
+    this.cartFixSpot.x = 270;
+    this.cartFixSpot.y = this.counterTopY + 14;
   }
 
   _createSlot(index, x, y) {
@@ -503,6 +561,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.doubleFryerLevel = upgrades.doubleFryer || 0;
     this.bigStorageLevel = upgrades.bigStorage || 0;
     this.thermalPotsLevel = upgrades.thermalPots || 0;
+    this.quickBaseUnlocked = (upgrades.quickBase || 0) > 0;
     this.unlockedDesserts = {
       rozBelLaban: upgrades.rozBelLaban || 0,
       omAli: upgrades.omAli || 0,
@@ -520,6 +579,8 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.takleyaPan.state = "idle";
     this.takleyaPan.timer = 0;
     this.hasGoldenTakleya = false;
+    this.cartBroken = false;
+    this.cartFixTimer = 28;
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
       s.hasBowl = false;
@@ -560,6 +621,55 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.activeSlotIndex = slot.index;
     soundFX.playBowlPlace();
     return slot;
+  }
+
+  /** Adds Rice + Pasta + Hommos to active bowl in 1 click! */
+  applyQuickBase(upgrades, soundFX, particles, game = null) {
+    let addedAny = false;
+    for (const id of ["rice", "pasta", "hommos"]) {
+      const slot = this.getActiveSlot();
+      if (!slot || !slot.hasBowl) break;
+      if (!slot.ingredients.includes(id)) {
+        const res = this.usePot(id, upgrades, soundFX, particles, slot.index, game);
+        if (res && res.ok) addedAny = true;
+      }
+    }
+    return addedAny;
+  }
+
+  /** Collects Tip Jar when full (+40 EGP). */
+  collectTipJar(game, soundFX, particles) {
+    if (this.tipJar.coins < this.tipJar.maxCoins) return false;
+    this.tipJar.coins = 0;
+    this.tipJar.bounce = 1;
+    if (game) {
+      game.wallet += 40;
+      game.dayCash += 40;
+      game.totalCash += 40;
+    }
+    if (soundFX && typeof soundFX.playCashRegister === "function") soundFX.playCashRegister();
+    if (particles) {
+      particles.emitCoins(this.tipJar.x, this.tipJar.y - 20, 12);
+      particles.addReaction(this.tipJar.x, this.tipJar.y - 45, window.KosharyShop.I18n.t("gameplayPlus.tipJarReady"), "#ffca3a", 1.05);
+    }
+    return true;
+  }
+
+  /** Fixes sudden cart maintenance issue (+25 EGP). */
+  fixCartMaintenance(game, soundFX, particles) {
+    if (!this.cartBroken) return false;
+    this.cartBroken = false;
+    this.cartFixTimer = 34;
+    if (game) {
+      game.wallet += 25;
+      game.dayCash += 25;
+      game.totalCash += 25;
+    }
+    if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+    if (particles) {
+      particles.addReaction(this.cartFixSpot.x, this.cartFixSpot.y - 30, window.KosharyShop.I18n.t("gameplayPlus.cartFixed"), "#38d399", 1.05);
+    }
+    return true;
   }
 
   /** Interacts with the Takleya frying pan (start, harvest golden, or clear burnt). */
@@ -787,6 +897,14 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const s of this.sides) {
       if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt * 5);
     }
+    if (this.tipJar.bounce > 0) this.tipJar.bounce = Math.max(0, this.tipJar.bounce - dt * 5);
+
+    if (!this.cartBroken) {
+      this.cartFixTimer -= dt;
+      if (this.cartFixTimer <= 0) {
+        this.cartBroken = true;
+      }
+    }
 
     // Takleya Frying Pan progression (Double Fryer speeds frying 2x and slows burn!)
     const pan = this.takleyaPan;
@@ -888,6 +1006,28 @@ window.KosharyShop.CounterStation = class CounterStation {
       return { type: "takleya_pan", pan };
     }
 
+    // 8. Tip Jar
+    const tj = this.tipJar;
+    if ((x - tj.x) ** 2 + (y - tj.y) ** 2 <= (tj.r + 6) ** 2) {
+      return { type: "tip_jar" };
+    }
+
+    // 9. Quick Base button
+    if (this.quickBaseUnlocked) {
+      const qb = this.quickBaseBtn;
+      if (Math.abs(x - qb.x) <= qb.w / 2 + 4 && Math.abs(y - qb.y) <= qb.h / 2 + 4) {
+        return { type: "quick_base" };
+      }
+    }
+
+    // 10. Cart Maintenance Fix spot
+    if (this.cartBroken) {
+      const cf = this.cartFixSpot;
+      if ((x - cf.x) ** 2 + (y - cf.y) ** 2 <= (cf.r + 12) ** 2) {
+        return { type: "cart_fix" };
+      }
+    }
+
     return null;
   }
 
@@ -967,6 +1107,68 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     // 8. Takleya Frying Pan
     this._drawTakleyaPan(ctx, outline);
+
+    // 9. Tip Jar
+    this._drawTipJar(ctx, outline);
+
+    // 10. Quick Base Button
+    if (this.quickBaseUnlocked) {
+      this._drawLabelPill(
+        ctx,
+        this.quickBaseBtn.x,
+        this.quickBaseBtn.y,
+        window.KosharyShop.I18n.t("gameplayPlus.quickBaseBtn"),
+        "#38bdf8",
+        "#1a110d"
+      );
+    }
+
+    // 11. Cart Maintenance Warning
+    if (this.cartBroken) {
+      const pulse = 1 + Math.sin(this.time * 9) * 0.08;
+      ctx.save();
+      ctx.translate(this.cartFixSpot.x, this.cartFixSpot.y);
+      ctx.scale(pulse, pulse);
+      this._drawLabelPill(ctx, 0, 0, window.KosharyShop.I18n.t("gameplayPlus.cartBreak"), "#ff595e", "#fff");
+      ctx.restore();
+    }
+  }
+
+  _drawTipJar(ctx, outline) {
+    const tj = this.tipJar;
+    const I18n = window.KosharyShop.I18n;
+    const isFull = tj.coins >= tj.maxCoins;
+    const pop = Math.sin(tj.bounce * Math.PI) * 0.14;
+    ctx.save();
+    ctx.translate(tj.x, tj.y);
+    ctx.scale(1 + pop, 1 - pop * 0.5);
+    ctx.fillStyle = isFull ? "rgba(255, 202, 58, 0.9)" : "rgba(224, 242, 254, 0.85)";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-16, -20, 32, 36, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#c9853b";
+    ctx.fillRect(-13, -24, 26, 6);
+    ctx.strokeRect(-13, -24, 26, 6);
+
+    ctx.fillStyle = "#1a110d";
+    ctx.font = '900 11px "Cairo", sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`🪙 ${tj.coins}/${tj.maxCoins}`, 0, -1);
+
+    this._drawLabelPill(
+      ctx,
+      0,
+      26,
+      I18n.t("gameplayPlus.tipJarLabel"),
+      isFull ? "#38d399" : "#fff6e5",
+      "#1a110d"
+    );
+    ctx.restore();
   }
 
   _drawTakleyaPan(ctx, outline) {
@@ -1321,7 +1523,9 @@ window.KosharyShop.CounterStation = class CounterStation {
         id === "omAli" ||
         id === "qashouta" ||
         id === "tagen" ||
-        id === "pepsi"
+        id === "pepsi" ||
+        id === "torshi" ||
+        id === "asab"
     );
     sideDesserts.forEach((dId, idx) => {
       const sx = idx % 2 === 0 ? r * 0.92 : -r * 0.92;
