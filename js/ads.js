@@ -428,6 +428,14 @@ window.KosharyShop.Ads = (function () {
         return Promise.resolve(typeof sdk.init === "function" ? sdk.init() : true)
           .then(() => {
             sdkReady = true;
+            try {
+              if (sdk.game && typeof sdk.game.loadingStop === "function") {
+                sdk.game.loadingStop();
+              }
+              if (sdk.game && typeof sdk.game.gameplayStart === "function") {
+                sdk.game.gameplayStart();
+              }
+            } catch (_) {}
             return true;
           })
           .catch(() => {
