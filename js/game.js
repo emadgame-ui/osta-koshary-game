@@ -36,6 +36,8 @@ window.KosharyShop = window.KosharyShop || {};
   const heartPromptCoopNotice = document.getElementById("heartPromptCoopNotice");
   const watchAdHeartBtn = document.getElementById("watchAdHeartBtn");
   const continueNoAdBtn = document.getElementById("continueNoAdBtn");
+  const doubleDayEarningsBtn = document.getElementById("doubleDayEarningsBtn");
+  const instantDeliveryAdBtn = document.getElementById("instantDeliveryAdBtn");
   const mockRewardedAdOverlay = document.getElementById("mockRewardedAdOverlay");
   const adBannerSlot = document.getElementById("adBannerSlot");
   const radioBtn = document.getElementById("radioBtn");
@@ -920,6 +922,18 @@ window.KosharyShop = window.KosharyShop || {};
     return Boolean(supplyPhoneOverlay && supplyPhoneOverlay.classList.contains("active"));
   }
 
+  function updateInstantDeliveryAdBtn() {
+    if (!instantDeliveryAdBtn) return;
+    const isGuest = Boolean(coop && coop.role === "guest");
+    const canShow =
+      !isGuest &&
+      supply.deliveries.length > 0 &&
+      Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
+    instantDeliveryAdBtn.hidden = !canShow;
+    instantDeliveryAdBtn.disabled = !canShow;
+    instantDeliveryAdBtn.textContent = I18n.t("ads.instantDeliveryBtn");
+  }
+
   function renderSupplyPhone() {
     supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
     if (!isSupplyPhoneOpen()) return;
@@ -932,6 +946,7 @@ window.KosharyShop = window.KosharyShop || {};
       (bundleId) => dispatchAction({ type: "order_supply_bundle", bundleId }),
       () => dispatchAction({ type: "order_supply_emergency" })
     );
+    updateInstantDeliveryAdBtn();
   }
 
   function toggleSupplyPhone(forceOpen = null) {
@@ -1694,12 +1709,26 @@ window.KosharyShop = window.KosharyShop || {};
     }
   }
 
+  function runRewardedWithAudioMute(reason, context) {
+    const wasMuted = Boolean(soundFX.muted);
+    if (!wasMuted) {
+      soundFX.muted = true;
+      updateMuteButton();
+    }
+    return Ads.showRewarded(reason, context).finally(() => {
+      if (!wasMuted) {
+        soundFX.muted = false;
+        updateMuteButton();
+      }
+    });
+  }
+
   function handleWatchAdForHeart() {
     if (!Ads || !game.heartRecoveryOffer) return;
     if (watchAdHeartBtn) watchAdHeartBtn.disabled = true;
     if (continueNoAdBtn) continueNoAdBtn.disabled = true;
 
-    Ads.showRewarded("heart_recovery", {
+    runRewardedWithAudioMute("heart_recovery", {
       day: game.day,
       strikes: game.rushStrikes,
       isCoop: Boolean(coop && coop.isActive()),
@@ -1827,6 +1856,17 @@ window.KosharyShop = window.KosharyShop || {};
       luckyWheelBtn.disabled = !canSpin;
       luckyWheelBtn.textContent = game.wheelPrizeText || I18n.t("gameplayPlus.wheelBtn");
     }
+    if (doubleDayEarningsBtn) {
+      const canOffer =
+        !game.rushMode &&
+        game.dayCash > 0 &&
+        (Boolean(game.dayDoubledToday) || Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded()));
+      doubleDayEarningsBtn.hidden = !canOffer;
+      doubleDayEarningsBtn.disabled = Boolean(game.dayDoubledToday);
+      doubleDayEarningsBtn.textContent = game.dayDoubledToday
+        ? I18n.t("ads.doubleDayDone")
+        : I18n.t("ads.doubleDayBtn");
+    }
   }
 
   function endDay() {
@@ -1867,6 +1907,7 @@ window.KosharyShop = window.KosharyShop || {};
       game.lastBranchIncome = branchIncome;
       game.charityDonatedToday = false;
       game.wheelPrizeText = null;
+      game.dayDoubledToday = false;
 
       // Perfect Shift Bonus
       if ((game.dayMistakes || 0) === 0 && game.dayBowls >= 3) {
@@ -2727,6 +2768,7 @@ window.KosharyShop = window.KosharyShop || {};
       supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
       if (isSupplyPhoneOpen()) {
         supply.renderDeliveriesOnly(supplyPhoneEls);
+        updateInstantDeliveryAdBtn();
       }
     }
 
@@ -3174,8 +3216,70 @@ window.KosharyShop = window.KosharyShop || {};
     ctx.restore();
   }
 
+  function handleWatchAdDoubleDay() {
+    if (!Ads || game.rushMode || game.dayDoubledToday || game.dayCash <= 0) return;
+    if (doubleDayEarningsBtn) doubleDayEarningsBtn.disabled = true;
+
+    runRewardedWithAudioMute("double_day_earnings", {
+      day: game.day,
+      dayCash: game.dayCash,
+    }).then((res) => {
+      if (res && res.rewarded && !game.dayDoubledToday) {
+        const bonus = game.dayCash;
+        game.wallet += bonus;
+        game.totalCash += bonus;
+        game.dayCash += bonus;
+        game.dayDoubledToday = true;
+        if (game.totalCash > game.bestCash) {
+          game.bestCash = game.totalCash;
+        }
+        checkShopEvolution();
+        saveProgress();
+        renderDayCompleteText();
+        renderSidePanel();
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.doubleDayToast", { bonus }), "#ffd166", 1.15);
+        return;
+      }
+      renderDayCompleteText();
+    });
+  }
+
+  function handleWatchAdInstantDelivery() {
+    if (!Ads || supply.deliveries.length === 0 || (coop && coop.role === "guest")) return;
+    if (instantDeliveryAdBtn) instantDeliveryAdBtn.disabled = true;
+    const prevState = game.state;
+    if (game.state === STATE.PLAYING) {
+      game.state = STATE.PAUSED;
+    }
+
+    runRewardedWithAudioMute("instant_delivery", { day: game.day }).then((res) => {
+      if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+        game.state = STATE.PLAYING;
+      }
+      if (res && res.rewarded) {
+        supply.completeAllNow(counter);
+        saveProgress();
+        renderSupplyPhone();
+        renderSidePanel();
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.instantDeliveryToast"), "#2ec4b6", 1.1);
+        return;
+      }
+      updateInstantDeliveryAdBtn();
+    });
+  }
+
   if (watchAdHeartBtn) {
     watchAdHeartBtn.addEventListener("click", handleWatchAdForHeart);
+  }
+  if (doubleDayEarningsBtn) {
+    doubleDayEarningsBtn.addEventListener("click", handleWatchAdDoubleDay);
+  }
+  if (instantDeliveryAdBtn) {
+    instantDeliveryAdBtn.addEventListener("click", handleWatchAdInstantDelivery);
   }
   if (continueNoAdBtn) {
     continueNoAdBtn.addEventListener("click", () => {

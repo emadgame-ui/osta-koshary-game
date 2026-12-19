@@ -356,7 +356,14 @@ window.KosharyShop.I18n = (function () {
         mockRewardedWait: "المكافأة جاهزة خلال {sec} ث...",
         mockRewardedReady: "جاهز! يمكنك المطالبة بالقلب الآن.",
         mockRewardedClaimBtn: "استلام القلب ❤️",
+        mockRewardedReadyGeneric: "جاهز! يمكنك استلام المكافأة الآن.",
+        mockRewardedClaimGeneric: "استلام المكافأة 🎁",
         mockRewardedCancelBtn: "إغلاق بدون مكافأة",
+        doubleDayBtn: "📺 ضاعف أرباح اليوم (×2)",
+        doubleDayDone: "✅ تمت مضاعفة الأرباح (×2)",
+        doubleDayToast: "💰 تمت مضاعفة أرباح اليوم (+{bonus} ج.م)!",
+        instantDeliveryBtn: "📺 توصيل فوري مجاني (إعلان)",
+        instantDeliveryToast: "⚡ وصلت كل الطلبات فوراً!",
       },
 
       radio: {
@@ -997,7 +1004,14 @@ window.KosharyShop.I18n = (function () {
         mockRewardedWait: "Reward ready in {sec}s...",
         mockRewardedReady: "Ready! Claim your heart now.",
         mockRewardedClaimBtn: "Claim Heart ❤️",
+        mockRewardedReadyGeneric: "Ready! Claim your reward now.",
+        mockRewardedClaimGeneric: "Claim Reward 🎁",
         mockRewardedCancelBtn: "Close Without Reward",
+        doubleDayBtn: "📺 Double Day Earnings (2×)",
+        doubleDayDone: "✅ Earnings Doubled (2×)",
+        doubleDayToast: "💰 Day earnings doubled (+{bonus} EGP)!",
+        instantDeliveryBtn: "📺 Instant Delivery (Watch Ad)",
+        instantDeliveryToast: "⚡ All deliveries arrived instantly!",
       },
 
       radio: {

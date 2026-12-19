@@ -166,6 +166,9 @@ window.KosharyShop.Ads = (function () {
 
       const totalSec = DEFAULTS.MOCK_REWARDED_DURATION_SEC;
       let remaining = totalSec;
+      const isHeart = reason === "heart_recovery";
+      const claimText = t(isHeart ? "ads.mockRewardedClaimBtn" : "ads.mockRewardedClaimGeneric");
+      const readyText = t(isHeart ? "ads.mockRewardedReady" : "ads.mockRewardedReadyGeneric");
 
       mockOverlayEl.innerHTML = `
         <div class="card mock-ad-card" role="dialog" aria-modal="true">
@@ -177,7 +180,7 @@ window.KosharyShop.Ads = (function () {
           </div>
           <p id="mockAdStatusText" class="mock-ad-status">${t("ads.mockRewardedWait", { sec: remaining })}</p>
           <div class="card-actions">
-            <button id="mockAdClaimBtn" type="button" class="primary-btn" disabled>${t("ads.mockRewardedClaimBtn")}</button>
+            <button id="mockAdClaimBtn" type="button" class="primary-btn" disabled>${claimText}</button>
             <button id="mockAdCancelBtn" type="button" class="secondary-btn">${t("ads.mockRewardedCancelBtn")}</button>
           </div>
         </div>
@@ -224,7 +227,7 @@ window.KosharyShop.Ads = (function () {
         if (remaining <= 0) {
           clearInterval(mockTimerId);
           mockTimerId = null;
-          if (statusEl) statusEl.textContent = t("ads.mockRewardedReady");
+          if (statusEl) statusEl.textContent = readyText;
           if (claimBtn) claimBtn.disabled = false;
         } else if (statusEl) {
           statusEl.textContent = t("ads.mockRewardedWait", { sec: remaining });
@@ -569,6 +572,12 @@ window.KosharyShop.Ads = (function () {
     return Math.ceil(remainingMs / 1000);
   }
 
+  function canWatchRewarded() {
+    if (rewardedInFlight) return false;
+    normalizeDailyCounter();
+    return state.cooldowns.dailyRewardedCount < getDailyRewardedCap();
+  }
+
   function canOfferHeartRecovery(opts = {}) {
     if (!opts.rushMode) return false;
     if ((opts.rushStrikes || 0) <= 0) return false;
@@ -633,6 +642,7 @@ window.KosharyShop.Ads = (function () {
     showBanner,
     hideBanner,
     showRewarded,
+    canWatchRewarded,
     canOfferHeartRecovery,
     getHeartRecoveryCooldownRemaining,
     getChallengeRecoveryLimit,
