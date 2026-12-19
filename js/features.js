@@ -37,6 +37,7 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     this.quickChange = null; // { paid, change, bonus, timer }
     this.deliveryOrder = null; // { total, done, timer, maxTimer, reward }
     this.deliveryCooldown = 22;
+    this.dailySpecial = "salsa";
     this.newsIndex = 0;
     this.newsTimer = 14;
     this.achievements = { unlocked: [], progress: {} };
@@ -49,6 +50,8 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     this.quickChange = null;
     this.deliveryOrder = null;
     this.deliveryCooldown = day === 1 ? 30 : 18;
+    const specialPool = ["salsa", "shatta", "takleya", "tagen", "pepsi", "hommos"];
+    this.dailySpecial = specialPool[(Math.max(1, day) - 1) % specialPool.length];
 
     const pool = (window.KosharyShop.CONFIG.DAILY_MISSIONS || []).slice();
     // Pick 3 missions deterministically rotated by day
@@ -253,9 +256,11 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
         this.deliveryCooldown -= dt;
         if (this.deliveryCooldown <= 0) {
           const riderLv = (game.upgrades && game.upgrades.deliveryRider) || 0;
+          const appLv = (game.upgrades && game.upgrades.foodApp) || 0;
           const totalBowls = riderLv >= 2 ? 3 : 2;
           const maxTimer = riderLv >= 1 ? 42 : 35;
-          const reward = totalBowls * 25 + riderLv * 18;
+          const baseReward = totalBowls * 25 + riderLv * 18;
+          const reward = Math.round(baseReward * (1 + appLv * 0.4));
           this.deliveryOrder = {
             total: totalBowls,
             done: 0,

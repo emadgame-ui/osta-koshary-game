@@ -397,7 +397,11 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   isInfinite(id, upgrades = null) {
     const autoTak = upgrades ? (upgrades.autoTakleya || 0) > 0 : this.autoRefillTakleya;
-    return id === "takleya" && autoTak;
+    if (id === "takleya" && autoTak) return true;
+    const autoSauces = upgrades ? (upgrades.autoSauces || 0) : (this.autoSaucesLevel || 0);
+    if (id === "daa" && autoSauces >= 1) return true;
+    if (id === "shatta" && autoSauces >= 2) return true;
+    return false;
   }
 
   getStock(id) {
@@ -495,6 +499,8 @@ window.KosharyShop.CounterStation = class CounterStation {
   syncUpgradeLevels(upgrades = {}) {
     this.extraSlotUnlocked = (upgrades.extraSlot || 0) > 0;
     this.autoRefillTakleya = (upgrades.autoTakleya || 0) > 0;
+    this.autoSaucesLevel = upgrades.autoSauces || 0;
+    this.doubleFryerLevel = upgrades.doubleFryer || 0;
     this.bigStorageLevel = upgrades.bigStorage || 0;
     this.thermalPotsLevel = upgrades.thermalPots || 0;
     this.unlockedDesserts = {
@@ -687,7 +693,7 @@ window.KosharyShop.CounterStation = class CounterStation {
         (upgrades.pourSpeed || 0) * 0.35 +
         (upgrades.prepAssistant || 0) * 0.25 +
         (upgrades.masterChef || 0) * 0.35;
-      const dur = pot.pourTime / speedMult;
+      const dur = this.feverActive ? 0.08 : pot.pourTime / speedMult;
       slot.pouring = {
         id: pot.id,
         timer: dur,
@@ -782,11 +788,20 @@ window.KosharyShop.CounterStation = class CounterStation {
       if (s.bounce > 0) s.bounce = Math.max(0, s.bounce - dt * 5);
     }
 
-    // Takleya Frying Pan progression
+    // Takleya Frying Pan progression (Double Fryer speeds frying 2x and slows burn!)
     const pan = this.takleyaPan;
     if (pan.bounce > 0) pan.bounce = Math.max(0, pan.bounce - dt * 5);
     if (pan.state === "frying" || pan.state === "golden") {
-      pan.timer += dt;
+      const fryerLv = this.doubleFryerLevel || 0;
+      const rate =
+        pan.state === "frying"
+          ? 1 + fryerLv * 0.75
+          : fryerLv >= 2
+            ? 0.35
+            : fryerLv === 1
+              ? 0.55
+              : 1.0;
+      pan.timer += dt * rate;
       if (pan.state === "frying" && pan.timer >= pan.fryTime) {
         pan.state = "golden";
         if (this.autoRefillTakleya) {

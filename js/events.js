@@ -51,6 +51,9 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
       tipMult: pick.tipMult ?? 1.0,
       patienceMult: pick.patienceMult ?? 1.0,
       fine: pick.fine ?? 0,
+      targetServes: pick.targetServes || 0,
+      servesDone: 0,
+      reward: pick.reward || 0,
       cleared: false,
     };
 
@@ -99,6 +102,24 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
       return { bonus: 30, ratingGain: 0.25 };
     }
 
+    if (this.activeEvent.id === "rivalCart" || this.activeEvent.id === "eatingContest") {
+      this.activeEvent.servesDone = (this.activeEvent.servesDone || 0) + 1;
+      if (this.activeEvent.servesDone >= (this.activeEvent.targetServes || 3)) {
+        const reward = this.activeEvent.reward || 80;
+        const evId = this.activeEvent.id;
+        this.activeEvent.cleared = true;
+        this.activeEvent = null;
+        this._scheduleNextCooldown();
+        game.wallet += reward;
+        game.totalCash += reward;
+        game.dayCash += reward;
+        if (particles) particles.addReaction(cx, cy, I18n.t(`streetEvents.${evId}.cleared`), "#38d399", 1.18);
+        if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+        return { bonus: reward, ratingGain: 0.25 };
+      }
+      return null;
+    }
+
     return null;
   }
 
@@ -140,7 +161,25 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
           return { fined: fee };
         }
       }
+      if (this.activeEvent.id === "rivalCart" || this.activeEvent.id === "eatingContest") {
+      this.activeEvent.servesDone = (this.activeEvent.servesDone || 0) + 1;
+      if (this.activeEvent.servesDone >= (this.activeEvent.targetServes || 3)) {
+        const reward = this.activeEvent.reward || 80;
+        const evId = this.activeEvent.id;
+        this.activeEvent.cleared = true;
+        this.activeEvent = null;
+        this._scheduleNextCooldown();
+        game.wallet += reward;
+        game.totalCash += reward;
+        game.dayCash += reward;
+        if (particles) particles.addReaction(cx, cy, I18n.t(`streetEvents.${evId}.cleared`), "#38d399", 1.18);
+        if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+        return { bonus: reward, ratingGain: 0.25 };
+      }
       return null;
+    }
+
+    return null;
     }
 
     this.cooldown -= dt;
@@ -148,6 +187,24 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
       const started = this.triggerRandom(soundFX, particles, isPortrait);
       return started ? { started: true, id: started.id } : null;
     }
+    if (this.activeEvent.id === "rivalCart" || this.activeEvent.id === "eatingContest") {
+      this.activeEvent.servesDone = (this.activeEvent.servesDone || 0) + 1;
+      if (this.activeEvent.servesDone >= (this.activeEvent.targetServes || 3)) {
+        const reward = this.activeEvent.reward || 80;
+        const evId = this.activeEvent.id;
+        this.activeEvent.cleared = true;
+        this.activeEvent = null;
+        this._scheduleNextCooldown();
+        game.wallet += reward;
+        game.totalCash += reward;
+        game.dayCash += reward;
+        if (particles) particles.addReaction(cx, cy, I18n.t(`streetEvents.${evId}.cleared`), "#38d399", 1.18);
+        if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();
+        return { bonus: reward, ratingGain: 0.25 };
+      }
+      return null;
+    }
+
     return null;
   }
 

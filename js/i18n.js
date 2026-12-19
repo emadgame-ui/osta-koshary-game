@@ -254,6 +254,24 @@ window.KosharyShop.I18n = (function () {
           desc: "خدمة مثالية = سمعة ومكافأة!",
           cleared: "تقييم ممتاز! +30 ج.م",
         },
+        rivalCart: {
+          title: "🚚 عربية منافسة في الشارع!",
+          desc: "قدّم 3 أطباق بسرعة واكسب +80 ج.م!",
+          cleared: "كسحت المنافس! +80 ج.م",
+        },
+        eatingContest: {
+          title: "🏆 مسابقة وحش الأكل!",
+          desc: "قدّم 3 أطباق قبل الوقت لجايزة +150 ج.م!",
+          cleared: "بطل المسابقة! +150 ج.م",
+        },
+      },
+
+      gameplayPlus: {
+        specialToday: "⭐ طبق اليوم (+35%): {item}",
+        feverMode: "🔥 وضع الحماس! ×2 أرباح",
+        criticReveal: "🕵️ ناقد غذائي متنكر! +60 ج.م",
+        sizeL: "كبير L",
+        sizeXL: "مخصوص XL",
       },
 
       // Shop Evolution Tiers
@@ -531,6 +549,30 @@ window.KosharyShop.I18n = (function () {
           name: "فروع المعادي والمهندسين",
           desc: "دخل يومي ثابت (+180 / +420 / +750 ج.م) في نهاية كل وردية!",
         },
+        doubleFryer: {
+          name: "قلاية تقلية تربو",
+          desc: "تحمر التقلية أسرع مرتين وتضاعف وقت الأمان قبل الحرق.",
+        },
+        autoSauces: {
+          name: "مفرمة ثوم وفلفل أوتوماتيك",
+          desc: "المستوى 1: دقة لا تنتهي. المستوى 2: شطة لا تنتهي!",
+        },
+        foodApp: {
+          name: "تطبيق كشري أونلاين",
+          desc: "يرفع مكافآت أوردرات الدليفري بنسبة +40% لكل مستوى!",
+        },
+        digitalQueue: {
+          name: "شاشة انتظار ذكية",
+          desc: "ترفع بونص الكومبو +15% لكل مستوى وتقلل خسارة التقييم.",
+        },
+        shopInsurance: {
+          name: "تأمين المحل الشامل",
+          desc: "يغطي كل غرامات الأخطاء عشان محفظتك متقلش أبداً!",
+        },
+        streetSeating: {
+          name: "كراسي وتوسعة الرصيف",
+          desc: "يفتح مكان لزبون رابع (4 زباين في وقت واحد)!",
+        },
       },
 
       helpers: {
@@ -796,6 +838,24 @@ window.KosharyShop.I18n = (function () {
           desc: "Perfect serve = huge rating boost!",
           cleared: "5-Star Shoutout! +30 EGP",
         },
+        rivalCart: {
+          title: "🚚 Rival Cart in the Street!",
+          desc: "Serve 3 bowls fast to win +80 EGP!",
+          cleared: "Beat the Rival! +80 EGP",
+        },
+        eatingContest: {
+          title: "🏆 Koshary Eating Contest!",
+          desc: "Serve 3 bowls in time for +150 EGP!",
+          cleared: "Contest Champion! +150 EGP",
+        },
+      },
+
+      gameplayPlus: {
+        specialToday: "⭐ Today's Special (+35%): {item}",
+        feverMode: "🔥 FEVER MODE! 2x Earnings",
+        criticReveal: "🕵️ Mystery Food Critic! +60 EGP",
+        sizeL: "Large L",
+        sizeXL: "Special XL",
       },
 
       shopTiers: {
@@ -1067,6 +1127,30 @@ window.KosharyShop.I18n = (function () {
         secondBranch: {
           name: "Downtown & Maadi Branches",
           desc: "Generates +180 / +420 / +750 EGP passive income every shift!",
+        },
+        doubleFryer: {
+          name: "Double Takleya Fryer",
+          desc: "Fries Takleya 2x faster and doubles burn safety window.",
+        },
+        autoSauces: {
+          name: "Auto Spice Grinder",
+          desc: "Lv1: Infinite Da'a. Lv2: Infinite Shatta too!",
+        },
+        foodApp: {
+          name: "Koshary Online App",
+          desc: "Boosts Delivery Order cash rewards by +40% per level!",
+        },
+        digitalQueue: {
+          name: "Digital Queue Screen",
+          desc: "Boosts combo bonus +15% per level & reduces delay rating loss.",
+        },
+        shopInsurance: {
+          name: "Full Shop Insurance",
+          desc: "Covers all mistake fees so your wallet never drops on errors!",
+        },
+        streetSeating: {
+          name: "Street Sidewalk Seating",
+          desc: "Opens a 4th customer slot on widescreen for bigger rushes!",
         },
       },
 

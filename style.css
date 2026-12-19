@@ -1536,6 +1536,18 @@ body {
   padding: 6px 9px;
   font-size: 0.74rem;
   min-height: 36px;
+  touch-action: manipulation;
+}
+
+.ui-btn,
+.buy-btn,
+.supply-tab,
+.phone-fab-btn,
+.primary-btn,
+.secondary-btn,
+.danger-btn,
+.quick-change-btn {
+  touch-action: manipulation;
 }
 
 :root[data-device="mobile"] .phone-fab-btn {

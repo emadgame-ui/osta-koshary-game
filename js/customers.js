@@ -8,7 +8,7 @@ window.KosharyShop = window.KosharyShop || {};
 
 window.KosharyShop.CustomerManager = class CustomerManager {
   constructor() {
-    this.slots = [null, null, null];
+    this.slots = [null, null, null, null];
     this.spawnTimer = 1.8;
     this.time = 0;
     this.isPortrait = false;
@@ -39,7 +39,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
   resetDay() {
     const pacing = window.KosharyShop.CONFIG.CUSTOMER_PACING || {};
-    this.slots = [null, null, null];
+    this.slots = [null, null, null, null];
     this.spawnTimer = pacing.FIRST_SPAWN_DELAY ?? 1.8;
     this.time = 0;
     this.paceState = "calm";
@@ -131,11 +131,19 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     }
   }
 
-  _getSlotPositions(day) {
+  _getSlotPositions(day, upgrades = {}) {
     if (this.isPortrait) {
       return [
         { slotIdx: 0, x: 140, y: this.portraitCustY },
         { slotIdx: 2, x: 400, y: this.portraitCustY },
+      ];
+    }
+    if ((upgrades.streetSeating || 0) > 0) {
+      return [
+        { slotIdx: 0, x: 138, y: 274 },
+        { slotIdx: 1, x: 386, y: 274 },
+        { slotIdx: 2, x: 638, y: 274 },
+        { slotIdx: 3, x: 886, y: 274 },
       ];
     }
     if (day === 1) {
@@ -237,7 +245,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
   }
 
   spawnCustomer(day, upgrades = {}, counter = null, groupId = null) {
-    const positions = this._getSlotPositions(day);
+    const positions = this._getSlotPositions(day, upgrades);
     const open = positions.filter((p) => !this.slots[p.slotIdx]);
     if (open.length === 0) return null;
 
@@ -260,6 +268,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience;
     const maxPatience = basePatience * patienceMult;
     const orderNum = this.allocateOrderNumber();
+    const sizeRoll = Math.random();
+    const size = day >= 2 && sizeRoll < 0.16 ? "XL" : sizeRoll < 0.38 ? "L" : "M";
+    const isMysteryCritic = !arch.vipType && Math.random() < 0.1;
 
     const customer = {
       orderNum,
@@ -269,6 +280,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       arch,
       vipType: arch.vipType || null,
       order,
+      size,
+      isMysteryCritic,
       modifier: modifier || null,
       groupId: groupId || null,
       modifiedOnce: false,
@@ -313,7 +326,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     }
 
     const activeCount = this.slots.filter((c) => c !== null).length;
-    const baseMax = this.isPortrait || day === 1 ? 2 : 3;
+    const baseMax = this.isPortrait || day === 1 ? 2 : (upgrades.streetSeating || 0) > 0 ? 4 : 3;
     // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
     const maxCustomers = prog < 0.22 && !extra.matchRush && !extra.isRushMode ? Math.min(baseMax, 2) : baseMax;
     const isInRushWindow = prog >= rushStart && prog <= rushEnd;
@@ -453,9 +466,17 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
       const vipCashBonus = (c.arch && c.arch.cashBonus) || 0;
       const recipeMult = 1 + (upgrades.secretDaa || 0) * 0.18 + (upgrades.viralAds || 0) * 0.15;
-      const baseCash = Math.round((20 + c.order.length * 6) * recipeMult) + dessertBonus + sideBonus + vipCashBonus;
+      const sizeMult = c.size === "XL" ? 1.85 : c.size === "L" ? 1.4 : 1.0;
+      const specialMult =
+        multipliers.dailySpecial && reqCounts[multipliers.dailySpecial] ? 1.35 : 1.0;
+      const baseCash =
+        Math.round((20 + c.order.length * 6) * recipeMult * sizeMult * specialMult) +
+        dessertBonus +
+        sideBonus +
+        vipCashBonus;
       const hypeMult = this.hypeTimer > 0 ? 1.35 : 1.0;
       const blessingMult = this.blessingTimer > 0 ? 2.0 : 1.0;
+      const queueMult = 1 + (upgrades.digitalQueue || 0) * 0.15;
       const tipMult =
         (1 +
           (upgrades.bigTips || 0) * 0.25 +
@@ -464,18 +485,22 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           (upgrades.smartPos || 0) * 0.3) *
         (multipliers.eventTipMult || 1.0) *
         hypeMult *
-        blessingMult;
+        blessingMult *
+        queueMult;
       const trophyMult = (upgrades.goldenTrophy || 0) > 0 ? 1.2 : 1.0;
+      const feverMult = multipliers.feverActive ? 2.0 : 1.0;
       const revMult =
         (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
         (multipliers.ratingMult || 1.0) *
         (multipliers.tierMult || 1.0) *
         (multipliers.fridayMult || 1.0) *
-        trophyMult;
+        trophyMult *
+        feverMult;
       const speedTip = Math.round(patienceRatio * 18 * tipMult);
       let total = Math.round((baseCash + speedTip) * revMult);
       if (multipliers.goldenTakleya) total += 12;
       if (multipliers.freshPotBonus) total += 5;
+      if (c.isMysteryCritic) total += 60;
 
       c.mood = "happy";
       c.exitTimer = 0.65;
@@ -509,6 +534,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       } else if (c.vipType === "blogger") {
         this.hypeTimer = 18;
         particles.addReaction(c.x, c.y - 130, I18n.t("vip.bloggerBoost"), "#ffca3a", 1.05);
+      } else if (c.isMysteryCritic) {
+        particles.addReaction(c.x, c.y - 132, I18n.t("gameplayPlus.criticReveal"), "#ffca3a", 1.12);
       }
 
       soundFX.playCashRegister();
@@ -517,7 +544,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         earned: total,
         tip: speedTip,
         orderNum: c.orderNum,
-        vipType: c.vipType || null,
+        vipType: c.isMysteryCritic ? "critic" : (c.vipType || null),
         groupCompleted,
       };
     }
@@ -698,20 +725,23 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.fill();
     ctx.stroke();
 
-    // Order Number pill (#101, #102...) on top corner of bubble
-    ctx.fillStyle = "#ffca3a";
+    // Order Number pill (#101, #102...) + optional Size badge (L / XL)
+    const sizeSuffix = c.size === "XL" ? " XL" : c.size === "L" ? " L" : "";
+    const numTxt = `#${c.orderNum}${sizeSuffix}`;
+    ctx.fillStyle = c.size === "XL" ? "#f97316" : c.size === "L" ? "#fbbf24" : "#ffca3a";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2;
+    ctx.font = I18n.getFont(900, 10.5);
+    const numW = Math.max(46, ctx.measureText(numTxt).width + 14);
     ctx.beginPath();
-    ctx.roundRect(bx + 8, by - 11, 46, 19, 8);
+    ctx.roundRect(bx + 8, by - 11, numW, 19, 8);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#1a110d";
-    ctx.font = I18n.getFont(900, 10.5);
+    ctx.fillStyle = c.size === "XL" ? "#fff" : "#1a110d";
     ctx.direction = "ltr";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`#${c.orderNum}`, bx + 31, by - 1);
+    ctx.fillText(numTxt, bx + 8 + numW / 2, by - 1);
 
     // Optional VIP / Special archetype / Group / Modifier pill on top-right corner of bubble
     const badgeLabel = c.groupId

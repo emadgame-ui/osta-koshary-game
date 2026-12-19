@@ -252,6 +252,54 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
     }
   }
 
+  /** Lightweight countdown-only updater (does NOT wipe listEl so mobile taps never drop!). */
+  renderDeliveriesOnly(els) {
+    if (!els || !els.deliveriesEl) return;
+    const I18n = window.KosharyShop.I18n;
+    els.deliveriesEl.innerHTML = "";
+    if (this.deliveries.length === 0) return;
+
+    const hdr = document.createElement("div");
+    hdr.className = "supply-deliveries-title";
+    hdr.textContent = I18n.t("supply.deliveriesTitle");
+    els.deliveriesEl.appendChild(hdr);
+
+    for (const d of this.deliveries) {
+      const frac = Math.max(0, Math.min(1, 1 - d.remaining / d.total));
+      const label =
+        d.kind === "emergency"
+          ? I18n.t("supply.emergencyTitle")
+          : d.kind === "bundle"
+          ? I18n.t(`supply.bundles.${d.refId}.name`)
+          : I18n.t(`ingredients.${d.refId}.label`);
+
+      const row = document.createElement("div");
+      row.className = "delivery-row";
+
+      const top = document.createElement("div");
+      top.className = "delivery-row-top";
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = `🛵 ${label}`;
+      const etaSpan = document.createElement("strong");
+      etaSpan.textContent = I18n.t("supply.etaLabel", {
+        secs: Math.ceil(Math.max(0, d.remaining)),
+      });
+      top.appendChild(nameSpan);
+      top.appendChild(etaSpan);
+
+      const track = document.createElement("div");
+      track.className = "delivery-track";
+      const fill = document.createElement("div");
+      fill.className = "delivery-fill";
+      fill.style.width = `${Math.round(frac * 100)}%`;
+      track.appendChild(fill);
+
+      row.appendChild(top);
+      row.appendChild(track);
+      els.deliveriesEl.appendChild(row);
+    }
+  }
+
   /** Renders the live Supply Phone modal contents cleanly. */
   renderModal(els, counter, wallet, upgrades, onOrderItem, onOrderBundle, onOrderEmergency = null) {
     if (!els || !els.listEl) return;

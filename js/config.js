@@ -325,6 +325,24 @@ window.KosharyShop.CONFIG = {
       maxLevel: 3,
       costs: [70, 125, 195],
     },
+    {
+      id: "doubleFryer",
+      category: "cart",
+      icon: "🍳",
+      name: "Double Takleya Fryer",
+      desc: "Fries Takleya 2x faster and doubles burn safety window.",
+      maxLevel: 2,
+      costs: [180, 340],
+    },
+    {
+      id: "autoSauces",
+      category: "cart",
+      icon: "🌶️",
+      name: "Auto Spice Grinder",
+      desc: "Lv1: Infinite Da'a. Lv2: Infinite Shatta too!",
+      maxLevel: 2,
+      costs: [320, 620],
+    },
 
     // Empire & Rich-Player Endgame Upgrades
     {
@@ -407,6 +425,42 @@ window.KosharyShop.CONFIG = {
       desc: "Generates +180 / +420 / +750 EGP passive income every shift!",
       maxLevel: 3,
       costs: [1000, 2000, 3500],
+    },
+    {
+      id: "foodApp",
+      category: "empire",
+      icon: "📲",
+      name: "Koshary Online App",
+      desc: "Boosts Delivery Order cash rewards by +40% per level!",
+      maxLevel: 2,
+      costs: [480, 900],
+    },
+    {
+      id: "digitalQueue",
+      category: "empire",
+      icon: "📺",
+      name: "Digital Queue Screen",
+      desc: "Boosts combo streak bonus +15% per level & reduces delay rating loss.",
+      maxLevel: 2,
+      costs: [380, 740],
+    },
+    {
+      id: "shopInsurance",
+      category: "empire",
+      icon: "🛡️",
+      name: "Full Shop Insurance",
+      desc: "Covers all mistake fees so your wallet never drops on errors!",
+      maxLevel: 1,
+      costs: [650],
+    },
+    {
+      id: "streetSeating",
+      category: "empire",
+      icon: "🪑",
+      name: "Street Sidewalk Seating",
+      desc: "Opens a 4th customer slot on widescreen for bigger rushes!",
+      maxLevel: 1,
+      costs: [1100],
     },
   ],
 
@@ -503,10 +557,12 @@ window.KosharyShop.CONFIG = {
     COOLDOWN_MIN: 20,         // min seconds between events
     COOLDOWN_MAX: 34,         // max seconds between events
     LIST: [
-      { id: "matchOver",   duration: 18, icon: "⚽", tipMult: 2.0, patienceMult: 1.0,  fine: 0 },
-      { id: "powerOut",    duration: 15, icon: "🕯️", tipMult: 1.2, patienceMult: 0.78, fine: 0 },
-      { id: "baladeya",    duration: 13, icon: "🚨", tipMult: 1.0, patienceMult: 1.0,  fine: 15 },
-      { id: "healthCheck", duration: 16, icon: "📸", tipMult: 1.5, patienceMult: 1.0,  fine: 0 },
+      { id: "matchOver",     duration: 18, icon: "⚽", tipMult: 2.0, patienceMult: 1.0,  fine: 0 },
+      { id: "powerOut",      duration: 15, icon: "🕯️", tipMult: 1.2, patienceMult: 0.78, fine: 0 },
+      { id: "baladeya",      duration: 13, icon: "🚨", tipMult: 1.0, patienceMult: 1.0,  fine: 15 },
+      { id: "healthCheck",   duration: 16, icon: "📸", tipMult: 1.5, patienceMult: 1.0,  fine: 0 },
+      { id: "rivalCart",     duration: 24, icon: "🚚", tipMult: 1.15, patienceMult: 1.0, fine: 0, targetServes: 3, reward: 80 },
+      { id: "eatingContest", duration: 25, icon: "🏆", tipMult: 1.3, patienceMult: 1.0,  fine: 0, targetServes: 3, reward: 150 },
     ],
   },
 

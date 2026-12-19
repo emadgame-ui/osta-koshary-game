@@ -733,6 +733,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.totalCash = 0;
     game.bestCash = 0;
     game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
     game.upgrades = defaultUpgrades();
     game.hasSavedRun = false;
 
@@ -806,6 +808,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushMode = false;
     game.rushStrikes = 0;
     game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
     game.goalBonusClaimed = false;
     game.upgrades = defaultUpgrades();
     counter.resetDay(game.upgrades, false);
@@ -823,6 +827,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.wallet = 0;
     game.totalCash = 0;
     game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
     game.upgrades = defaultUpgrades();
     game.hasSavedRun = false;
     saveProgress();
@@ -1385,6 +1391,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayGoal = Math.max(250, game.bestRushScore);
     game.goalBonusClaimed = false;
     game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
 
     counter.resetDay(game.upgrades, false);
     customers.resetDay();
@@ -1437,10 +1445,18 @@ window.KosharyShop = window.KosharyShop || {};
 
     game.state = STATE.PLAYING;
     showOverlay(null);
+    const cx = view.isPortrait ? 270 : 512;
+    const cy = view.isPortrait ? 185 : 150;
     if (dayNum > 0 && dayNum % 7 === 0) {
-      const cx = view.isPortrait ? 270 : 512;
-      const cy = view.isPortrait ? 185 : 150;
       particles.addReaction(cx, cy, I18n.t("fridayRush.title"), "#ffca3a", 1.25);
+    } else if (features.dailySpecial) {
+      particles.addReaction(
+        cx,
+        cy,
+        I18n.t("gameplayPlus.specialToday", { item: I18n.t(`ingredients.${features.dailySpecial}.short`) }),
+        "#ffca3a",
+        1.08
+      );
     }
     if (game.charityBlessingNextDay) {
       customers.blessingTimer = (CONFIG.CHARITY && CONFIG.CHARITY.blessingDuration) || 90;
@@ -1488,7 +1504,8 @@ window.KosharyShop = window.KosharyShop || {};
   function applyMistakePenalty(fx, fy, isImpatient = false) {
     features.stats.noMistakeStreak = 0;
     const rCfg = CONFIG.RATING || {};
-    adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)));
+    const queueSave = Math.max(0.4, 1 - (game.upgrades.digitalQueue || 0) * 0.25);
+    adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)) * queueSave);
 
     const sobeyLvl = game.upgrades.prepAssistant || 0;
     game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
@@ -1503,7 +1520,8 @@ window.KosharyShop = window.KosharyShop || {};
       }
     }
 
-    const maxFee = sobeyLvl >= 3 ? 0 : sobeyLvl === 2 ? 2 : 5;
+    const hasInsurance = (game.upgrades.shopInsurance || 0) > 0;
+    const maxFee = hasInsurance || sobeyLvl >= 3 ? 0 : sobeyLvl === 2 ? 2 : 5;
     const fee = Math.min(maxFee, game.wallet);
     if (fee > 0) {
       game.wallet -= fee;
@@ -1672,6 +1690,8 @@ window.KosharyShop = window.KosharyShop || {};
         goldenTakleya: hadGoldenTakleya,
         freshPotBonus: hadFreshPot,
         fridayMult: isFridayRush ? 1.5 : 1.0,
+        dailySpecial: features.dailySpecial,
+        feverActive: (game.feverTimer || 0) > 0,
       }
     );
     if (!result) return false;
@@ -1701,6 +1721,17 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
       const earned = awardSuccessfulServe(adjustedEarned);
+      if (game.combo >= 8 && game.combo % 8 === 0) {
+        game.feverTimer = 15;
+        counter.feverActive = true;
+        particles.addReaction(
+          view.isPortrait ? 270 : 512,
+          view.isPortrait ? 175 : 140,
+          I18n.t("gameplayPlus.feverMode"),
+          "#ff595e",
+          1.22
+        );
+      }
       features.stats.totalBowls += 1;
       features.stats.bestCombo = Math.max(features.stats.bestCombo, game.combo);
       features.stats.bestDayCash = Math.max(features.stats.bestDayCash, game.dayCash);
@@ -1762,6 +1793,8 @@ window.KosharyShop = window.KosharyShop || {};
       helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
     } else {
       game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
       game.shakeTimer = 0.2;
       saveProgress();
     }
@@ -2363,10 +2396,18 @@ window.KosharyShop = window.KosharyShop || {};
       }
     );
 
+    if (game.feverTimer > 0) {
+      game.feverTimer = Math.max(0, game.feverTimer - dt);
+      counter.feverActive = game.feverTimer > 0;
+    }
+
     supplyUiTimer += dt;
     if (supplyUiTimer >= 0.2) {
       supplyUiTimer = 0;
-      renderSupplyPhone();
+      supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
+      if (isSupplyPhoneOpen()) {
+        supply.renderDeliveriesOnly(supplyPhoneEls);
+      }
     }
 
     if (game.state === STATE.PLAYING && game.dayTimeLeft <= 0) {
@@ -2664,13 +2705,15 @@ window.KosharyShop = window.KosharyShop || {};
     const newsList = I18n.t("newsTicker");
     const newsLine = Array.isArray(newsList) ? newsList[features.newsIndex % newsList.length] : "";
     const statusPillText =
-      customers.blessingTimer > 0
-        ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
-        : customers.hypeTimer > 0
-          ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
-          : !game.rushMode && game.day % 7 === 0
-            ? I18n.t("fridayRush.title")
-            : newsLine;
+      (game.feverTimer || 0) > 0
+        ? `${I18n.t("gameplayPlus.feverMode")} (${Math.ceil(game.feverTimer)}s)`
+        : customers.blessingTimer > 0
+          ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
+          : customers.hypeTimer > 0
+            ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
+            : !game.rushMode && game.day % 7 === 0
+              ? I18n.t("fridayRush.title")
+              : newsLine;
 
     if (statusPillText && !view.isPortrait) {
       ctx.font = I18n.getFont(800, 10.5);
