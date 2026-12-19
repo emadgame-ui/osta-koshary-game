@@ -670,7 +670,7 @@ window.KosharyShop.CONFIG = {
     ADSENSE: {
       // Set PUBLISHER_ID (e.g. "ca-pub-1234567890123456") and BANNER_SLOT_ID from your Google AdSense account.
       // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.
-      PUBLISHER_ID: "",
+      PUBLISHER_ID: "ca-pub-1709614080678027",
       BANNER_SLOT_ID: "",
       TEST_MODE: true,
     },
