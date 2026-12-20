@@ -302,25 +302,52 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
 
-      // Active order preparation
-      this.prepAssistTimer -= dt;
-      if (this.prepAssistTimer <= 0) {
-        const baseInterval = [3.6, 3.4, 2.3, 1.5][Math.min(3, effectivePrep)];
-        const interval = hasQuantum
-          ? 0.2
-          : hasRobo
-            ? 0.35
-            : Math.max(0.45, baseInterval / (1 + chefLvl * 0.25 + (upgrades.masterKitchen || 0) * 0.6));
-        const assisted = this._runSobeyAssist(
-          effectivePrep,
-          upgrades,
-          counter,
-          customers,
-          soundFX,
-          particles,
-          onAutoServe
-        );
-        this.prepAssistTimer = assisted ? interval : 0.7;
+      if (this.sobeyStamina === undefined) {
+        this.sobeyStamina = 100;
+        this.sobeyResting = false;
+        this.sobeyRestTimer = 0;
+      }
+
+      if (!hasRobo && this.sobeyResting) {
+        this.sobeyRestTimer -= dt;
+        if (this.sobeyRestTimer <= 0) {
+          this.sobeyResting = false;
+          this.sobeyStamina = 100;
+        }
+      } else {
+        if (!hasRobo) {
+          this.sobeyStamina -= dt * 3.5;
+          if (this.sobeyStamina <= 0) {
+            this.sobeyResting = true;
+            this.sobeyRestTimer = 10;
+            const px = this.isPortrait ? 450 : 910;
+            const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
+            particles.addReaction(px, py, "😴 الصبي تعب، هيرتاح شوية!", "#fbbf24", 0.95);
+          }
+        }
+
+        // Active order preparation
+        if (!this.sobeyResting) {
+          this.prepAssistTimer -= dt;
+          if (this.prepAssistTimer <= 0) {
+            const baseInterval = [3.6, 3.4, 2.3, 1.5][Math.min(3, effectivePrep)];
+            const interval = hasQuantum
+              ? 0.2
+              : hasRobo
+                ? 0.35
+                : Math.max(0.45, baseInterval / (1 + chefLvl * 0.25 + (upgrades.masterKitchen || 0) * 0.6));
+            const assisted = this._runSobeyAssist(
+              effectivePrep,
+              upgrades,
+              counter,
+              customers,
+              soundFX,
+              particles,
+              onAutoServe
+            );
+            this.prepAssistTimer = assisted ? interval : 0.7;
+          }
+        }
       }
     }
 
