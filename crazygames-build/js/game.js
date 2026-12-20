@@ -1638,19 +1638,15 @@ window.KosharyShop = window.KosharyShop || {};
         game.coopReturnOverlay = null;
       }
       if (!coopOpen || (prevState === STATE.MENU && snap.state === STATE.PLAYING)) {
-        if (snap.state === STATE.PLAYING) showOverlay(null);
-        else if (snap.state === STATE.PAUSED) showOverlay(pauseOverlay);
-        else if (snap.state === STATE.DAY_COMPLETE) {
+        if (snap.state === STATE.PLAYING) {
+          const guestPausedLocally = coop && coop.role === "guest" && pauseOverlay && pauseOverlay.classList.contains("active");
+          if (!guestPausedLocally) showOverlay(null);
+        } else if (snap.state === STATE.PAUSED || snap.state === STATE.SHOP) {
+          // Keep Host's pause/upgrades menus local — never pop them up on Guest's screen
+        } else if (snap.state === STATE.DAY_COMPLETE) {
           renderDayCompleteText();
           showOverlay(dayCompleteOverlay);
           soundFX.playDayComplete();
-        } else if (snap.state === STATE.SHOP) {
-          if (coop && coop.role === "guest") {
-            if (prevState === STATE.PLAYING) showOverlay(pauseOverlay);
-          } else {
-            renderShopOverlay();
-            showOverlay(shopOverlay);
-          }
         } else if (snap.state === STATE.MENU) {
           showOverlay(startOverlay);
         }
@@ -1950,7 +1946,9 @@ window.KosharyShop = window.KosharyShop || {};
 
   function togglePause() {
     if (coop && coop.role === "guest") {
-      coop.sendAction({ type: "toggle_pause" });
+      // Guest pause menu is strictly local and never pops up on Host's screen
+      const isOpen = pauseOverlay && pauseOverlay.classList.contains("active");
+      showOverlay(isOpen ? null : pauseOverlay);
       return;
     }
     if (game.state === STATE.PLAYING) {
