@@ -3748,7 +3748,10 @@ window.KosharyShop = window.KosharyShop || {};
       visaCardBtn.disabled = false;
       visaCardBtn.textContent = rtl ? "💳 امسك الفيزا واضغط لوضعها في الماكينة" : "💳 Tap to Insert Visa Card";
     }
-    if (visaKeypadBox) visaKeypadBox.hidden = true;
+    if (visaKeypadBox) {
+      visaKeypadBox.hidden = true;
+      visaKeypadBox.style.display = "none";
+    }
     if (visaAmountInput) {
       visaAmountInput.value = "";
       visaAmountInput.max = String(pendingVisa.due);
@@ -3757,16 +3760,32 @@ window.KosharyShop = window.KosharyShop || {};
     showOverlay(visaPosOverlay);
   }
 
-  if (visaCardBtn) {
-    visaCardBtn.addEventListener("click", () => {
-      if (!pendingVisa) return;
-      pendingVisa.cardInserted = true;
-      soundFX.playClick();
-      const rtl = I18n.isRTL();
+  function activateVisaCard() {
+    if (!pendingVisa || pendingVisa.cardInserted) return;
+    pendingVisa.cardInserted = true;
+    soundFX.playClick();
+    const rtl = I18n.isRTL();
+    if (visaCardBtn) {
       visaCardBtn.textContent = rtl ? "✅ الفيزا اتقرأت! اكتب المبلغ تحت" : "✅ Card Read! Enter amount below";
       visaCardBtn.disabled = true;
-      if (visaKeypadBox) visaKeypadBox.hidden = false;
-      if (visaAmountInput) visaAmountInput.focus();
+    }
+    if (visaKeypadBox) {
+      visaKeypadBox.hidden = false;
+      visaKeypadBox.style.display = "block";
+    }
+    if (visaAmountInput) {
+      visaAmountInput.placeholder = String(pendingVisa.due);
+      visaAmountInput.focus();
+    }
+  }
+
+  if (visaCardBtn) {
+    visaCardBtn.addEventListener("pointerdown", activateVisaCard);
+    visaCardBtn.addEventListener("click", activateVisaCard);
+  }
+  if (visaAmountInput) {
+    visaAmountInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && visaChargeBtn) visaChargeBtn.click();
     });
   }
 

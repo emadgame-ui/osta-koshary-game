@@ -462,6 +462,7 @@ body {
 
 .overlay.active {
   display: flex;
+  z-index: 45;
 }
 
 #mockRewardedAdOverlay {
