@@ -593,7 +593,7 @@ window.KosharyShop.I18n = (function () {
         },
         extraSlot: {
           name: "مكان تحضير إضافي",
-          desc: "يفتح مكاناً ثانياً لتحضير طبقين في وقت واحد.",
+          desc: "يفتح مكان تحضير إضافي لتحضير أطباق أكثر في وقت واحد (حتى 3 أطباق).",
         },
         patience: {
           name: "مزاج الشارع",
@@ -1442,7 +1442,7 @@ window.KosharyShop.I18n = (function () {
         },
         extraSlot: {
           name: "Extra Prep Slot",
-          desc: "Adds a 2nd prep mat to build two bowls at once.",
+          desc: "Adds an extra prep mat to build more bowls at once (up to 3).",
         },
         patience: {
           name: "Street Oud Vibes",

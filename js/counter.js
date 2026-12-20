@@ -248,12 +248,14 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.bowlStack = { x: 86, y: 410, w: 96, h: 78, bounce: 0 };
     this.trashBin = { x: 86, y: 525, w: 88, h: 86, wobble: 0 };
 
-    // Prep slots (1 unlocked by default, 2 with upgrade)
+    // Prep slots (1 unlocked by default, up to 3 with upgrades; 2 in Co-op)
     this.slots = [
       this._createSlot(0, 265, 488),
       this._createSlot(1, 395, 488),
+      this._createSlot(2, 431, 488),
     ];
     this.activeSlotIndex = 0;
+    this.unlockedSlotCount = 1;
     this.extraSlotUnlocked = false;
 
     // Takleya finite stock (unless Auto-Refill upgrade is owned)
@@ -324,10 +326,21 @@ window.KosharyShop.CounterStation = class CounterStation {
       this.bowlStack.y = 410;
       this.trashBin.x = 86;
       this.trashBin.y = 525;
-      this.slots[0].x = 265;
-      this.slots[0].y = 488;
-      this.slots[1].x = 395;
-      this.slots[1].y = 488;
+      if (this.unlockedSlotCount >= 3) {
+        this.slots[0].x = 205;
+        this.slots[0].y = 488;
+        this.slots[1].x = 318;
+        this.slots[1].y = 488;
+        this.slots[2].x = 431;
+        this.slots[2].y = 488;
+      } else {
+        this.slots[0].x = 265;
+        this.slots[0].y = 488;
+        this.slots[1].x = 395;
+        this.slots[1].y = 488;
+        this.slots[2].x = 431;
+        this.slots[2].y = 488;
+      }
 
       const coords = {
         rice: { x: 525, y: 356, r: 44 },
@@ -377,10 +390,21 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     this.bowlStack.x = 76;
     this.bowlStack.y = row0Y;
-    this.slots[0].x = this.extraSlotUnlocked ? 206 : 262;
-    this.slots[0].y = row0Y + 4;
-    this.slots[1].x = 338;
-    this.slots[1].y = row0Y + 4;
+    if (this.unlockedSlotCount >= 3) {
+      this.slots[0].x = 165;
+      this.slots[0].y = row0Y + 4;
+      this.slots[1].x = 265;
+      this.slots[1].y = row0Y + 4;
+      this.slots[2].x = 365;
+      this.slots[2].y = row0Y + 4;
+    } else {
+      this.slots[0].x = this.extraSlotUnlocked ? 206 : 262;
+      this.slots[0].y = row0Y + 4;
+      this.slots[1].x = 338;
+      this.slots[1].y = row0Y + 4;
+      this.slots[2].x = 365;
+      this.slots[2].y = row0Y + 4;
+    }
     this.trashBin.x = 464;
     this.trashBin.y = row0Y + 2;
 
@@ -557,7 +581,8 @@ window.KosharyShop.CounterStation = class CounterStation {
   }
 
   syncUpgradeLevels(upgrades = {}) {
-    this.extraSlotUnlocked = (upgrades.extraSlot || 0) > 0;
+    this.unlockedSlotCount = Math.min(this.slots.length, 1 + Math.max(0, upgrades.extraSlot || 0));
+    this.extraSlotUnlocked = this.unlockedSlotCount >= 2;
     this.autoRefillTakleya = (upgrades.autoTakleya || 0) > 0;
     this.autoSaucesLevel = upgrades.autoSauces || 0;
     this.doubleFryerLevel = upgrades.doubleFryer || 0;
@@ -598,13 +623,14 @@ window.KosharyShop.CounterStation = class CounterStation {
   }
 
   getActiveSlot() {
-    const unlockedCount = this.extraSlotUnlocked ? 2 : 1;
+    const unlockedCount = this.unlockedSlotCount || (this.extraSlotUnlocked ? 2 : 1);
     if (this.activeSlotIndex >= unlockedCount) this.activeSlotIndex = 0;
     return this.slots[this.activeSlotIndex];
   }
 
   getUnlockedSlots() {
-    return this.extraSlotUnlocked ? this.slots : [this.slots[0]];
+    const unlockedCount = this.unlockedSlotCount || (this.extraSlotUnlocked ? 2 : 1);
+    return this.slots.slice(0, unlockedCount);
   }
 
   /** Places an empty bowl into a specific slot or first free unlocked slot. */

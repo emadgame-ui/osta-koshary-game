@@ -846,7 +846,9 @@ window.KosharyShop = window.KosharyShop || {};
     counter.feverActive = false;
     game.goalBonusClaimed = false;
     game.upgrades = defaultUpgrades();
+    game.upgrades.extraSlot = 1; // Co-op starts with 2 prep bowls (upgradeable to 3)
     counter.resetDay(game.upgrades, false);
+    counter.setLayout(view.isPortrait, view.worldW, view.worldH);
     customers.resetDay();
     helpers.resetDay();
     supply.reset();
@@ -1375,8 +1377,12 @@ window.KosharyShop = window.KosharyShop || {};
           showOverlay(dayCompleteOverlay);
           soundFX.playDayComplete();
         } else if (snap.state === STATE.SHOP) {
-          renderShopOverlay();
-          showOverlay(shopOverlay);
+          if (coop && coop.role === "guest") {
+            if (prevState === STATE.PLAYING) showOverlay(pauseOverlay);
+          } else {
+            renderShopOverlay();
+            showOverlay(shopOverlay);
+          }
         } else if (snap.state === STATE.MENU) {
           showOverlay(startOverlay);
         }

@@ -303,9 +303,9 @@ window.KosharyShop.CONFIG = {
       category: "cart",
       icon: "🍽️",
       name: "Extra Prep Slot",
-      desc: "Adds a 2nd prep mat to build two bowls at once.",
-      maxLevel: 1,
-      costs: [110],
+      desc: "Adds an extra prep mat to build more bowls at once (up to 3).",
+      maxLevel: 2,
+      costs: [110, 260],
     },
     {
       id: "patience",
