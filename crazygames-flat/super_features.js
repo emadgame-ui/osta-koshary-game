@@ -16,6 +16,17 @@ window.KosharyShop.SuperFeatures = (function () {
   const KEYS_STORAGE_KEY = "ostaKosharyKeys_v1";
   const RANK_RP_KEY = "ostaKosharyRankRP_v1";
   const QUESTS_KEY = "ostaKosharyQuestsClaimed_v1";
+  const DAILY_LOGIN_KEY = "ostaKosharyDailyLogin_v1";
+
+  const DAILY_LOGIN_REWARDS = [
+    { day: 1, cash: 50, keys: 0, rp: 0, ar: "50 ج.م", en: "50 EGP" },
+    { day: 2, cash: 0, keys: 1, rp: 0, ar: "1 🔑 مفتاح", en: "1 🔑 Key" },
+    { day: 3, cash: 100, keys: 0, rp: 10, ar: "100 ج.م + 10 RP", en: "100 EGP + 10 RP" },
+    { day: 4, cash: 0, keys: 2, rp: 0, ar: "2 🔑 مفتاح", en: "2 🔑 Keys" },
+    { day: 5, cash: 150, keys: 0, rp: 15, ar: "150 ج.م + 15 RP", en: "150 EGP + 15 RP" },
+    { day: 6, cash: 0, keys: 3, rp: 0, ar: "3 🔑 مفتاح", en: "3 🔑 Keys" },
+    { day: 7, cash: 300, keys: 2, rp: 25, ar: "300 ج.م + 2 🔑 + 25 RP", en: "300 EGP + 2 🔑 + 25 RP" },
+  ];
 
   const CAREER_QUESTS = [
     { id: "q_bowls25", icon: "🥣", ar: "قدّم 25 طبق كشري", en: "Serve 25 Bowls", target: 25, cash: 100, keys: 1, rp: 10 },
@@ -88,6 +99,7 @@ window.KosharyShop.SuperFeatures = (function () {
       this.friendRank = null; // { name, rp }
       this.claimedQuests = this._loadQuests();
       this.totalLegendary = 0;
+      this.dailyLogin = this._loadDailyLogin();
 
       // 5. 1v1 Battle
       this.versus = {
@@ -157,6 +169,55 @@ window.KosharyShop.SuperFeatures = (function () {
         if (val >= t.min) tier = t;
       }
       return { ...tier, rp: val };
+    }
+
+    _loadDailyLogin() {
+      try {
+        const raw = localStorage.getItem(DAILY_LOGIN_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          return { lastDate: parsed.lastDate || "", streak: Math.max(0, Number(parsed.streak) || 0) };
+        }
+      } catch (_) {}
+      return { lastDate: "", streak: 0 };
+    }
+
+    _saveDailyLogin() {
+      try {
+        localStorage.setItem(DAILY_LOGIN_KEY, JSON.stringify(this.dailyLogin));
+      } catch (_) {}
+    }
+
+    _todayKey() {
+      const d = new Date();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${d.getFullYear()}-${m}-${day}`;
+    }
+
+    canClaimDailyLogin() {
+      return this.dailyLogin.lastDate !== this._todayKey();
+    }
+
+    getNextDailyLoginDay() {
+      const s = this.dailyLogin.streak || 0;
+      return (s % 7) + 1;
+    }
+
+    claimDailyLogin(game) {
+      if (!this.canClaimDailyLogin()) return null;
+      const today = this._todayKey();
+      const nextStreak = (this.dailyLogin.streak || 0) + 1;
+      const reward = DAILY_LOGIN_REWARDS[(nextStreak - 1) % 7];
+      this.dailyLogin = { lastDate: today, streak: nextStreak };
+      this._saveDailyLogin();
+      if (reward.cash) {
+        game.wallet += reward.cash;
+        game.totalCash += reward.cash;
+      }
+      if (reward.keys) this.awardKey(reward.keys);
+      if (reward.rp) this.addRankRP(reward.rp);
+      return { streak: nextStreak, reward };
     }
 
     _loadQuests() {
@@ -615,5 +676,5 @@ window.KosharyShop.SuperFeatures = (function () {
     }
   }
 
-  return { SuperManager, CAREER_QUESTS };
+  return { SuperManager, CAREER_QUESTS, DAILY_LOGIN_REWARDS };
 })();

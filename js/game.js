@@ -3685,6 +3685,79 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  const dailyLoginBtn = document.getElementById("dailyLoginBtn");
+  const dailyLoginOverlay = document.getElementById("dailyLoginOverlay");
+  const dailyLoginClaimBtn = document.getElementById("dailyLoginClaimBtn");
+  const dailyLoginCloseBtn = document.getElementById("dailyLoginCloseBtn");
+
+  function renderDailyLoginModal() {
+    const rtl = I18n.isRTL();
+    const grid = document.getElementById("dailyLoginGrid");
+    const sub = document.getElementById("dailyLoginSub");
+    const canClaim = superFx.canClaimDailyLogin();
+    const nextDay = superFx.getNextDailyLoginDay();
+    const streak = superFx.dailyLogin.streak || 0;
+    if (sub) {
+      sub.textContent = canClaim
+        ? (rtl ? `سلسلة الدخول: ${streak} يوم — جاهز لاستلام مكافأة يوم ${nextDay}!` : `Login Streak: ${streak} days — Ready to claim Day ${nextDay}!`)
+        : (rtl ? `استلمت مكافأة النهاردة (السلسلة: ${streak} يوم). ارجع بكرة!` : `Today's reward claimed (Streak: ${streak} days). Come back tomorrow!`);
+    }
+    if (grid) {
+      const list = window.KosharyShop.SuperFeatures.DAILY_LOGIN_REWARDS || [];
+      grid.innerHTML = list
+        .map((r) => {
+          const isCurrent = canClaim && r.day === nextDay;
+          const isDone = !canClaim ? r.day <= ((streak - 1) % 7) + 1 : r.day < nextDay;
+          return `<div style="padding:8px 4px;border-radius:10px;border:2px solid ${isCurrent ? "#fbbf24" : "rgba(255,255,255,0.15)"};background:${isDone ? "rgba(16,185,129,0.22)" : isCurrent ? "rgba(251,191,36,0.2)" : "rgba(255,255,255,0.05)"};font-size:11.5px;">
+            <strong>${rtl ? "يوم" : "Day"} ${r.day}</strong><br>
+            <span>${rtl ? r.ar : r.en}</span><br>
+            <small>${isDone ? "✅" : isCurrent ? "🎁" : "🔒"}</small>
+          </div>`;
+        })
+        .join("");
+    }
+    if (dailyLoginClaimBtn) {
+      dailyLoginClaimBtn.disabled = !canClaim;
+      dailyLoginClaimBtn.textContent = canClaim
+        ? (rtl ? `استلم مكافأة يوم ${nextDay}! 🎁` : `Claim Day ${nextDay}! 🎁`)
+        : (rtl ? "✅ تم الاستلام اليوم" : "✅ Claimed Today");
+    }
+  }
+
+  if (dailyLoginBtn && dailyLoginOverlay) {
+    dailyLoginBtn.addEventListener("click", () => {
+      renderDailyLoginModal();
+      showOverlay(dailyLoginOverlay);
+    });
+  }
+  if (dailyLoginClaimBtn) {
+    dailyLoginClaimBtn.addEventListener("click", () => {
+      const res = superFx.claimDailyLogin(game);
+      if (res) {
+        soundFX.playUpgrade();
+        saveProgress();
+        updateSummaryChip();
+        renderSidePanel();
+        syncChestBtn();
+        syncRankBadge();
+        renderDailyLoginModal();
+      }
+    });
+  }
+  if (dailyLoginCloseBtn) {
+    dailyLoginCloseBtn.addEventListener("click", () => {
+      showOverlay(game.state === STATE.PLAYING ? null : startOverlay);
+    });
+  }
+  if (dailyLoginOverlay && superFx.canClaimDailyLogin()) {
+    setTimeout(() => {
+      if (game.state === STATE.MENU) {
+        renderDailyLoginModal();
+        showOverlay(dailyLoginOverlay);
+      }
+    }, 350);
+  }
+
   const questsBtn = document.getElementById("questsBtn");
   const questsOverlay = document.getElementById("questsOverlay");
   const questsCloseBtn = document.getElementById("questsCloseBtn");
@@ -3756,6 +3829,8 @@ window.KosharyShop = window.KosharyShop || {};
       if (el) el.textContent = rtl ? ar : en;
     };
     setTxt("questsBtn", "📋 المهام", "📋 Quests");
+    setTxt("dailyLoginBtn", "📅 يومية", "📅 Daily");
+    setTxt("dailyLoginCloseBtn", "إغلاق", "Close");
     setTxt("expansionHubBtn", "📜 الوصفات والإدارة", "📜 Recipes & Shop");
     setTxt("startBlindBtn", "🧠 تحدي الشيف الأعمى", "🧠 Blind Chef");
     setTxt("startEndlessBtn", "♾️ وضع اللا نهاية", "♾️ Endless Mode");
@@ -3800,6 +3875,14 @@ window.KosharyShop = window.KosharyShop || {};
       if (h2) h2.textContent = rtl ? "📜 إدارة المحل والوصفات" : "📜 Shop & Recipes Hub";
       if (h3s[0]) h3s[0].textContent = rtl ? "🍳 ألبوم الوصفات السرية" : "🍳 Secret Recipes Album";
       if (h3s[1]) h3s[1].textContent = rtl ? "🏆 لوحة الشرف (أعلى 5)" : "🏆 Leaderboard (Top 5)";
+    }
+
+    const dlCard = document.getElementById("dailyLoginOverlay");
+    if (dlCard) {
+      const tag = dlCard.querySelector(".card-tag");
+      const h2 = dlCard.querySelector("h2");
+      if (tag) tag.textContent = rtl ? "📅 مكافأة الدخول اليومي" : "📅 Daily Login Reward";
+      if (h2) h2.textContent = rtl ? "أهلاً بيك يا أسطى!" : "Welcome Back, Osta!";
     }
 
     if (typeof syncRankBadge === "function") syncRankBadge();
