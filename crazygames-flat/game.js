@@ -2546,7 +2546,7 @@ window.KosharyShop = window.KosharyShop || {};
       ((game.upgrades.diamondTrophy || 0) > 0 ? 0.5 : 0) +
       ((game.upgrades.cairoMegaCorp || 0) > 0 ? 1.0 : 0);
     const comboBonus = Math.round(baseComboBonus * queueMult);
-    const total = Math.min(45, Math.max(5, Math.round((baseEarned + comboBonus) * 0.25)));
+    const total = Math.min(100, Math.max(5, Math.round((baseEarned + comboBonus) * 0.25)));
     game.dayCash += total;
     game.wallet += total;
     game.totalCash += total;
