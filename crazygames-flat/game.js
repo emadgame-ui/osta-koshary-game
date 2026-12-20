@@ -163,6 +163,7 @@ window.KosharyShop = window.KosharyShop || {};
   const supply = new SupplyPhone();
   const events = new StreetEventManager();
   const features = new ShopFeatures();
+  const expansion = new window.KosharyShop.Expansion.ExpansionManager();
   window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
@@ -1180,6 +1181,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.rating = (CONFIG.RATING && CONFIG.RATING.START) || 3.0;
     game.shopTier = 1;
     game.rushMode = false;
+    expansion.resetForShift(dayNum, "none");
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
@@ -2088,6 +2090,7 @@ window.KosharyShop = window.KosharyShop || {};
     supply.reset();
     events.reset(true);
     features.resetForDay(Math.max(2, game.day));
+    expansion.resetForShift(game.day, "rush");
     particles.clear();
     customers.spawnCustomer(Math.max(2, game.day), game.upgrades, counter);
 
@@ -2104,6 +2107,7 @@ window.KosharyShop = window.KosharyShop || {};
       return;
     }
     game.rushMode = false;
+    expansion.resetForShift(dayNum, "none");
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
@@ -2362,7 +2366,7 @@ window.KosharyShop = window.KosharyShop || {};
     const queueSave = Math.max(0.4, 1 - (game.upgrades.digitalQueue || 0) * 0.25);
     adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)) * queueSave);
 
-    const sobeyLvl = game.upgrades.prepAssistant || 0;
+    const sobeyLvl = game.rushMode ? 0 : (game.upgrades.prepAssistant || 0);
     game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
     game.shakeTimer = 0.22;
 
@@ -2474,7 +2478,17 @@ window.KosharyShop = window.KosharyShop || {};
         game.bestRushScore = game.dayCash;
       }
       if (charityBtn) charityBtn.hidden = true;
+      expansion.recordScore(expansion.challengeType || "rush", game.dayCash, game.dayBowls, game.day);
     } else {
+      if (expansion.rivalActive && !expansion.rivalSettled) {
+        expansion.rivalSettled = true;
+        if (game.dayBowls > Math.floor(expansion.rivalBowls)) {
+          game.wallet += 60;
+          game.totalCash += 60;
+          game.dayCash += 60;
+        }
+      }
+      expansion.recordScore("normal", game.dayCash, game.dayBowls, game.day);
       if (game.dayCash >= game.dayGoal && !game.goalBonusClaimed) {
         game.wallet += 25;
         game.totalCash += 25;
@@ -2588,6 +2602,9 @@ window.KosharyShop = window.KosharyShop || {};
     const distInfo = CONFIG.getDistrict ? CONFIG.getDistrict(game.totalCash) : { mult: 1.0 };
     const hadGoldenTakleya = Boolean(slot.goldenTakleya);
     const hadFreshPot = Boolean(slot.freshPotBonus);
+    const slotSize = slot.bowlSize || "medium";
+    const slotTakeaway = Boolean(slot.takeaway);
+    const servedCust = customers.slots[customerIdx];
     const servedIngs = slot.ingredients.slice();
     const isFridayRush = !game.rushMode && game.day % 7 === 0;
     const result = customers.serveCustomer(
@@ -2600,18 +2617,20 @@ window.KosharyShop = window.KosharyShop || {};
         ratingMult: CONFIG.getRatingMultiplier(game.rating),
         tierMult: tierInfo.priceMult || 1.0,
         districtMult: distInfo.mult || 1.0,
-        eventTipMult: events.getTipMultiplier(),
+        eventTipMult: events.getTipMultiplier() * expansion.getTipMultiplier(game),
         goldenTakleya: hadGoldenTakleya,
         freshPotBonus: hadFreshPot,
         fridayMult: isFridayRush ? 1.5 : 1.0,
         dailySpecial: features.dailySpecial,
-        feverActive: (game.feverTimer || 0) > 0 || (game.teaBoostTimer || 0) > 0,
+        feverActive: (game.feverTimer || 0) > 0 || (game.teaBoostTimer || 0) > 0 || game.combo >= 10,
       }
     );
     if (!result) return false;
 
     slot.hasBowl = false;
     slot.ingredients = [];
+    slot.bowlSize = "medium";
+    slot.takeaway = false;
     slot.goldenTakleya = false;
     slot.freshPotBonus = false;
     slot.pouring = null;
@@ -2630,7 +2649,45 @@ window.KosharyShop = window.KosharyShop || {};
       }
       const hotMult = counter.isBowlHot() ? 1.15 : 1.0;
       const weatherMult = features.getWeatherBonusMult();
-      const adjustedEarned = Math.round(result.earned * hotMult * weatherMult);
+      const sizePriceMult = slotSize === "jumbo" ? 1.65 : slotSize === "small" ? 0.82 : 1.0;
+      const takeawayBonus = slotTakeaway ? 8 : 0;
+      const hagglerMult = servedCust && servedCust.isHaggler ? 0.8 : 1.0;
+      let adjustedEarned =
+        servedCust && servedCust.isBlessing
+          ? 0
+          : Math.round(
+              result.earned *
+                hotMult *
+                weatherMult *
+                sizePriceMult *
+                expansion.getPriceMultiplier() *
+                expansion.getBranchPriceMult(game.upgrades) *
+                hagglerMult
+            ) + takeawayBonus;
+      if (servedCust && servedCust.isBlessing) {
+        expansion.blessingActive = true;
+        particles.addReaction(
+          slot.x,
+          slot.y - 95,
+          I18n.isRTL() ? "🤲 البركة زادت (+25% بقشيش)!" : "🤲 Blessing Active (+25% Tips)!",
+          "#10b981",
+          1.1
+        );
+      } else if (servedCust && servedCust.isHaggler) {
+        adjustRating(0.12);
+      }
+      const recipeMatch = expansion.onBowlServed(servedIngs, counter);
+      if (recipeMatch && recipeMatch.recipe) {
+        adjustedEarned += recipeMatch.recipe.bonus;
+        const rName = I18n.isRTL() ? recipeMatch.recipe.nameAr : recipeMatch.recipe.nameEn;
+        particles.addReaction(
+          slot.x,
+          slot.y - 110,
+          `${recipeMatch.recipe.icon} ${rName} (+${recipeMatch.recipe.bonus})`,
+          "#fbbf24",
+          1.08
+        );
+      }
       if (counter.isBowlHot()) {
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
@@ -2754,6 +2811,16 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.state !== STATE.PLAYING) return;
     soundFX.unlock();
     const { x, y } = getCanvasPos(e.clientX, e.clientY);
+
+    const cleanedSpill = expansion.tryCleanSpillAt(x, y);
+    if (cleanedSpill) {
+      game.wallet += 5;
+      game.dayCash += 5;
+      soundFX.playCash();
+      particles.addReaction(x, y - 20, I18n.isRTL() ? "🧽 نضافة! +5 ج.م" : "🧽 Clean! +5 EGP", "#38d399", 0.95);
+      updateSummaryChip();
+      return;
+    }
 
     const hit = counter.hitTest(x, y);
     if (hit) {
@@ -2942,6 +3009,27 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (e.code === "KeyR") {
       dispatchAction({ type: "stir_all_pots" });
+      return;
+    }
+    if (e.code === "KeyQ") {
+      const sz = counter.toggleActiveBowlSize();
+      if (sz) soundFX.playClick();
+      return;
+    }
+    if (e.code === "KeyE") {
+      const tw = counter.toggleActiveTakeaway();
+      if (tw !== null) soundFX.playClick();
+      return;
+    }
+    if (e.code === "KeyX") {
+      const sp = expansion.cleanOneSpill();
+      if (sp) {
+        game.wallet += 5;
+        game.dayCash += 5;
+        soundFX.playCash();
+        particles.addReaction(sp.x, sp.y - 20, I18n.isRTL() ? "🧽 نضافة! +5 ج.م" : "🧽 Clean! +5 EGP", "#38d399", 0.95);
+        updateSummaryChip();
+      }
       return;
     }
     if (e.code === "KeyG") {
@@ -3306,6 +3394,156 @@ window.KosharyShop = window.KosharyShop || {};
 
   startBtn.addEventListener("click", startOrContinueRun);
   if (startRushBtn) startRushBtn.addEventListener("click", startRushMode);
+
+  const startBlindBtn = document.getElementById("startBlindBtn");
+  const startEndlessBtn = document.getElementById("startEndlessBtn");
+  if (startBlindBtn) {
+    startBlindBtn.addEventListener("click", () => {
+      startRushMode();
+      expansion.resetForShift(game.day, "blind");
+      particles.addReaction(512, 140, I18n.isRTL() ? "🧠 تحدي الشيف الأعمى!" : "🧠 Blind Chef Mode!", "#fbbf24", 1.15);
+    });
+  }
+  if (startEndlessBtn) {
+    startEndlessBtn.addEventListener("click", () => {
+      startRushMode();
+      expansion.resetForShift(game.day, "endless");
+      particles.addReaction(512, 140, I18n.isRTL() ? "♾️ وضع اللا نهاية!" : "♾️ Endless Mode!", "#38d399", 1.15);
+    });
+  }
+
+  // --- Expansion Hub (Recipes, Pricing, Branch, Rival & Leaderboard) ---
+  const expansionHubBtn = document.getElementById("expansionHubBtn");
+  const expansionOverlay = document.getElementById("expansionOverlay");
+  const expansionCloseBtn = document.getElementById("expansionCloseBtn");
+  const menuPriceSlider = document.getElementById("menuPriceSlider");
+  const menuPriceVal = document.getElementById("menuPriceVal");
+
+  function renderExpansionHub() {
+    const rtl = I18n.isRTL();
+    const branchEl = document.getElementById("expansionBranchInfo");
+    const rivalEl = document.getElementById("expansionRivalInfo");
+    const recipesEl = document.getElementById("secretRecipesList");
+    const lbEl = document.getElementById("leaderboardList");
+
+    const tier = expansion.getBranchTier(game.upgrades);
+    if (branchEl) {
+      const lvl = (game.upgrades && game.upgrades.restaurantSize) || 0;
+      branchEl.textContent = `${tier.icon} ${rtl ? "حجم المطعم:" : "Restaurant Size:"} ${rtl ? tier.nameAr : tier.nameEn} (${rtl ? "مستوى" : "Lv"} ${lvl}/3)`;
+    }
+    if (rivalEl) {
+      if (expansion.rivalActive) {
+        const rb = Math.floor(expansion.rivalBowls);
+        rivalEl.textContent = rtl
+          ? `⚔️ منافسة أبو طارق: إنت (${game.dayBowls} طبق) vs المنافس (${rb} طبق) — الجائزة +60 ج.م`
+          : `⚔️ Rival Duel: You (${game.dayBowls}) vs Rival (${rb}) — Prize +60 EGP`;
+      } else {
+        rivalEl.textContent = rtl ? "⚔️ منافسة الشارع: تبدأ من اليوم 2 في الوضع العادي" : "⚔️ Street Rival Duel: Starts Day 2 in normal mode";
+      }
+    }
+    if (recipesEl) {
+      const list = window.KosharyShop.Expansion.SECRET_RECIPES;
+      recipesEl.innerHTML = list
+        .map((r) => {
+          const unlocked = expansion.unlockedRecipes.includes(r.id);
+          const name = rtl ? r.nameAr : r.nameEn;
+          return `<div style="padding:6px 8px;border-radius:8px;background:${unlocked ? "rgba(16,185,129,0.18)" : "rgba(255,255,255,0.05)"};font-size:12px;">
+            <strong>${r.icon} ${unlocked ? name : "???"}</strong><br>
+            <small>${unlocked ? `+${r.bonus} ${rtl ? "ج.م" : "EGP"}` : r.req.join(" + ")}</small>
+          </div>`;
+        })
+        .join("");
+    }
+    if (lbEl) {
+      const top = expansion.getTopLeaderboard(5);
+      lbEl.innerHTML =
+        top.length === 0
+          ? `<small style="opacity:0.7;">${rtl ? "لا توجد نتائج مسجلة بعد" : "No scores recorded yet"}</small>`
+          : top
+              .map(
+                (e, i) =>
+                  `<div style="display:flex;justify-content:space-between;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.05);font-size:12px;">
+                    <span>#${i + 1} (${e.mode})</span>
+                    <strong>${e.cash} ${rtl ? "ج.م" : "EGP"} • ${e.bowls} 🥣</strong>
+                  </div>`
+              )
+              .join("");
+    }
+  }
+
+  if (expansionHubBtn && expansionOverlay) {
+    expansionHubBtn.addEventListener("click", () => {
+      renderExpansionHub();
+      showOverlay(expansionOverlay);
+    });
+  }
+  if (expansionCloseBtn && expansionOverlay) {
+    expansionCloseBtn.addEventListener("click", () => {
+      showOverlay(game.state === STATE.PLAYING ? null : startOverlay);
+    });
+  }
+  if (menuPriceSlider) {
+    menuPriceSlider.addEventListener("input", () => {
+      const val = parseFloat(menuPriceSlider.value) || 1.0;
+      expansion.menuPriceMult = val;
+      if (menuPriceVal) menuPriceVal.textContent = `${val.toFixed(2)}×`;
+    });
+  }
+
+  // --- Quick Bottom Action Buttons (Bowl Size, Takeaway, Mint Tea, Happy Hour) ---
+  const bowlSizeBtn = document.getElementById("bowlSizeBtn");
+  const takeawayBtn = document.getElementById("takeawayBtn");
+  const mintTeaBtn = document.getElementById("mintTeaBtn");
+  const happyHourBtn = document.getElementById("happyHourBtn");
+
+  if (bowlSizeBtn) {
+    bowlSizeBtn.addEventListener("click", () => {
+      if (game.state !== STATE.PLAYING) return;
+      const sz = counter.toggleActiveBowlSize();
+      if (sz) {
+        soundFX.playClick();
+        const label = sz === "jumbo" ? "جامبو" : sz === "small" ? "صغير" : "وسط";
+        bowlSizeBtn.textContent = `📏 حجم: ${label} (Q)`;
+      }
+    });
+  }
+  if (takeawayBtn) {
+    takeawayBtn.addEventListener("click", () => {
+      if (game.state !== STATE.PLAYING) return;
+      const tw = counter.toggleActiveTakeaway();
+      if (tw !== null) {
+        soundFX.playClick();
+        takeawayBtn.classList.toggle("active", tw);
+      }
+    });
+  }
+  if (mintTeaBtn) {
+    mintTeaBtn.addEventListener("click", () => {
+      if (game.state !== STATE.PLAYING || expansion.teaCooldown > 0) return;
+      let target = null;
+      let lowest = Infinity;
+      for (const c of customers.slots) {
+        if (c && c.mood === "waiting" && c.patience < lowest) {
+          lowest = c.patience;
+          target = c;
+        }
+      }
+      if (!target) return;
+      target.patience = Math.min(target.maxPatience, target.patience + 10);
+      expansion.teaCooldown = 12;
+      soundFX.playCash();
+      particles.addReaction(target.x, target.y - 110, I18n.isRTL() ? "🍵 شاي بالنعناع! (+10ث)" : "🍵 Mint Tea! (+10s)", "#38d399", 1.0);
+    });
+  }
+  if (happyHourBtn) {
+    happyHourBtn.addEventListener("click", () => {
+      if (game.state !== STATE.PLAYING || expansion.happyHourCooldown > 0) return;
+      expansion.happyHourTimer = 25;
+      expansion.happyHourCooldown = 45;
+      soundFX.playUpgrade();
+      particles.addReaction(512, 140, I18n.isRTL() ? "🏷️ ساعة السعادة (-20% سعر، زحمة +45%)!" : "🏷️ Happy Hour (-20% price, +45% traffic)!", "#ffca3a", 1.15);
+    });
+  }
   resumeBtn.addEventListener("click", togglePause);
   if (stagePauseBtn) {
     stagePauseBtn.addEventListener("click", togglePause);
@@ -3469,14 +3707,16 @@ window.KosharyShop = window.KosharyShop || {};
       return;
     }
 
-    game.dayTimeLeft -= dt;
+    if (expansion.challengeType !== "endless") {
+      game.dayTimeLeft -= dt;
+    }
     const totalDur = game.rushMode
       ? ((CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180)
       : CONFIG.DAY_DURATION;
-    const shiftProgress = Math.max(
-      0,
-      Math.min(1, 1 - game.dayTimeLeft / Math.max(1, totalDur))
-    );
+    const shiftProgress =
+      expansion.challengeType === "endless"
+        ? Math.min(0.95, (game.dayBowls || 0) * 0.025)
+        : Math.max(0, Math.min(1, 1 - game.dayTimeLeft / Math.max(1, totalDur)));
 
     counter.update(dt, soundFX, particles);
     supply.update(dt, counter, soundFX, particles, () => {
@@ -3519,8 +3759,18 @@ window.KosharyShop = window.KosharyShop || {};
         }
       }
     }
-    helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles, (slotIdx, custIdx) =>
-      custIdx === -1 ? attemptServeDelivery(slotIdx) : attemptServe(slotIdx, custIdx)
+    expansion.update(dt, game, customers, counter, particles, soundFX, I18n.isRTL());
+    helpers.update(
+      dt,
+      game.day,
+      game.upgrades,
+      counter,
+      customers,
+      soundFX,
+      particles,
+      (slotIdx, custIdx) =>
+        custIdx === -1 ? attemptServeDelivery(slotIdx) : attemptServe(slotIdx, custIdx),
+      { isChallenge: expansion.isChallengeActive(game) }
     );
     particles.update(dt);
 
@@ -3539,6 +3789,8 @@ window.KosharyShop = window.KosharyShop || {};
         matchRush: events.isMatchRush(),
         isRushMode: game.rushMode,
         eventPatienceMult: events.getPatienceDrainMultiplier(),
+        spawnRateMult: expansion.getSpawnRateMultiplier(),
+        blindMode: expansion.challengeType === "blind",
       }
     );
 
@@ -3589,7 +3841,8 @@ window.KosharyShop = window.KosharyShop || {};
     const activeSlot = counter.getActiveSlot();
     const activeIngs = activeSlot && activeSlot.hasBowl ? activeSlot.ingredients : [];
 
-    helpers.draw(ctx, game.upgrades, activeIngs);
+    helpers.draw(ctx, game.upgrades, activeIngs, { isChallenge: expansion.isChallengeActive(game) });
+    expansion.draw(ctx, game, I18n.isRTL());
     customers.draw(ctx, activeIngs);
     features.drawCameos(ctx);
     counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);

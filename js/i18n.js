@@ -810,6 +810,14 @@ window.KosharyShop.I18n = (function () {
           name: "شركة أسطى كشري العالمية القابضة",
           desc: "أرباح ×5، كومبو ×2، صبر زباين لا ينفد و+10,000 ج.م كل شيفت!",
         },
+        torshiBuffet: {
+          name: "بوفيه المخلل والطرشي 🥒",
+          desc: "ركن مخلل مجاني يهدي الزباين ويقلل نفاد صبرهم 16% لكل مستوى!",
+        },
+        restaurantSize: {
+          name: "تطوير حجم المطعم 🏢",
+          desc: "كبّر مكانك: عربية ← دكان كشري ← محل دورين ← سلسلة مطاعم (+15%/+32%/+55% أرباح)!",
+        },
       },
 
       helpers: {
@@ -1625,6 +1633,14 @@ window.KosharyShop.I18n = (function () {
         cairoMegaCorp: {
           name: "Osta Koshary Global Mega-Corp",
           desc: "5x ALL earnings, +100% combo, near-infinite patience & +10,000 EGP/shift!",
+        },
+        torshiBuffet: {
+          name: "Self-Serve Torshi Buffet 🥒",
+          desc: "Free pickles station keeps waiting customers 16% calmer per level!",
+        },
+        restaurantSize: {
+          name: "Expand Restaurant Size 🏢",
+          desc: "Upgrade from Street Cart → Shop → 2-Floor Restaurant → Chain (+15%/+32%/+55% prices)!",
         },
       },
 

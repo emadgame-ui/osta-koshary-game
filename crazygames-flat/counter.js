@@ -452,9 +452,29 @@ window.KosharyShop.CounterStation = class CounterStation {
       r: 56,
       hasBowl: false,
       ingredients: [], // ordered list of added ingredient IDs
+      bowlSize: "medium", // "small" | "medium" | "jumbo"
+      takeaway: false,
       bounce: 0,
       pouring: null,   // { id, timer, total, color }
     };
+  }
+
+  toggleActiveBowlSize() {
+    const slot = this.getActiveSlot();
+    if (!slot || !slot.hasBowl) return null;
+    const order = ["small", "medium", "jumbo"];
+    const next = order[(order.indexOf(slot.bowlSize || "medium") + 1) % order.length];
+    slot.bowlSize = next;
+    slot.bounce = 0.7;
+    return next;
+  }
+
+  toggleActiveTakeaway() {
+    const slot = this.getActiveSlot();
+    if (!slot || !slot.hasBowl) return null;
+    slot.takeaway = !slot.takeaway;
+    slot.bounce = 0.7;
+    return slot.takeaway;
   }
 
   _createDefaultStock() {
@@ -615,6 +635,8 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.slots.forEach((s) => {
       s.hasBowl = false;
       s.ingredients = [];
+      s.bowlSize = "medium";
+      s.takeaway = false;
       s.goldenTakleya = false;
       s.freshPotBonus = false;
       s.bounce = 0;
@@ -882,6 +904,8 @@ window.KosharyShop.CounterStation = class CounterStation {
     if (!slot || !slot.hasBowl) return false;
     slot.hasBowl = false;
     slot.ingredients = [];
+    slot.bowlSize = "medium";
+    slot.takeaway = false;
     slot.pouring = null;
     this.trashBin.wobble = 1;
     particles.emitSplash(this.trashBin.x, this.trashBin.y - 25, "#9e8e7b", 9);
@@ -1426,8 +1450,17 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     if (slot.hasBowl && !isBeingDragged) {
       const pop = Math.sin(slot.bounce * Math.PI) * 0.14;
-      ctx.scale(1 + pop, 1 - pop * 0.5);
-      this.drawKosharyBowl(ctx, 0, -2, 42, slot.ingredients);
+      const sizeScale = slot.bowlSize === "small" ? 0.84 : slot.bowlSize === "jumbo" ? 1.16 : 1.0;
+      ctx.save();
+      ctx.scale((1 + pop) * sizeScale, (1 - pop * 0.5) * sizeScale);
+      this.drawKosharyBowl(ctx, 0, -2, 42, slot.ingredients, slot.takeaway);
+      ctx.restore();
+
+      // Size / Takeaway mini badge on slot
+      if (slot.bowlSize !== "medium" || slot.takeaway) {
+        const tag = `${slot.bowlSize === "jumbo" ? "XL" : slot.bowlSize === "small" ? "S" : ""}${slot.takeaway ? " 🥡" : ""}`.trim();
+        this._drawLabelPill(ctx, 0, -40, tag, slot.takeaway ? "#cbd5e1" : "#ffca3a");
+      }
 
       // Pouring progress bar
       if (slot.pouring) {
@@ -1454,15 +1487,15 @@ window.KosharyShop.CounterStation = class CounterStation {
   }
 
   /** Draws a layered 2.5D bowl of Koshary (also reusable during drag). */
-  drawKosharyBowl(ctx, x, y, r, ingredients) {
+  drawKosharyBowl(ctx, x, y, r, ingredients, takeaway = false) {
     const outline = window.KosharyShop.CONFIG.OUTLINE;
     ctx.save();
     ctx.translate(x, y);
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    // Bowl outer cup
-    ctx.fillStyle = "#ffca3a";
+    // Bowl outer cup (foil silver if takeaway, golden yellow if dine-in)
+    ctx.fillStyle = takeaway ? "#cbd5e1" : "#ffca3a";
     ctx.beginPath();
     ctx.ellipse(0, 12, r * 0.85, r * 0.42, 0, 0, Math.PI);
     ctx.lineTo(-r, -2);
@@ -1472,7 +1505,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.stroke();
 
     // Bowl rim & interior
-    ctx.fillStyle = "#fff6e5";
+    ctx.fillStyle = takeaway ? "#e2e8f0" : "#fff6e5";
     ctx.beginPath();
     ctx.ellipse(0, -2, r, r * 0.56, 0, 0, Math.PI * 2);
     ctx.fill();

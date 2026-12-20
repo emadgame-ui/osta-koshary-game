@@ -262,7 +262,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return false;
   }
 
-  update(dt, day, upgrades, counter, customers, soundFX, particles, onAutoServe = null) {
+  update(dt, day, upgrades, counter, customers, soundFX, particles, onAutoServe = null, options = {}) {
     this.time += dt;
     const I18n = window.KosharyShop.I18n;
 
@@ -294,10 +294,12 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     }
 
     // 1. Prep Assistant (Sobey), Master Chef & AI Robo-Chef: actively preps & serves bowls
-    const prepLvl = upgrades.prepAssistant || 0;
-    const chefLvl = upgrades.masterChef || 0;
-    const hasQuantum = (upgrades.quantumKitchen || 0) > 0;
-    const hasRobo = (upgrades.aiRoboChef || 0) > 0 || hasQuantum;
+    // Disabled in challenge modes (e.g. 3-minute rush challenge)
+    const isChallenge = Boolean(options && options.isChallenge);
+    const prepLvl = isChallenge ? 0 : (upgrades.prepAssistant || 0);
+    const chefLvl = isChallenge ? 0 : (upgrades.masterChef || 0);
+    const hasQuantum = !isChallenge && (upgrades.quantumKitchen || 0) > 0;
+    const hasRobo = !isChallenge && ((upgrades.aiRoboChef || 0) > 0 || hasQuantum);
     const effectivePrep = hasRobo ? 3 : Math.max(prepLvl, chefLvl);
     if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
@@ -469,11 +471,12 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return Math.abs(x - r.x) <= 86 && y >= r.y - 128 && y <= r.y + 18;
   }
 
-  draw(ctx, upgrades, activeBowlIngredients = []) {
+  draw(ctx, upgrades, activeBowlIngredients = [], options = {}) {
+    const isChallenge = Boolean(options && options.isChallenge);
     if ((upgrades.cashierHelper || 0) > 0) {
       this._drawCashier(ctx);
     }
-    if ((upgrades.prepAssistant || 0) > 0) {
+    if (!isChallenge && (upgrades.prepAssistant || 0) > 0) {
       this._drawPrepAssistant(ctx);
     }
     if (Math.max(upgrades.deliveryRider || 0, upgrades.foodApp || 0) > 0 && this.riderOrder) {

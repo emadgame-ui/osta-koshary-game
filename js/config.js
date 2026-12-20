@@ -831,6 +831,24 @@ window.KosharyShop.CONFIG = {
       maxLevel: 1,
       costs: [40000],
     },
+    {
+      id: "torshiBuffet",
+      category: "cart",
+      icon: "🥒",
+      name: "Self-Serve Torshi Buffet",
+      desc: "Free pickles & torshi station keeps waiting customers 16% calmer per level!",
+      maxLevel: 2,
+      costs: [110, 220],
+    },
+    {
+      id: "restaurantSize",
+      category: "empire",
+      icon: "🏢",
+      name: "Expand Restaurant Size",
+      desc: "Upgrade from Street Cart → Shop → 2-Floor Restaurant → Chain (+15%/+32%/+55% prices)!",
+      maxLevel: 3,
+      costs: [280, 650, 1500],
+    },
   ],
 
   // Per-ingredient & dessert stock tuning (depletes on prep/use, restocked via Supply Phone)

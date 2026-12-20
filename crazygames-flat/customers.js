@@ -280,6 +280,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const isMysteryCritic = !arch.vipType && Math.random() < 0.1;
     const regularChance = 0.18 + (upgrades.loyaltyCards || 0) * 0.22;
     const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < regularChance;
+    const isHaggler = !arch.vipType && !isMysteryCritic && !isRegular && day >= 2 && Math.random() < 0.1;
+    const isBlessing = !arch.vipType && !isMysteryCritic && !isRegular && !isHaggler && day >= 2 && Math.random() < 0.07;
     const isTakeaway = Math.random() < 0.22;
 
     // Tourists prefer mild Koshary (no shatta)
@@ -301,7 +303,10 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       size,
       isMysteryCritic,
       isRegular,
+      isHaggler,
+      isBlessing,
       isTakeaway,
+      blindTimer: 3.8,
       modifier: modifier || null,
       groupId: groupId || null,
       modifiedOnce: false,
@@ -353,6 +358,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const isRushNow = Boolean(extra.matchRush || extra.isRushMode || isInRushWindow);
     const minInt = isRushNow ? (p.RUSH_MIN_INTERVAL ?? 3.5) : (p.MIN_INTERVAL ?? 30.0);
     const eventPatienceDrain = extra.eventPatienceMult ?? 1.0;
+    const spawnRateMult = extra.spawnRateMult ?? 1.0;
+    this.blindMode = Boolean(extra.blindMode);
 
     // If entering Rush Hour while a long 30s calm timer was ticking, bring the next wave smoothly!
     if (isRushNow && this.spawnTimer > 5.0) {
@@ -393,7 +400,10 @@ window.KosharyShop.CustomerManager = class CustomerManager {
             (upgrades.solarSign || 0) * 0.18 +
             (upgrades.streetBarker || 0) * 0.25 +
             (upgrades.tvCommercial || 0) * 0.4);
-        this.spawnTimer = Math.max(1.8, Math.max(minInt, rawNext * (this.hypeTimer > 0 ? 0.72 : 1)) * signMult);
+        this.spawnTimer = Math.max(
+          1.4,
+          (Math.max(minInt, rawNext * (this.hypeTimer > 0 ? 0.72 : 1)) * signMult) / spawnRateMult
+        );
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;
@@ -422,9 +432,13 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           (upgrades.crispyLentils || 0) * 0.12 -
           (upgrades.vipSecurity || 0) * 0.25
       );
+      if (this.blindMode && c.blindTimer > 0) {
+        c.blindTimer = Math.max(0, c.blindTimer - dt);
+      }
+      const torshiScale = Math.max(0.55, 1 - (upgrades.torshiBuffet || 0) * 0.16);
       const empScale = (upgrades.cairoMegaCorp || 0) > 0 ? 0.05 : (upgrades.goldenEmperor || 0) > 0 ? 0.2 : 1.0;
       const drainScale =
-        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain * acScale * shadeScale * empScale;
+        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain * acScale * shadeScale * empScale * torshiScale;
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
 
@@ -822,13 +836,17 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           ? I18n.t("customerTypes.rushed")
           : c.vipType
             ? I18n.t(`vip.${c.vipType}`)
-            : c.isRegular
-              ? I18n.t("gameplayPlus.regular")
-              : c.isTakeaway
-                ? I18n.t("gameplayPlus.takeaway")
-                : c.modifier
-                  ? I18n.t(`modifiers.${c.modifier}`)
-                  : null;
+            : c.isBlessing
+              ? (I18n.isRTL() ? "🤲 على باب الله" : "🤲 Blessing")
+              : c.isHaggler
+                ? (I18n.isRTL() ? "💬 مفاصل" : "💬 Haggler")
+                : c.isRegular
+                  ? I18n.t("gameplayPlus.regular")
+                  : c.isTakeaway
+                    ? I18n.t("gameplayPlus.takeaway")
+                    : c.modifier
+                      ? I18n.t(`modifiers.${c.modifier}`)
+                      : null;
 
     if (badgeLabel) {
       const vbg =
@@ -857,6 +875,15 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.fillText(badgeLabel, bx + bw - vw / 2 - 8, by - 1);
     }
 
+    // Blind Chef Mode: hide order icons after 3.8s!
+    if (this.blindMode && c.blindTimer <= 0) {
+      ctx.fillStyle = "#1a110d";
+      ctx.font = I18n.getFont(900, 14);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(I18n.isRTL() ? "🧠 ؟؟ افتكر الطلب!" : "🧠 ?? Remember Order!", c.x, by + bh / 2 - 4);
+    } else {
     // Ingredient & Dessert icons + labels inside bubble (deduped with x2 indicator)
     const displayIds = [];
     const reqCounts = {};
@@ -899,6 +926,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           : I18n.t(`ingredients.${id}.short`);
       ctx.fillText(labelTxt, ix, iy + 16);
     });
+    }
 
     // Patience meter bar at bottom of bubble
     const frac = Math.max(0, Math.min(1, c.patience / c.maxPatience));

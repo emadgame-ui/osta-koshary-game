@@ -394,6 +394,21 @@ window.KosharyShop.I18n = (function () {
         perkSupplyToast: "📦 تم تزويد المخزون مجاناً!",
         perkFeverToast: "🔥 20 ثانية نار ذهبية!",
         perkCoopToast: "🎁 {name} فعّل مكافأة إعلان للفريق!",
+        rewardsBtn: "🎁 مكافآت",
+        boostsTitle: "📺 مكافآت اختيارية (إعلان)",
+        hubTag: "عروض اختيارية 100%",
+        hubTitle: "🎁 مكافآت الأسطى الاختيارية",
+        hubSubtitle: "شاهد إعلاناً اختيارياً وقت ما تحب واحصل على دفعة قوية لعربيتك — بدون أي إجبار!",
+        hubGuestNotice: "في الوضع التعاوني، المضيف فقط يمكنه تفعيل مكافآت الإعلانات للغرفة.",
+        offerPillClaim: "📺 مجاني",
+        startBoostBtn: "📺 إعلان: ابدأ ببونص (+100 ج.م) 🚀",
+        pauseFeverBtn: "📺 إعلان: حمّى الزبائن مجاناً (20ث)",
+        rentRefundBtn: "📺 استرداد إيجار اليوم",
+        wheelExtraBtn: "📺 إعلان: لفة حظ إضافية!",
+        shopBonusBtn: "📺 إعلان: مكافأة كاش (+75 ج.م)",
+        patienceFreezeBtn: "📺 تجميد صبر الزبائن (25ث)",
+        tipBoostBtn: "📺 بقشيش مضاعف ×2 (30ث)",
+        vipWaveBtn: "📺 استدعاء زبائن VIP 👑",
       },
 
       radio: {
@@ -810,6 +825,14 @@ window.KosharyShop.I18n = (function () {
           name: "شركة أسطى كشري العالمية القابضة",
           desc: "أرباح ×5، كومبو ×2، صبر زباين لا ينفد و+10,000 ج.م كل شيفت!",
         },
+        torshiBuffet: {
+          name: "بوفيه المخلل والطرشي 🥒",
+          desc: "ركن مخلل مجاني يهدي الزباين ويقلل نفاد صبرهم 16% لكل مستوى!",
+        },
+        restaurantSize: {
+          name: "تطوير حجم المطعم 🏢",
+          desc: "كبّر مكانك: عربية ← دكان كشري ← محل دورين ← سلسلة مطاعم (+15%/+32%/+55% أرباح)!",
+        },
       },
 
       helpers: {
@@ -1212,6 +1235,21 @@ window.KosharyShop.I18n = (function () {
         perkSupplyToast: "📦 Free Instant Restock Delivered!",
         perkFeverToast: "🔥 20s Golden Fever Active!",
         perkCoopToast: "🎁 {name} activated an ad perk for the team!",
+        rewardsBtn: "🎁 Rewards",
+        boostsTitle: "📺 Optional Boosts (Ad)",
+        hubTag: "100% Optional Offers",
+        hubTitle: "🎁 Optional Osta Rewards",
+        hubSubtitle: "Watch an optional ad anytime for a big boost to your cart — never forced!",
+        hubGuestNotice: "In co-op mode, only the host can activate ad rewards for the room.",
+        offerPillClaim: "📺 Free",
+        startBoostBtn: "📺 Watch Ad: Start Bonus (+100 EGP) 🚀",
+        pauseFeverBtn: "📺 Watch Ad: Free Customer Fever (20s)",
+        rentRefundBtn: "📺 Refund Today's Rent",
+        wheelExtraBtn: "📺 Watch Ad: Extra Lucky Spin!",
+        shopBonusBtn: "📺 Watch Ad: Cash Bonus (+75 EGP)",
+        patienceFreezeBtn: "📺 Freeze Patience (25s)",
+        tipBoostBtn: "📺 Double Tips 2× (30s)",
+        vipWaveBtn: "📺 Call VIP Customers 👑",
       },
 
       radio: {
@@ -1625,6 +1663,14 @@ window.KosharyShop.I18n = (function () {
         cairoMegaCorp: {
           name: "Osta Koshary Global Mega-Corp",
           desc: "5x ALL earnings, +100% combo, near-infinite patience & +10,000 EGP/shift!",
+        },
+        torshiBuffet: {
+          name: "Self-Serve Torshi Buffet 🥒",
+          desc: "Free pickles station keeps waiting customers 16% calmer per level!",
+        },
+        restaurantSize: {
+          name: "Expand Restaurant Size 🏢",
+          desc: "Upgrade from Street Cart → Shop → 2-Floor Restaurant → Chain (+15%/+32%/+55% prices)!",
         },
       },
 
