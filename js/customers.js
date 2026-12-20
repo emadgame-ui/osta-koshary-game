@@ -577,7 +577,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const praise = I18n.t("reactions.serveGreat");
       const curr = I18n.t("currency");
       particles.emitCoins(c.x, c.y - 45, c.vipType === "blogger" ? 20 : 14);
-      particles.addReaction(c.x, c.y - 105, `${praise} +${total} ${curr}`, "#38d399", 1.08);
+      const displayTotal = Math.min(100, Math.max(5, Math.round(total * 0.25)));
+      particles.addReaction(c.x, c.y - 105, `${praise} +${displayTotal} ${curr}`, "#38d399", 1.08);
 
       // Group Order Combo check
       let groupCompleted = false;
