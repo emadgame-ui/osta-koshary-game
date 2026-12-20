@@ -1347,9 +1347,11 @@ window.KosharyShop = window.KosharyShop || {};
         </div>`;
       } else if (r && r.mood === "waiting") {
         const pct = Math.max(0, Math.min(100, Math.round((r.timer / r.maxTime) * 100)));
+        const senders = ["أحمد محمد", "سارة علي", "محمود حسن", "نور الدين", "مريم طارق", "كريم عادل"];
+        const sender = senders[(r.orderNum || 0) % senders.length];
         html += `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:10px;padding:10px;">
-          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">🛵 أوردر جديد #${r.orderNum}</div>
-          <div style="font-size:12px;color:#e5e7eb;margin-bottom:6px;">الطلبات: ${r.order.join("، ")}</div>
+          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">💬 رسالة من: ${sender} (أوردر #${r.orderNum})</div>
+          <div style="font-size:12px;color:#fff;background:rgba(0,0,0,0.28);padding:7px 9px;border-radius:8px;margin-bottom:6px;">"السلام عليكم، لو سمحت عايز: ${r.order.join(" + ")}"</div>
           <div style="background:rgba(0,0,0,0.4);border-radius:6px;height:8px;overflow:hidden;margin-bottom:6px;">
             <div style="background:#10b981;height:100%;width:${pct}%;transition:width 0.2s;"></div>
           </div>
@@ -1358,10 +1360,9 @@ window.KosharyShop = window.KosharyShop || {};
           <button id="appDeliverNowBtn" class="ui-btn primary" type="button" style="margin-top:8px;width:100%;padding:6px;font-size:12px;">🛵 تسليم الأوردر للدليفري</button>
         </div>`;
       } else {
-        html += `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;color:#d1d5db;">
-          📲 <strong>الأبلكيشن متصل وشغال!</strong><br><small>في انتظار أوردر دليفري جديد...</small>
+        html += `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:14px;text-align:center;color:#d1d5db;">
+          📭 <strong>لا يوجد أوردر حالياً</strong><br><small>في انتظار رسائل وطلبات الزباين...</small>
           ${hasSobey ? '<br><small style="color:#34d399;">👨‍🍳 الصبي جاهز لتسليم المندوب أوتوماتيك</small>' : ""}
-          <button id="appSpawnOrderBtn" class="ui-btn primary" type="button" style="margin-top:10px;width:100%;padding:6px;font-size:12px;">📲 استقبال أوردر جديد الآن</button>
         </div>`;
       }
       html += `</div>`;
@@ -1372,13 +1373,6 @@ window.KosharyShop = window.KosharyShop || {};
           deliverBtn.addEventListener("click", () => {
             attemptServeDelivery(counter.activeSlotIndex);
             renderSupplyPhone();
-          });
-        }
-        const spawnBtn = document.getElementById("appSpawnOrderBtn");
-        if (spawnBtn) {
-          spawnBtn.addEventListener("click", () => {
-            helpers.riderSpawnTimer = 0;
-            toggleSupplyPhone(false);
           });
         }
       }
