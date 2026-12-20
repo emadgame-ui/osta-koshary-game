@@ -181,8 +181,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     }
     if (targets.length === 0) return false;
 
-    const slotsToCheck =
-      prepLvl >= 2 ? counter.getUnlockedSlots() : [counter.getActiveSlot()];
+    const unlocked = counter.getUnlockedSlots();
+    const slotsToCheck = unlocked.length > 1 ? [unlocked[0]] : [counter.getActiveSlot()];
 
     // At Lv2+, if any finished bowl exactly matches a waiting customer, Sobey serves it!
     if (prepLvl >= 2 && typeof onAutoServe === "function") {
