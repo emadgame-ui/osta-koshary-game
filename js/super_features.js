@@ -15,6 +15,16 @@ window.KosharyShop.SuperFeatures = (function () {
   const GOLDEN_BEST_KEY = "ostaKosharyGoldenRushBest_v1";
   const KEYS_STORAGE_KEY = "ostaKosharyKeys_v1";
   const RANK_RP_KEY = "ostaKosharyRankRP_v1";
+  const QUESTS_KEY = "ostaKosharyQuestsClaimed_v1";
+
+  const CAREER_QUESTS = [
+    { id: "q_bowls25", icon: "🥣", ar: "قدّم 25 طبق كشري", en: "Serve 25 Bowls", target: 25, cash: 100, keys: 1, rp: 20 },
+    { id: "q_bowls100", icon: "👑", ar: "قدّم 100 طبق كشري", en: "Serve 100 Bowls", target: 100, cash: 300, keys: 2, rp: 50 },
+    { id: "q_combo10", icon: "🔥", ar: "اوصل كومبو ×10", en: "Reach 10x Combo", target: 10, cash: 120, keys: 1, rp: 25 },
+    { id: "q_legendary3", icon: "🎯", ar: "اعمل 3 ضربات أسطورية", en: "Land 3 Legendary Hits", target: 3, cash: 150, keys: 1, rp: 30 },
+    { id: "q_recipes3", icon: "📜", ar: "افتح 3 وصفات سرية", en: "Unlock 3 Secret Recipes", target: 3, cash: 180, keys: 2, rp: 35 },
+    { id: "q_shop2", icon: "🏢", ar: "طوّر المطعم لمستوى 2", en: "Upgrade Restaurant to Lv 2", target: 2, cash: 400, keys: 3, rp: 60 },
+  ];
 
   const RANK_TIERS = [
     { min: 0, icon: "🥉", ar: "مبتدئ الشارع", en: "Street Rookie", color: "#cd7f32" },
@@ -76,6 +86,8 @@ window.KosharyShop.SuperFeatures = (function () {
       this.keys = this._loadKeys();
       this.rankRP = this._loadRankRP();
       this.friendRank = null; // { name, rp }
+      this.claimedQuests = this._loadQuests();
+      this.totalLegendary = 0;
 
       // 5. 1v1 Battle
       this.versus = {
@@ -145,6 +157,45 @@ window.KosharyShop.SuperFeatures = (function () {
         if (val >= t.min) tier = t;
       }
       return { ...tier, rp: val };
+    }
+
+    _loadQuests() {
+      try {
+        const raw = localStorage.getItem(QUESTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    _saveQuests() {
+      try {
+        localStorage.setItem(QUESTS_KEY, JSON.stringify(this.claimedQuests));
+      } catch (_) {}
+    }
+
+    getQuestProgress(qId, game, features, expansion) {
+      if (qId === "q_bowls25" || qId === "q_bowls100") return (features && features.stats && features.stats.totalBowls) || 0;
+      if (qId === "q_combo10") return Math.max((features && features.stats && features.stats.bestCombo) || 0, (game && game.combo) || 0);
+      if (qId === "q_legendary3") return Math.max(this.totalLegendary || 0, this.legendaryHits || 0);
+      if (qId === "q_recipes3") return (expansion && expansion.unlockedRecipes && expansion.unlockedRecipes.length) || 0;
+      if (qId === "q_shop2") return (game && game.upgrades && game.upgrades.restaurantSize) || 0;
+      return 0;
+    }
+
+    claimQuest(qId, game, features, expansion) {
+      const q = CAREER_QUESTS.find((x) => x.id === qId);
+      if (!q || this.claimedQuests.includes(qId)) return null;
+      const prog = this.getQuestProgress(qId, game, features, expansion);
+      if (prog < q.target) return null;
+      this.claimedQuests.push(qId);
+      this._saveQuests();
+      game.wallet += q.cash;
+      game.totalCash += q.cash;
+      this.awardKey(q.keys);
+      this.addRankRP(q.rp);
+      return q;
     }
 
     awardKey(amount = 1) {
@@ -255,6 +306,7 @@ window.KosharyShop.SuperFeatures = (function () {
       if (p >= 0.38 && p <= 0.62) {
         this.legendaryReady = true;
         this.legendaryHits += 1;
+        this.totalLegendary = (this.totalLegendary || 0) + 1;
         this.timing.resultText = "🔥 ضربة أسطورية! (×1.85 أرباح)";
         this.timing.resultColor = "#ffca3a";
         this.timing.resultTimer = 1.6;
@@ -563,5 +615,5 @@ window.KosharyShop.SuperFeatures = (function () {
     }
   }
 
-  return { SuperManager };
+  return { SuperManager, CAREER_QUESTS };
 })();

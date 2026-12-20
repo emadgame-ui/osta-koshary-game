@@ -39,6 +39,7 @@
         <button id="langBtn" class="ui-btn lang-btn" type="button" data-i18n="langToggleBtn">English</button>
         <button id="radioBtn" class="ui-btn radio-btn" type="button" title="Cairo Street Radio">📻 صامت</button>
         <button id="themesBtn" class="ui-btn themes-btn" type="button" data-i18n="skins.btn">🎨 الثيمات</button>
+        <button id="questsBtn" class="ui-btn" type="button">📋 المهام</button>
         <button id="openChestBtn" class="ui-btn" type="button">🎁 صندوق (0/3 🔑)</button>
         <button id="expansionHubBtn" class="ui-btn" type="button">📜 الوصفات والإدارة</button>
         <button id="muteBtn" class="ui-btn" type="button" title="Toggle Sound (M)">الصوت: يعمل</button>
@@ -199,6 +200,20 @@
               <button id="startResetBtn" class="danger-btn" type="button" data-i18n="resetBtn" hidden>إعادة ضبط
                 التقدم</button>
             </div>
+          </div>
+        </section>
+
+        <!-- QUESTS & DAILY MISSIONS OVERLAY -->
+        <section id="questsOverlay" class="overlay" aria-modal="true">
+          <div class="card coop-card" style="max-width:540px;text-align:right;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <h2 style="margin:0;">📋 المهام والجوائز</h2>
+              <button id="questsCloseBtn" class="ui-btn close-btn" type="button">إغلاق</button>
+            </div>
+            <h3 style="margin:6px 0;">🏆 مهام الإنجاز (كاش + مفاتيح + RP)</h3>
+            <div id="careerQuestsList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+            <h3 style="margin:6px 0;">☀️ مهام اليوم</h3>
+            <div id="quickDailyMissionsList" style="display:flex;flex-direction:column;gap:6px;"></div>
           </div>
         </section>
 

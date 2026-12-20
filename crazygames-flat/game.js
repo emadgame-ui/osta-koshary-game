@@ -3683,6 +3683,70 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  const questsBtn = document.getElementById("questsBtn");
+  const questsOverlay = document.getElementById("questsOverlay");
+  const questsCloseBtn = document.getElementById("questsCloseBtn");
+
+  function renderQuestsModal() {
+    const rtl = I18n.isRTL();
+    const careerEl = document.getElementById("careerQuestsList");
+    const dailyEl = document.getElementById("quickDailyMissionsList");
+    if (careerEl) {
+      careerEl.innerHTML = "";
+      for (const q of window.KosharyShop.SuperFeatures.CAREER_QUESTS || []) {
+        const claimed = superFx.claimedQuests.includes(q.id);
+        const prog = Math.min(q.target, superFx.getQuestProgress(q.id, game, features, expansion));
+        const ready = !claimed && prog >= q.target;
+        const row = document.createElement("div");
+        row.style.cssText = `display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:${claimed ? "rgba(16,185,129,0.16)" : "rgba(255,255,255,0.06)"};`;
+        const left = document.createElement("div");
+        left.innerHTML = `<strong>${q.icon} ${rtl ? q.ar : q.en}</strong> <small>(${prog}/${q.target})</small><br><small>+${q.cash} ${rtl ? "ج.م" : "EGP"} • +${q.keys} 🔑 • +${q.rp} RP</small>`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = ready ? "primary-btn" : "ui-btn";
+        btn.style.padding = "5px 10px";
+        btn.disabled = !ready;
+        btn.textContent = claimed ? (rtl ? "✅ تم" : "✅ Done") : ready ? (rtl ? "استلم 🎁" : "Claim 🎁") : `${prog}/${q.target}`;
+        btn.addEventListener("click", () => {
+          const res = superFx.claimQuest(q.id, game, features, expansion);
+          if (res) {
+            soundFX.playUpgrade();
+            saveProgress();
+            updateSummaryChip();
+            renderSidePanel();
+            syncChestBtn();
+            syncRankBadge();
+            renderQuestsModal();
+          }
+        });
+        row.appendChild(left);
+        row.appendChild(btn);
+        careerEl.appendChild(row);
+      }
+    }
+    if (dailyEl) {
+      dailyEl.innerHTML = "";
+      for (const m of features.missions || []) {
+        const row = document.createElement("div");
+        row.style.cssText = `display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:${m.claimed ? "rgba(16,185,129,0.16)" : "rgba(255,255,255,0.06)"};`;
+        row.innerHTML = `<span>${m.icon} ${I18n.t(`missions.${m.id}`)} (+${m.reward} ${rtl ? "ج.م" : "EGP"})</span><strong>${m.claimed ? "✅" : `${m.progress}/${m.target}`}</strong>`;
+        dailyEl.appendChild(row);
+      }
+    }
+  }
+
+  if (questsBtn && questsOverlay) {
+    questsBtn.addEventListener("click", () => {
+      renderQuestsModal();
+      showOverlay(questsOverlay);
+    });
+  }
+  if (questsCloseBtn && questsOverlay) {
+    questsCloseBtn.addEventListener("click", () => {
+      showOverlay(game.state === STATE.PLAYING ? null : startOverlay);
+    });
+  }
+
   const rankBadgePill = document.getElementById("rankBadgePill");
   function syncRankBadge() {
     if (!rankBadgePill) return;
