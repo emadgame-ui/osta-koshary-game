@@ -1589,11 +1589,11 @@ body {
   display: none;
   position: absolute;
   bottom: max(12px, env(safe-area-inset-bottom));
-  left: max(12px, env(safe-area-inset-left));
+  left: max(60px, calc(env(safe-area-inset-left) + 54px));
   z-index: 26;
   gap: 6px;
   flex-wrap: wrap;
-  max-width: 72%;
+  max-width: 65%;
 }
 
 .mobile-quick-bar[hidden] {
