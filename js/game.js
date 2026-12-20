@@ -2804,7 +2804,21 @@ window.KosharyShop = window.KosharyShop || {};
       if (counter.isBowlHot()) {
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
-      const earned = awardSuccessfulServe(adjustedEarned);
+      let dessertExtra = 0;
+      if (!servedCust || !servedCust.isBlessing) {
+        if (servedIngs.includes("rozBelLaban")) dessertExtra += 25 * ((game.upgrades.rozBelLaban || 1) >= 2 ? 1.3 : 1);
+        if (servedIngs.includes("omAli")) dessertExtra += 35 * ((game.upgrades.omAli || 1) >= 2 ? 1.3 : 1);
+        if (servedIngs.includes("qashouta")) dessertExtra += 50 * ((game.upgrades.qashouta || 1) >= 2 ? 1.3 : 1);
+        dessertExtra = Math.round(dessertExtra);
+      }
+      const earned = awardSuccessfulServe(adjustedEarned) + dessertExtra;
+      if (dessertExtra > 0) {
+        game.wallet += dessertExtra;
+        game.dayCash += dessertExtra;
+        game.totalCash += dessertExtra;
+        if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+        updateSummaryChip();
+      }
       superFx.onServe(I18n.isRTL(), game, particles, soundFX);
       if (game.combo > 0 && game.combo % 10 === 0) {
         superFx.addRankRP(5);
