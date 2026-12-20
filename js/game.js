@@ -1131,6 +1131,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.dayStartWallet = game.wallet;
+    const reportBox = document.getElementById("dayReportBox");
+    if (reportBox) reportBox.hidden = true;
     game.dayGoal = CONFIG.getDayGoal(1);
     game.dayBowls = 0;
     game.wallet = 0;
@@ -1167,6 +1170,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.dayStartWallet = game.wallet;
+    const reportBox = document.getElementById("dayReportBox");
+    if (reportBox) reportBox.hidden = true;
     game.dayGoal = CONFIG.getDayGoal(1);
     game.dayBowls = 0;
     game.wallet = 0;
@@ -1233,6 +1239,9 @@ window.KosharyShop = window.KosharyShop || {};
     if (stayInMenu) {
       game.dayGoal = CONFIG.getDayGoal(1);
       game.dayCash = 0;
+    game.dayStartWallet = game.wallet;
+    const reportBox = document.getElementById("dayReportBox");
+    if (reportBox) reportBox.hidden = true;
       counter.resetDay(game.upgrades, false);
       customers.resetDay();
       helpers.resetDay();
@@ -2063,6 +2072,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.feverAdUsedToday = false;
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
+    game.dayStartWallet = game.wallet;
+    const reportBox = document.getElementById("dayReportBox");
+    if (reportBox) reportBox.hidden = true;
     game.dayBowls = 0;
     game.dayGoal = Math.max(250, game.bestRushScore);
     game.goalBonusClaimed = false;
@@ -2100,6 +2112,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.dayStartWallet = game.wallet;
+    const reportBox = document.getElementById("dayReportBox");
+    if (reportBox) reportBox.hidden = true;
     game.dayBowls = 0;
     game.dayGoal = CONFIG.getDayGoal(dayNum);
     game.goalBonusClaimed = false;
@@ -3368,6 +3383,24 @@ window.KosharyShop = window.KosharyShop || {};
     themesBtn.addEventListener("click", () => {
       renderFeaturesDrawer();
       showOverlay(featuresOverlay);
+    });
+  }
+  const dayReportBtn = document.getElementById("dayReportBtn");
+  const dayReportBox = document.getElementById("dayReportBox");
+  if (dayReportBtn && dayReportBox) {
+    dayReportBtn.addEventListener("click", () => {
+      dayReportBox.hidden = !dayReportBox.hidden;
+      if (!dayReportBox.hidden) {
+        const startW = game.dayStartWallet ?? game.wallet;
+        const spent = Math.max(0, startW + game.dayCash - game.wallet);
+        const net = game.dayCash - spent;
+        dayReportBox.innerHTML = `
+          <div>🥣 <strong>عدد الطلبات:</strong> ${game.dayBowls} طلب</div>
+          <div>💰 <strong>مكسب الطلبات:</strong> <span style="color:#34d399;">+${game.dayCash} ج.م</span></div>
+          <div>💸 <strong>المصروفات (مخزون/تطويرات):</strong> <span style="color:#f87171;">-${spent} ج.م</span></div>
+          <div>📈 <strong>صافي الربح:</strong> <strong style="color:${net >= 0 ? "#fbbf24" : "#f87171"};">${net >= 0 ? "+" : ""}${net} ج.م</strong></div>
+        `;
+      }
     });
   }
   if (featuresCloseBtn) {
