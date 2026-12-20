@@ -6,9 +6,10 @@
 window.KosharyShop = window.KosharyShop || {};
 
 (function () {
-  const BROKER_URLS = [
-    "wss://broker.emqx.io:8084/mqtt",
-    "wss://broker.hivemq.com:8884/mqtt",
+  const BROKER_CONFIGS = [
+    { url: "wss://public.cloud.shiftr.io", username: "public", password: "public" },
+    { url: "wss://broker.emqx.io:8084/mqtt", username: "", password: "" },
+    { url: "wss://broker.hivemq.com:8884/mqtt", username: "", password: "" },
   ];
 
   function encodeUtf8(str) {
@@ -42,10 +43,21 @@ window.KosharyShop = window.KosharyShop || {};
     return out;
   }
 
-  function buildConnectPacket(clientId) {
-    const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30]; // MQTT 3.1.1, CleanSession, KeepAlive 30s
+  function buildConnectPacket(clientId, username = "", password = "") {
+    const hasUser = Boolean(username);
+    const hasPass = Boolean(password);
+    const flags = 0x02 | (hasUser ? 0x80 : 0) | (hasPass ? 0x40 : 0);
+    const vh = [0, 4, 77, 81, 84, 84, 4, flags, 0, 30]; // MQTT 3.1.1, CleanSession, KeepAlive 30s
     const cid = encodeUtf8(clientId);
     const payload = [cid.length >> 8, cid.length & 0xff, ...cid];
+    if (hasUser) {
+      const u = encodeUtf8(username);
+      payload.push(u.length >> 8, u.length & 0xff, ...u);
+    }
+    if (hasPass) {
+      const p = encodeUtf8(password);
+      payload.push(p.length >> 8, p.length & 0xff, ...p);
+    }
     const rem = encodeRemainingLength(vh.length + payload.length);
     return new Uint8Array([0x10, ...rem, ...vh, ...payload]);
   }
@@ -410,7 +422,8 @@ window.KosharyShop = window.KosharyShop || {};
         this._setStatus("error", "network");
         return;
       }
-      const url = BROKER_URLS[this.brokerIndex % BROKER_URLS.length];
+      const cfg = BROKER_CONFIGS[this.brokerIndex % BROKER_CONFIGS.length];
+      const url = cfg.url;
       const clientId = `ok-${this.role}-${this.playerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}-${this.tabNonce}-${Date.now().toString(36).slice(-4)}`;
       CoopManager.log("Connecting WSS relay:", url);
 
@@ -434,7 +447,7 @@ window.KosharyShop = window.KosharyShop || {};
 
       ws.onopen = () => {
         if (this.ws !== ws) return;
-        ws.send(buildConnectPacket(clientId));
+        ws.send(buildConnectPacket(clientId, cfg.username, cfg.password));
       };
 
       ws.onmessage = (ev) => {
@@ -459,7 +472,7 @@ window.KosharyShop = window.KosharyShop || {};
         this.mqttReady = false;
         this._stopTimers();
         if (this.role === "solo") return;
-        if (!this.handshakeDone && this.brokerIndex < BROKER_URLS.length - 1) {
+        if (!this.handshakeDone && this.brokerIndex < BROKER_CONFIGS.length - 1) {
           this.brokerIndex += 1;
           this._connectBroker();
         } else if (this.role === "guest") {
@@ -475,7 +488,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     _handleBrokerFailure() {
-      if (this.brokerIndex < BROKER_URLS.length - 1) {
+      if (this.brokerIndex < BROKER_CONFIGS.length - 1) {
         this.brokerIndex += 1;
         this._connectBroker();
       } else {
