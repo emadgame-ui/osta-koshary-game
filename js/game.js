@@ -2890,6 +2890,9 @@ window.KosharyShop = window.KosharyShop || {};
     if (result.accurate) {
       const earned = awardSuccessfulServe(result.earned);
       helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
+      const rx = result.x || 512;
+      const ry = (result.y || 320) - 135;
+      particles.addReaction(rx, ry, I18n.t("helpers.deliveryReward", { cash: earned }), "#38d399", 1.08);
     } else {
       game.combo = 0;
     game.feverTimer = 0;

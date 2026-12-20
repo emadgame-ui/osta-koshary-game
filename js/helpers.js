@@ -446,11 +446,9 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
       r.mood = "done";
       r.exitTimer = 0.6;
-      const msg = window.KosharyShop.I18n.t("helpers.deliveryReward", { cash: earned });
       particles.emitCoins(r.x, r.y - 60, 18);
-      particles.addReaction(r.x, r.y - 135, msg, "#38d399", 1.08);
       soundFX.playCashRegister();
-      return { accurate: true, earned, orderNum: r.orderNum };
+      return { accurate: true, earned, orderNum: r.orderNum, x: r.x, y: r.y };
     }
 
     particles.addReaction(r.x, r.y - 135, window.KosharyShop.I18n.t("reactions.serveWrong"), "#ff595e", 0.95);
