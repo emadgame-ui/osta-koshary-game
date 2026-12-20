@@ -1645,6 +1645,19 @@ window.KosharyShop = window.KosharyShop || {};
       upgrades: { ...game.upgrades },
       activeSlotIndex: counter.activeSlotIndex,
       takleyaStock: counter.takleyaStock,
+      hasGoldenTakleya: Boolean(counter.hasGoldenTakleya),
+      takleyaPan: {
+        state: counter.takleyaPan.state,
+        timer: Number((counter.takleyaPan.timer || 0).toFixed(2)),
+        fryTime: counter.takleyaPan.fryTime,
+        burnTime: counter.takleyaPan.burnTime,
+      },
+      potHeat: { ...counter.potHeat },
+      cartBroken: Boolean(counter.cartBroken),
+      tipJarCoins: counter.tipJar ? counter.tipJar.coins : 0,
+      feverActive: Boolean(counter.feverActive),
+      cartName: features.cartName || "",
+      dailySpecial: features.dailySpecial || null,
       stock: counter.getStockSnapshot(),
       deliveries: supply.serialize(),
       activeEvent: events.serialize(),
@@ -1734,7 +1747,35 @@ window.KosharyShop = window.KosharyShop || {};
     if (typeof snap.breatherTimer === "number") {
       customers.breatherTimer = snap.breatherTimer;
     }
-    counter.activeSlotIndex = snap.activeSlotIndex || 0;
+    // Keep Guest's activeSlotIndex local so Host & Guest can work on different bowls simultaneously
+    if (counter.activeSlotIndex >= (counter.unlockedSlotCount || 1)) {
+      counter.activeSlotIndex = 0;
+    }
+    if (typeof snap.hasGoldenTakleya === "boolean") {
+      counter.hasGoldenTakleya = snap.hasGoldenTakleya;
+    }
+    if (snap.takleyaPan && typeof snap.takleyaPan === "object") {
+      counter.takleyaPan.state = snap.takleyaPan.state || "idle";
+      counter.takleyaPan.timer = Number(snap.takleyaPan.timer) || 0;
+    }
+    if (snap.potHeat && typeof snap.potHeat === "object") {
+      Object.assign(counter.potHeat, snap.potHeat);
+    }
+    if (typeof snap.cartBroken === "boolean") {
+      counter.cartBroken = snap.cartBroken;
+    }
+    if (typeof snap.tipJarCoins === "number" && counter.tipJar) {
+      counter.tipJar.coins = snap.tipJarCoins;
+    }
+    if (typeof snap.feverActive === "boolean") {
+      counter.feverActive = snap.feverActive;
+    }
+    if (typeof snap.cartName === "string") {
+      features.cartName = snap.cartName;
+    }
+    if ("dailySpecial" in snap) {
+      features.dailySpecial = snap.dailySpecial;
+    }
 
     if (prevUpgrades !== JSON.stringify(game.upgrades)) {
       counter.setLayout(view.isPortrait, view.worldW, view.worldH);
@@ -3396,6 +3437,24 @@ window.KosharyShop = window.KosharyShop || {};
       counter.time += dt;
       customers.time += dt;
       helpers.time += dt;
+      if (counter.bowlStack.bounce > 0) counter.bowlStack.bounce = Math.max(0, counter.bowlStack.bounce - dt * 5);
+      if (counter.trashBin.bounce > 0) counter.trashBin.bounce = Math.max(0, counter.trashBin.bounce - dt * 5);
+      for (const p of counter.pots) {
+        if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 6);
+      }
+      for (const slot of counter.slots) {
+        if (slot.bounce > 0) slot.bounce = Math.max(0, slot.bounce - dt * 5);
+        if (slot.pouring && slot.pouring.timer > 0) {
+          slot.pouring.timer = Math.max(0, slot.pouring.timer - dt);
+        }
+      }
+      for (const c of customers.slots) {
+        if (!c) continue;
+        c.enterAnim = Math.min(1, (c.enterAnim || 0) + dt * 4.5);
+        if (c.mood === "waiting" && c.patience > 0) {
+          c.patience = Math.max(0, c.patience - dt * 0.85);
+        }
+      }
       for (const d of supply.deliveries) {
         d.remaining = Math.max(0, d.remaining - dt);
       }
