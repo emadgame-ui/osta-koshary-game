@@ -3732,6 +3732,21 @@ window.KosharyShop = window.KosharyShop || {};
   const mintTeaBtn = document.getElementById("mintTeaBtn");
   const happyHourBtn = document.getElementById("happyHourBtn");
 
+  const mobQuickBar = document.getElementById("mobileQuickBar");
+  const mobSizeBtn = document.getElementById("mobSizeBtn");
+  const mobTakeawayBtn = document.getElementById("mobTakeawayBtn");
+  const mobTeaBtn = document.getElementById("mobTeaBtn");
+  const mobHappyBtn = document.getElementById("mobHappyBtn");
+  const mobLegendaryBtn = document.getElementById("mobLegendaryBtn");
+  const mobSabotageBtn = document.getElementById("mobSabotageBtn");
+
+  if (mobSizeBtn && bowlSizeBtn) mobSizeBtn.addEventListener("click", () => bowlSizeBtn.click());
+  if (mobTakeawayBtn && takeawayBtn) mobTakeawayBtn.addEventListener("click", () => takeawayBtn.click());
+  if (mobTeaBtn && mintTeaBtn) mobTeaBtn.addEventListener("click", () => mintTeaBtn.click());
+  if (mobHappyBtn && happyHourBtn) mobHappyBtn.addEventListener("click", () => happyHourBtn.click());
+  if (mobLegendaryBtn && legendaryHitBtn) mobLegendaryBtn.addEventListener("click", () => legendaryHitBtn.click());
+  if (mobSabotageBtn && sabotageBtn) mobSabotageBtn.addEventListener("click", () => sabotageBtn.click());
+
   if (bowlSizeBtn) {
     bowlSizeBtn.addEventListener("click", () => {
       if (game.state !== STATE.PLAYING) return;
@@ -3740,6 +3755,7 @@ window.KosharyShop = window.KosharyShop || {};
         soundFX.playClick();
         const label = sz === "jumbo" ? "كبير" : sz === "small" ? "صغير" : "وسط";
         bowlSizeBtn.textContent = `📏 حجم: ${label} (Q)`;
+        if (mobSizeBtn) mobSizeBtn.textContent = `📏 ${label}`;
       }
     });
   }
@@ -3750,6 +3766,7 @@ window.KosharyShop = window.KosharyShop || {};
       if (tw !== null) {
         soundFX.playClick();
         takeawayBtn.classList.toggle("active", tw);
+        if (mobTakeawayBtn) mobTakeawayBtn.classList.toggle("active", tw);
       }
     });
   }
@@ -4023,6 +4040,16 @@ window.KosharyShop = window.KosharyShop || {};
       if (!sabotageBtn.hidden) {
         sabotageBtn.textContent = `💣 مقلب (${superFx.versus.sabotageCharge}/5)`;
         sabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+      }
+    }
+    if (mobQuickBar) {
+      mobQuickBar.hidden = game.state !== STATE.PLAYING;
+    }
+    if (mobSabotageBtn) {
+      mobSabotageBtn.hidden = !superFx.versus.active || game.state !== STATE.PLAYING;
+      if (!mobSabotageBtn.hidden) {
+        mobSabotageBtn.textContent = `💣 ${superFx.versus.sabotageCharge}/5`;
+        mobSabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
       }
     }
     helpers.update(

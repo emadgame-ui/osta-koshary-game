@@ -1584,6 +1584,56 @@ body {
   display: none;
 }
 
+.mobile-quick-bar {
+  display: none;
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 26;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-width: 72%;
+}
+
+.mobile-quick-bar[hidden] {
+  display: none !important;
+}
+
+:root[data-device="mobile"] .mobile-quick-bar,
+.stage-wrapper.is-fullscreen .mobile-quick-bar,
+.stage-wrapper:fullscreen .mobile-quick-bar {
+  display: flex;
+}
+
+@media (max-width: 900px) {
+  .mobile-quick-bar {
+    display: flex;
+  }
+}
+
+.mob-q-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 2px solid #1a110d;
+  background: rgba(255, 246, 229, 0.94);
+  color: #1a110d;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.82rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 #1a110d;
+}
+
+.mob-q-btn.active {
+  background: #ffca3a;
+}
+
+.mob-q-btn[hidden] {
+  display: none !important;
+}
+
 .rush-start-btn {
   background: linear-gradient(135deg, #ff595e, #ff9f1c);
   color: #fff;
