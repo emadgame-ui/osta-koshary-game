@@ -2911,6 +2911,14 @@ window.KosharyShop = window.KosharyShop || {};
     soundFX.unlock();
     const { x, y } = getCanvasPos(e.clientX, e.clientY);
 
+    const barHit = superFx.tryHitTimingBar(x, y, view.isPortrait);
+    if (barHit) {
+      if (barHit === "legendary") soundFX.playUpgrade();
+      else if (barHit === "good") soundFX.playCash();
+      else soundFX.playClick();
+      return;
+    }
+
     const cleanedSpill = expansion.tryCleanSpillAt(x, y);
     if (cleanedSpill) {
       game.wallet += 5;

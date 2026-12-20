@@ -41,7 +41,7 @@ window.KosharyShop.SuperFeatures = (function () {
   class SuperManager {
     constructor() {
       // 1. Legendary Timing Bar
-      this.timing = { active: false, pos: 0, dir: 1, speed: 1.65, resultTimer: 0, resultText: "", resultColor: "#ffca3a" };
+      this.timing = { active: false, pos: 0, dir: 1, speed: 0.95, timer: 0, resultTimer: 0, resultText: "", resultColor: "#ffca3a" };
       this.legendaryReady = false;
       this.legendaryHits = 0;
 
@@ -127,6 +127,19 @@ window.KosharyShop.SuperFeatures = (function () {
       this.timing.active = true;
       this.timing.pos = 0.05;
       this.timing.dir = 1;
+      this.timing.timer = 8.0;
+      return null;
+    }
+
+    tryHitTimingBar(x, y, isPortrait) {
+      if (!this.timing.active) return null;
+      const bw = 280;
+      const bh = 36;
+      const bx = (isPortrait ? 270 : 512) - bw / 2;
+      const by = (isPortrait ? 210 : 240) - 8;
+      if (x >= bx - 16 && x <= bx + bw + 16 && y >= by - 16 && y <= by + bh + 16) {
+        return this.resolveTimingBar();
+      }
       return null;
     }
 
@@ -134,16 +147,16 @@ window.KosharyShop.SuperFeatures = (function () {
       if (!this.timing.active) return null;
       this.timing.active = false;
       const p = this.timing.pos;
-      if (p >= 0.41 && p <= 0.59) {
+      if (p >= 0.38 && p <= 0.62) {
         this.legendaryReady = true;
         this.legendaryHits += 1;
-        this.timing.resultText = "🔥 ضربة أسطورية! (×2 أرباح)";
+        this.timing.resultText = "🔥 ضربة أسطورية! (×1.85 أرباح)";
         this.timing.resultColor = "#ffca3a";
         this.timing.resultTimer = 1.6;
         this.viewers += 120;
         return "legendary";
       }
-      if (p >= 0.28 && p <= 0.72) {
+      if (p >= 0.22 && p <= 0.78) {
         this.timing.resultText = "✨ توقيت حلو! (+20%)";
         this.timing.resultColor = "#38d399";
         this.timing.resultTimer = 1.2;
@@ -213,6 +226,10 @@ window.KosharyShop.SuperFeatures = (function () {
     update(dt, game, customers, counter, expansion, isArabic, soundFX, particles) {
       // Timing bar oscillation
       if (this.timing.active) {
+        this.timing.timer -= dt;
+        if (this.timing.timer <= 0) {
+          this.timing.active = false;
+        }
         this.timing.pos += this.timing.dir * this.timing.speed * dt;
         if (this.timing.pos >= 1) {
           this.timing.pos = 1;
@@ -373,12 +390,12 @@ window.KosharyShop.SuperFeatures = (function () {
         ctx.beginPath();
         ctx.roundRect(bx, by, bw, bh, 8);
         ctx.fill();
-        // Good zone (28%..72%)
+        // Good zone (22%..78%)
         ctx.fillStyle = "#10b981";
-        ctx.fillRect(bx + bw * 0.28, by, bw * 0.44, bh);
-        // Gold sweet spot (41%..59%)
+        ctx.fillRect(bx + bw * 0.22, by, bw * 0.56, bh);
+        // Gold sweet spot (38%..62%)
         ctx.fillStyle = "#fbbf24";
-        ctx.fillRect(bx + bw * 0.41, by, bw * 0.18, bh);
+        ctx.fillRect(bx + bw * 0.38, by, bw * 0.24, bh);
         // Moving needle
         const nx = bx + bw * this.timing.pos;
         ctx.fillStyle = "#ffffff";
