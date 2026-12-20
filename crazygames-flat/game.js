@@ -3350,10 +3350,18 @@ window.KosharyShop = window.KosharyShop || {};
     }
   });
   pauseBtn.addEventListener("click", togglePause);
+  const bgMusic = new Audio("music.mp3");
+  bgMusic.loop = true;
+  bgMusic.volume = 0.55;
   if (radioBtn) {
     radioBtn.addEventListener("click", () => {
-      soundFX.cycleRadio();
-      syncRadioLabel();
+      if (bgMusic.paused) {
+        bgMusic.play().catch(() => {});
+        radioBtn.textContent = "📻 شغال";
+      } else {
+        bgMusic.pause();
+        radioBtn.textContent = "📻 صامت";
+      }
     });
   }
   if (themesBtn) {
