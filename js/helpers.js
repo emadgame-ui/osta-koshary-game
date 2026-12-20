@@ -293,10 +293,9 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Prep Assistant (Sobey), Master Chef & AI Robo-Chef: actively preps & serves bowls
-    // Disabled in challenge modes (e.g. 3-minute rush challenge)
+    // 1. Prep Assistant (Sobey) removed from game; Master Chef & AI Robo-Chef remain for late-game
     const isChallenge = Boolean(options && options.isChallenge);
-    const prepLvl = isChallenge ? 0 : (upgrades.prepAssistant || 0);
+    const prepLvl = 0;
     const chefLvl = isChallenge ? 0 : (upgrades.masterChef || 0);
     const hasQuantum = !isChallenge && (upgrades.quantumKitchen || 0) > 0;
     const hasRobo = !isChallenge && ((upgrades.aiRoboChef || 0) > 0 || hasQuantum);
@@ -475,9 +474,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     const isChallenge = Boolean(options && options.isChallenge);
     if ((upgrades.cashierHelper || 0) > 0) {
       this._drawCashier(ctx);
-    }
-    if (!isChallenge && (upgrades.prepAssistant || 0) > 0) {
-      this._drawPrepAssistant(ctx);
     }
     if (Math.max(upgrades.deliveryRider || 0, upgrades.foodApp || 0) > 0 && this.riderOrder) {
       this._drawDeliveryRider(ctx, this.riderOrder, activeBowlIngredients);

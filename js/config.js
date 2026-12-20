@@ -203,15 +203,6 @@ window.KosharyShop.CONFIG = {
   UPGRADES: [
     // Helpers
     {
-      id: "prepAssistant",
-      category: "helpers",
-      icon: "👨‍🍳",
-      name: "Prep Assistant (Sobey)",
-      desc: "Actively preps orders, refills Takleya & reduces mistake penalties.",
-      maxLevel: 3,
-      costs: [85, 155, 240],
-    },
-    {
       id: "cashierHelper",
       category: "helpers",
       icon: "😎",

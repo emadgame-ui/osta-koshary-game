@@ -1374,7 +1374,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (supply.activeTab === "app") {
       const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
-      const hasSobey = (game.upgrades.prepAssistant || 0) >= 2;
+      const hasSobey = false;
       const r = helpers.riderOrder;
       let html = `<div style="padding:10px;display:flex;flex-direction:column;gap:8px;">`;
       if (!hasApp) {
@@ -2420,7 +2420,7 @@ window.KosharyShop = window.KosharyShop || {};
     const queueSave = Math.max(0.4, 1 - (game.upgrades.digitalQueue || 0) * 0.25);
     adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)) * queueSave);
 
-    const sobeyLvl = game.rushMode ? 0 : (game.upgrades.prepAssistant || 0);
+    const sobeyLvl = 0;
     game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
     game.shakeTimer = 0.22;
 
