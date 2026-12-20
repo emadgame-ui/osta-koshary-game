@@ -1,576 +1,534 @@
 /**
  * coop.js
- * Serverless P2P Online Co-op Manager using PeerJS (WebRTC DataChannel).
- * Includes:
- *  - Persistent per-browser playerId (crypto.randomUUID / fallback)
- *  - Multi-STUN ICE config + optional TURN override (window.KOSHARY_TURN_SERVERS)
- *  - Automatic PeerJS CDN fallback loader (unpkg -> jsdelivr)
- *  - 12s connection & handshake timeouts so UI never hangs on "Connecting"
- *  - Explicit hello <-> welcome handshake + toggleable debug logging
+ * Reliable Online Co-op Manager using MQTT-over-WebSocket (WSS port 443).
+ * Works across mobile data, Wi-Fi, NATs, GitHub Pages, and file:// without STUN/TURN/PeerJS issues.
  */
 window.KosharyShop = window.KosharyShop || {};
 
-window.KosharyShop.CoopManager = class CoopManager {
-  constructor(callbacks = {}) {
-    this.role = "solo"; // "solo" | "host" | "guest"
-    this.status = "off"; // "off" | "connecting" | "waiting" | "connected" | "reconnecting" | "disconnected" | "error"
-    this.roomCode = "";
-    this.peer = null;
-    this.conn = null;
-    this.callbacks = callbacks;
+(function () {
+  const BROKER_URLS = [
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://broker.hivemq.com:8884/mqtt",
+  ];
 
-    this.playerId = CoopManager.getOrCreatePlayerId();
-    this.tabNonce = Math.random().toString(36).slice(2, 6);
-    this.localProfile = CoopManager.loadLocalProfile(this.playerId);
-    this.partnerProfile = null;
-    this.handshakeDone = false;
-
-    this._connectTimeoutTimer = null;
-    this._heartbeatTimer = null;
-    this._reconnectTimer = null;
-    this._reconnectAttempts = 0;
-    this._maxReconnects = 3;
-    this._lastPongAt = 0;
-    this._lastSnapshotAt = 0;
-  }
-
-  static FRIENDS_KEY = "ostaKosharySavedFriends";
-  static PLAYER_ID_KEY = "ostaKosharyPlayerId";
-  static PROFILE_KEY_PREFIX = "ostaKosharyCoopProfile_";
-  static CONNECT_TIMEOUT_MS = 22000;
-  static DEBUG = true;
-
-  static log(...args) {
-    if (CoopManager.DEBUG && typeof console !== "undefined" && console.log) {
-      console.log("[KosharyCoop]", ...args);
+  function encodeUtf8(str) {
+    if (typeof TextEncoder !== "undefined") {
+      return new TextEncoder().encode(str);
     }
+    const s = unescape(encodeURIComponent(str));
+    const arr = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i);
+    return arr;
   }
 
-  static warn(...args) {
-    if (CoopManager.DEBUG && typeof console !== "undefined" && console.warn) {
-      console.warn("[KosharyCoop]", ...args);
+  function decodeUtf8(bytes) {
+    if (typeof TextDecoder !== "undefined") {
+      return new TextDecoder().decode(bytes);
     }
+    let s = "";
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(s));
   }
 
-  static setDebug(enabled) {
-    CoopManager.DEBUG = Boolean(enabled);
+  function encodeRemainingLength(len) {
+    const out = [];
+    let x = len;
+    do {
+      let byte = x % 128;
+      x = Math.floor(x / 128);
+      if (x > 0) byte |= 0x80;
+      out.push(byte);
+    } while (x > 0);
+    return out;
   }
 
-  /** Unique persistent identity per browser/device so Laptop & Mobile never collide. */
-  static getOrCreatePlayerId() {
-    try {
-      const existing = localStorage.getItem(CoopManager.PLAYER_ID_KEY);
-      if (existing && existing.length >= 8) return existing;
-
-      let generated = "";
-      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-        generated = crypto.randomUUID();
-      } else {
-        generated =
-          "p-" +
-          Date.now().toString(36) +
-          "-" +
-          Math.random().toString(36).slice(2, 10) +
-          "-" +
-          Math.random().toString(36).slice(2, 6);
-      }
-      localStorage.setItem(CoopManager.PLAYER_ID_KEY, generated);
-      return generated;
-    } catch (_) {
-      return "p-" + Math.random().toString(36).slice(2, 12);
-    }
+  function buildConnectPacket(clientId) {
+    const vh = [0, 4, 77, 81, 84, 84, 4, 2, 0, 30]; // MQTT 3.1.1, CleanSession, KeepAlive 30s
+    const cid = encodeUtf8(clientId);
+    const payload = [cid.length >> 8, cid.length & 0xff, ...cid];
+    const rem = encodeRemainingLength(vh.length + payload.length);
+    return new Uint8Array([0x10, ...rem, ...vh, ...payload]);
   }
 
-  static getIceServers() {
-    const baseServers = [
-      { urls: "stun:stun.l.google.com:19302" },
-      { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun.cloudflare.com:3478" },
-      {
-        urls: "turn:openrelay.metered.ca:80",
-        username: "openrelayproject",
-        credential: "openrelayproject",
-      },
-      {
-        urls: "turn:openrelay.metered.ca:443",
-        username: "openrelayproject",
-        credential: "openrelayproject",
-      },
-      {
-        urls: "turn:openrelay.metered.ca:443?transport=tcp",
-        username: "openrelayproject",
-        credential: "openrelayproject",
-      },
-    ];
-    if (typeof window !== "undefined" && Array.isArray(window.KOSHARY_ICE_SERVERS)) {
-      return [...baseServers, ...window.KOSHARY_ICE_SERVERS];
-    }
-    return baseServers;
+  function buildSubscribePacket(packetId, topic) {
+    const t = encodeUtf8(topic);
+    const vh = [packetId >> 8, packetId & 0xff];
+    const payload = [t.length >> 8, t.length & 0xff, ...t, 0x00]; // QoS 0
+    const rem = encodeRemainingLength(vh.length + payload.length);
+    return new Uint8Array([0x82, ...rem, ...vh, ...payload]);
   }
 
-  static generateCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let code = "";
-    for (let i = 0; i < 6; i++) {
-      code += chars[Math.floor(Math.random() * chars.length)];
-    }
-    return code;
+  function buildPublishPacket(topic, messageStr) {
+    const t = encodeUtf8(topic);
+    const m = encodeUtf8(messageStr);
+    const vh = [t.length >> 8, t.length & 0xff, ...t];
+    const rem = encodeRemainingLength(vh.length + m.length);
+    const out = new Uint8Array(1 + rem.length + vh.length + m.length);
+    let o = 0;
+    out[o++] = 0x30; // PUBLISH QoS 0
+    for (let i = 0; i < rem.length; i++) out[o++] = rem[i];
+    out.set(vh, o);
+    o += vh.length;
+    out.set(m, o);
+    return out;
   }
 
-  static getPeerId(code) {
-    return `osta-koshary-room-${String(code || "").trim().toUpperCase()}`;
-  }
-
-  static extractCode(input) {
-    const raw = String(input || "").trim();
-    if (!raw) return "";
-    const peerMatch = raw.match(/osta-koshary-room-([A-Za-z0-9]{4,10})/i);
-    if (peerMatch && peerMatch[1]) return peerMatch[1].toUpperCase();
-    const match = raw.match(/(?:^|[?&])room=([A-Za-z0-9]{4,10})/i);
-    if (match && match[1]) return match[1].toUpperCase();
-    try {
-      if ((/^https?:\/\//i.test(raw) || raw.includes("room=")) && typeof URL === "function") {
-        const parsed = raw.startsWith("http")
-          ? new URL(raw)
-          : new URL(raw.startsWith("?") ? `https://example.com/${raw}` : `https://example.com/?${raw}`);
-        const roomParam = (parsed.searchParams.get("room") || "").trim().toUpperCase();
-        if (/^[A-Z0-9]{4,10}$/.test(roomParam)) return roomParam;
-      }
-    } catch (_) {}
-    const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    return clean.length >= 4 && clean.length <= 10 ? clean : "";
-  }
-
-  static getCodeFromURL() {
-    try {
-      if (typeof window === "undefined" || !window.location) return "";
-      const params = new URLSearchParams(window.location.search || "");
-      const raw = (params.get("room") || "").trim().toUpperCase();
-      return /^[A-Z0-9]{4,10}$/.test(raw) ? raw : "";
-    } catch (_) {
-      return "";
-    }
-  }
-
-  static loadLocalProfile(playerId) {
-    try {
-      const raw = localStorage.getItem(CoopManager.PROFILE_KEY_PREFIX + playerId);
-      if (raw) {
-        const p = JSON.parse(raw);
-        if (p && typeof p === "object") {
-          return {
-            playerId,
-            name: String(p.name || "").slice(0, 18),
-            station: ["prep", "serve", "all"].includes(p.station) ? p.station : "all",
-          };
+  function parseMqttPackets(buf, onPacket) {
+    let offset = 0;
+    while (offset < buf.length) {
+      if (offset + 2 > buf.length) break;
+      const header = buf[offset];
+      const type = header >> 4;
+      let mult = 1;
+      let remLen = 0;
+      let pos = offset + 1;
+      let complete = true;
+      while (true) {
+        if (pos >= buf.length) {
+          complete = false;
+          break;
         }
+        const b = buf[pos++];
+        remLen += (b & 0x7f) * mult;
+        if ((b & 0x80) === 0) break;
+        mult *= 128;
       }
-    } catch (_) {}
-    return { playerId, name: "", station: "all" };
-  }
-
-  static saveLocalProfile(playerId, profile) {
-    try {
-      localStorage.setItem(CoopManager.PROFILE_KEY_PREFIX + playerId, JSON.stringify(profile));
-    } catch (_) {}
-  }
-
-  static _sortFriends(list) {
-    return list.slice().sort((a, b) => {
-      const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
-      if (favDiff !== 0) return favDiff;
-      return (b.savedAt || 0) - (a.savedAt || 0);
-    });
-  }
-
-  static getSavedFriends() {
-    try {
-      const raw = localStorage.getItem(CoopManager.FRIENDS_KEY);
-      const list = raw ? JSON.parse(raw) : [];
-      return Array.isArray(list) ? CoopManager._sortFriends(list) : [];
-    } catch (_) {
-      return [];
+      if (!complete || pos + remLen > buf.length) break;
+      const body = buf.subarray(pos, pos + remLen);
+      onPacket(type, header, body);
+      offset = pos + remLen;
     }
+    return offset;
   }
 
-  static _persistFriends(list) {
-    const sorted = CoopManager._sortFriends(list);
-    try {
-      localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(sorted));
-    } catch (_) {}
-    return sorted;
-  }
+  window.KosharyShop.CoopManager = class CoopManager {
+    constructor(callbacks = {}) {
+      this.role = "solo"; // "solo" | "host" | "guest"
+      this.status = "off"; // "off" | "connecting" | "waiting" | "connected" | "reconnecting" | "disconnected" | "error"
+      this.roomCode = "";
+      this.ws = null;
+      this.rxBuffer = new Uint8Array(0);
+      this.packetId = 1;
+      this.brokerIndex = 0;
+      this.mqttReady = false;
+      this.callbacks = callbacks;
 
-  static saveFriend(name, code, favorite = null) {
-    const cleanCode = CoopManager.extractCode(code);
-    if (!cleanCode) return CoopManager.getSavedFriends();
-    const existing = CoopManager.getSavedFriends().find((f) => f.code === cleanCode);
-    const cleanName = String(name || "").trim().slice(0, 20) || (existing ? existing.name : cleanCode);
-    const isFav = favorite !== null ? Boolean(favorite) : Boolean(existing && existing.favorite);
-    const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
-    list.unshift({ name: cleanName, code: cleanCode, favorite: isFav, savedAt: Date.now() });
-    if (list.length > 10) list.length = 10;
-    return CoopManager._persistFriends(list);
-  }
+      this.playerId = CoopManager.getOrCreatePlayerId();
+      this.tabNonce = Math.random().toString(36).slice(2, 6);
+      this.localProfile = CoopManager.loadLocalProfile(this.playerId);
+      this.partnerProfile = null;
+      this.handshakeDone = false;
 
-  static renameFriend(code, newName) {
-    const cleanCode = CoopManager.extractCode(code);
-    const cleanName = String(newName || "").trim().slice(0, 20);
-    if (!cleanCode || !cleanName) return CoopManager.getSavedFriends();
-    const list = CoopManager.getSavedFriends().map((f) =>
-      f.code === cleanCode ? { ...f, name: cleanName } : f
-    );
-    return CoopManager._persistFriends(list);
-  }
-
-  static toggleFavoriteFriend(code) {
-    const cleanCode = CoopManager.extractCode(code);
-    if (!cleanCode) return CoopManager.getSavedFriends();
-    const list = CoopManager.getSavedFriends().map((f) =>
-      f.code === cleanCode ? { ...f, favorite: !f.favorite } : f
-    );
-    return CoopManager._persistFriends(list);
-  }
-
-  static removeFriend(code) {
-    const cleanCode = CoopManager.extractCode(code);
-    const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
-    return CoopManager._persistFriends(list);
-  }
-
-  /** Dynamically ensures PeerJS is loaded (falls back to jsDelivr if primary CDN failed). */
-  ensurePeerLoaded() {
-    if (typeof Peer !== "undefined") return Promise.resolve(true);
-    if (typeof document === "undefined" || !document.createElement || !document.head) {
-      return Promise.resolve(false);
+      this._connectTimeoutTimer = null;
+      this._heartbeatTimer = null;
+      this._mqttPingTimer = null;
+      this._helloRetryTimer = null;
+      this._reconnectTimer = null;
+      this._reconnectAttempts = 0;
+      this._maxReconnects = 4;
+      this._lastPongAt = 0;
+      this._lastSnapshotAt = 0;
     }
-    return new Promise((resolve) => {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
-      script.async = true;
-      script.onload = () => resolve(typeof Peer !== "undefined");
-      script.onerror = () => resolve(false);
-      document.head.appendChild(script);
-    });
-  }
 
-  setProfile(name, station) {
-    if (typeof name === "string") {
-      this.localProfile.name = name.trim().slice(0, 18);
-    }
-    if (station && ["prep", "serve", "all"].includes(station)) {
-      this.localProfile.station = station;
-    }
-    this.localProfile.playerId = this.playerId;
-    CoopManager.saveLocalProfile(this.playerId, this.localProfile);
-    if (this.isConnected()) {
-      this.send({ type: "profile", profile: { ...this.localProfile } });
-    }
-    if (typeof this.callbacks.onRosterChange === "function") {
-      this.callbacks.onRosterChange();
-    }
-  }
+    static FRIENDS_KEY = "ostaKosharySavedFriends";
+    static PLAYER_ID_KEY = "ostaKosharyPlayerId";
+    static PROFILE_KEY_PREFIX = "ostaKosharyCoopProfile_";
+    static CONNECT_TIMEOUT_MS = 18000;
+    static DEBUG = true;
 
-  getShareURL() {
-    if (!this.roomCode || typeof window === "undefined" || !window.location) return "";
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("room", this.roomCode);
-      return url.toString();
-    } catch (_) {
-      return `?room=${this.roomCode}`;
-    }
-  }
-
-  isActive() {
-    return this.role !== "solo";
-  }
-
-  isConnected() {
-    return Boolean(this.conn && this.conn.open && this.status === "connected");
-  }
-
-  _setStatus(status, detail = "") {
-    this.status = status;
-    CoopManager.log(`Status -> ${status}`, detail || "", `role=${this.role}`, `room=${this.roomCode}`);
-    if (typeof this.callbacks.onStatusChange === "function") {
-      this.callbacks.onStatusChange(status, this.role, this.roomCode, detail);
-    }
-  }
-
-  _startConnectTimeout(reason = "connection_timeout") {
-    this._clearConnectTimeout();
-    this._connectTimeoutTimer = setTimeout(() => {
-      if (this.status === "connecting" || (this.role === "guest" && !this.isConnected())) {
-        CoopManager.warn("Connection timed out:", reason);
-        this._stopHeartbeat();
-        if (this.conn) {
-          try {
-            this.conn.close();
-          } catch (_) {}
-          this.conn = null;
-        }
-        this._setStatus("error", reason);
+    static log(...args) {
+      if (CoopManager.DEBUG && typeof console !== "undefined" && console.log) {
+        console.log("[KosharyCoop]", ...args);
       }
-    }, CoopManager.CONNECT_TIMEOUT_MS);
-  }
-
-  _clearConnectTimeout() {
-    clearTimeout(this._connectTimeoutTimer);
-    this._connectTimeoutTimer = null;
-  }
-
-  _peerOptions() {
-    return {
-      debug: CoopManager.DEBUG ? 1 : 0,
-      secure: true,
-      config: {
-        iceServers: CoopManager.getIceServers(),
-        iceCandidatePoolSize: 4,
-        iceTransportPolicy: "all",
-      },
-    };
-  }
-
-  async hostRoom(customCode = null) {
-    this.leaveRoom(true);
-    this.role = "host";
-    this.roomCode = (customCode || CoopManager.generateCode()).toUpperCase();
-    this.partnerProfile = null;
-    this.handshakeDone = false;
-    this._reconnectAttempts = 0;
-    this._setStatus("connecting");
-
-    const loaded = await this.ensurePeerLoaded();
-    if (!loaded || this.role !== "host") {
-      if (this.role === "host") this._setStatus("error", "peerjs_missing");
-      return "";
     }
 
-    const peerId = CoopManager.getPeerId(this.roomCode);
-    CoopManager.log("Hosting room with peerId:", peerId, "playerId:", this.playerId);
-    this._startConnectTimeout("signaling_timeout");
-
-    try {
-      this.peer = new Peer(peerId, this._peerOptions());
-    } catch (err) {
-      this._clearConnectTimeout();
-      this._setStatus("error", "network");
-      CoopManager.warn("Peer constructor error:", err);
-      return "";
+    static warn(...args) {
+      if (CoopManager.DEBUG && typeof console !== "undefined" && console.warn) {
+        console.warn("[KosharyCoop]", ...args);
+      }
     }
 
-    this.peer.on("open", (id) => {
-      if (this.role !== "host") return;
-      this._clearConnectTimeout();
-      CoopManager.log("Host peer open:", id);
-      this._setStatus("waiting");
-    });
+    static setDebug(enabled) {
+      CoopManager.DEBUG = Boolean(enabled);
+    }
 
-    this.peer.on("connection", (incomingConn) => {
-      if (this.role !== "host") {
-        incomingConn.close();
-        return;
-      }
-      CoopManager.log("Incoming guest connection from:", incomingConn.peer);
-      if (this.conn && this.conn !== incomingConn) {
-        try {
-          this.conn.close();
-        } catch (_) {}
-      }
-      this._bindConnection(incomingConn);
-    });
-
-    this.peer.on("disconnected", () => {
-      if (this.role !== "host" || !this.peer || this.peer.destroyed) return;
-      CoopManager.warn("Host signaling disconnected, attempting reconnect...");
-      this._setStatus("reconnecting");
+    static getOrCreatePlayerId() {
       try {
-        this.peer.reconnect();
+        const existing = localStorage.getItem(CoopManager.PLAYER_ID_KEY);
+        if (existing && existing.length >= 8) return existing;
+        let generated = "";
+        if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+          generated = crypto.randomUUID();
+        } else {
+          generated =
+            "p-" +
+            Date.now().toString(36) +
+            "-" +
+            Math.random().toString(36).slice(2, 10) +
+            "-" +
+            Math.random().toString(36).slice(2, 6);
+        }
+        localStorage.setItem(CoopManager.PLAYER_ID_KEY, generated);
+        return generated;
+      } catch (_) {
+        return "p-" + Math.random().toString(36).slice(2, 12);
+      }
+    }
+
+    static generateCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    static extractCode(input) {
+      const raw = String(input || "").trim();
+      if (!raw) return "";
+      const peerMatch = raw.match(/osta-koshary-room-([A-Za-z0-9]{4,10})/i);
+      if (peerMatch && peerMatch[1]) return peerMatch[1].toUpperCase();
+      const match = raw.match(/(?:^|[?&])room=([A-Za-z0-9]{4,10})/i);
+      if (match && match[1]) return match[1].toUpperCase();
+      try {
+        if ((/^https?:\/\//i.test(raw) || raw.includes("room=")) && typeof URL === "function") {
+          const parsed = raw.startsWith("http")
+            ? new URL(raw)
+            : new URL(raw.startsWith("?") ? `https://example.com/${raw}` : `https://example.com/?${raw}`);
+          const roomParam = (parsed.searchParams.get("room") || "").trim().toUpperCase();
+          if (/^[A-Z0-9]{4,10}$/.test(roomParam)) return roomParam;
+        }
       } catch (_) {}
-    });
+      const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      return clean.length >= 4 && clean.length <= 10 ? clean : "";
+    }
 
-    this.peer.on("error", (err) => {
-      const errType = err && err.type ? err.type : "network";
-      CoopManager.warn("Host peer error:", errType, err);
-      this._clearConnectTimeout();
-      if (errType === "unavailable-id" && !customCode) {
-        this.hostRoom(CoopManager.generateCode());
-        return;
+    static getCodeFromURL() {
+      try {
+        if (typeof window === "undefined" || !window.location) return "";
+        const params = new URLSearchParams(window.location.search || "");
+        const raw = (params.get("room") || "").trim().toUpperCase();
+        return /^[A-Z0-9]{4,10}$/.test(raw) ? raw : "";
+      } catch (_) {
+        return "";
       }
-      this._setStatus("error", errType);
-    });
-
-    return this.roomCode;
-  }
-
-  async joinRoom(codeOrLink) {
-    const cleanCode = CoopManager.extractCode(codeOrLink);
-    if (!cleanCode) {
-      this._setStatus("error", "invalid_code");
-      return false;
     }
 
-    this.leaveRoom(true);
-    this.role = "guest";
-    this.roomCode = cleanCode;
-    this.partnerProfile = null;
-    this.handshakeDone = false;
-    this._reconnectAttempts = 0;
-    this._setStatus("connecting");
-
-    const loaded = await this.ensurePeerLoaded();
-    if (!loaded || this.role !== "guest") {
-      if (this.role === "guest") this._setStatus("error", "peerjs_missing");
-      return false;
+    static loadLocalProfile(playerId) {
+      try {
+        const raw = localStorage.getItem(CoopManager.PROFILE_KEY_PREFIX + playerId);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            return {
+              playerId,
+              name: String(p.name || "").slice(0, 18),
+              station: ["prep", "serve", "all"].includes(p.station) ? p.station : "all",
+            };
+          }
+        }
+      } catch (_) {}
+      return { playerId, name: "", station: "all" };
     }
 
-    const guestPeerId = `osta-koshary-p-${this.playerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}-${this.tabNonce}`;
-    CoopManager.log("Joining room:", cleanCode, "as guestPeerId:", guestPeerId);
-    this._startConnectTimeout("connection_timeout");
-
-    try {
-      this.peer = new Peer(guestPeerId, this._peerOptions());
-    } catch (err) {
-      this._clearConnectTimeout();
-      this._setStatus("error", "network");
-      CoopManager.warn("Guest Peer constructor error:", err);
-      return false;
+    static saveLocalProfile(playerId, profile) {
+      try {
+        localStorage.setItem(CoopManager.PROFILE_KEY_PREFIX + playerId, JSON.stringify(profile));
+      } catch (_) {}
     }
 
-    this.peer.on("open", (id) => {
-      if (this.role !== "guest" || !this.peer) return;
-      CoopManager.log("Guest signaling open:", id, "dialing host...");
-      this._dialHost();
-    });
-
-    this.peer.on("disconnected", () => {
-      if (this.role !== "guest" || !this.peer || this.peer.destroyed) return;
-      CoopManager.warn("Guest signaling disconnected");
-      this._scheduleGuestReconnect();
-    });
-
-    this.peer.on("error", (err) => {
-      const errType = err && err.type ? err.type : "network";
-      CoopManager.warn("Guest peer error:", errType, err);
-      this._clearConnectTimeout();
-      if (errType === "peer-unavailable") {
-        this._setStatus("error", "room_not_found");
-      } else if (errType === "unavailable-id") {
-        this.tabNonce = Math.random().toString(36).slice(2, 6);
-        this.joinRoom(cleanCode);
-      } else {
-        this._setStatus("error", errType);
-      }
-    });
-
-    return true;
-  }
-
-  _dialHost() {
-    if (!this.peer || this.peer.destroyed || this.role !== "guest") return;
-    const hostId = CoopManager.getPeerId(this.roomCode);
-    this._startConnectTimeout("connection_timeout");
-    try {
-      const conn = this.peer.connect(hostId, {
-        reliable: true,
-        serialization: "json",
-        metadata: { playerId: this.playerId, name: this.localProfile.name },
+    static _sortFriends(list) {
+      return list.slice().sort((a, b) => {
+        const favDiff = (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0);
+        if (favDiff !== 0) return favDiff;
+        return (b.savedAt || 0) - (a.savedAt || 0);
       });
-      if (!conn) {
+    }
+
+    static getSavedFriends() {
+      try {
+        const raw = localStorage.getItem(CoopManager.FRIENDS_KEY);
+        const list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? CoopManager._sortFriends(list) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    static _persistFriends(list) {
+      const sorted = CoopManager._sortFriends(list);
+      try {
+        localStorage.setItem(CoopManager.FRIENDS_KEY, JSON.stringify(sorted));
+      } catch (_) {}
+      return sorted;
+    }
+
+    static saveFriend(name, code, favorite = null) {
+      const cleanCode = CoopManager.extractCode(code);
+      if (!cleanCode) return CoopManager.getSavedFriends();
+      const existing = CoopManager.getSavedFriends().find((f) => f.code === cleanCode);
+      const cleanName = String(name || "").trim().slice(0, 20) || (existing ? existing.name : cleanCode);
+      const isFav = favorite !== null ? Boolean(favorite) : Boolean(existing && existing.favorite);
+      const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
+      list.unshift({ name: cleanName, code: cleanCode, favorite: isFav, savedAt: Date.now() });
+      if (list.length > 10) list.length = 10;
+      return CoopManager._persistFriends(list);
+    }
+
+    static renameFriend(code, newName) {
+      const cleanCode = CoopManager.extractCode(code);
+      const cleanName = String(newName || "").trim().slice(0, 20);
+      if (!cleanCode || !cleanName) return CoopManager.getSavedFriends();
+      const list = CoopManager.getSavedFriends().map((f) =>
+        f.code === cleanCode ? { ...f, name: cleanName } : f
+      );
+      return CoopManager._persistFriends(list);
+    }
+
+    static toggleFavoriteFriend(code) {
+      const cleanCode = CoopManager.extractCode(code);
+      if (!cleanCode) return CoopManager.getSavedFriends();
+      const list = CoopManager.getSavedFriends().map((f) =>
+        f.code === cleanCode ? { ...f, favorite: !f.favorite } : f
+      );
+      return CoopManager._persistFriends(list);
+    }
+
+    static removeFriend(code) {
+      const cleanCode = CoopManager.extractCode(code);
+      const list = CoopManager.getSavedFriends().filter((f) => f.code !== cleanCode);
+      return CoopManager._persistFriends(list);
+    }
+
+    setProfile(name, station) {
+      if (typeof name === "string") {
+        this.localProfile.name = name.trim().slice(0, 18);
+      }
+      if (station && ["prep", "serve", "all"].includes(station)) {
+        this.localProfile.station = station;
+      }
+      this.localProfile.playerId = this.playerId;
+      CoopManager.saveLocalProfile(this.playerId, this.localProfile);
+      if (this.isConnected()) {
+        this.send({ type: "profile", profile: { ...this.localProfile } });
+      }
+      if (typeof this.callbacks.onRosterChange === "function") {
+        this.callbacks.onRosterChange();
+      }
+    }
+
+    getShareURL() {
+      if (!this.roomCode || typeof window === "undefined" || !window.location) return "";
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", this.roomCode);
+        return url.toString();
+      } catch (_) {
+        return `?room=${this.roomCode}`;
+      }
+    }
+
+    isActive() {
+      return this.role !== "solo";
+    }
+
+    isConnected() {
+      return Boolean(this.ws && this.ws.readyState === 1 && this.mqttReady && this.handshakeDone && this.status === "connected");
+    }
+
+    _topicPrefix() {
+      return `osta-koshary/room/${this.roomCode}`;
+    }
+
+    _txTopic() {
+      return this.role === "host" ? `${this._topicPrefix()}/to-guest` : `${this._topicPrefix()}/to-host`;
+    }
+
+    _rxTopic() {
+      return this.role === "host" ? `${this._topicPrefix()}/to-host` : `${this._topicPrefix()}/to-guest`;
+    }
+
+    _setStatus(status, detail = "") {
+      this.status = status;
+      CoopManager.log(`Status -> ${status}`, detail || "", `role=${this.role}`, `room=${this.roomCode}`);
+      if (typeof this.callbacks.onStatusChange === "function") {
+        this.callbacks.onStatusChange(status, this.role, this.roomCode, detail);
+      }
+    }
+
+    _startConnectTimeout(reason = "connection_timeout") {
+      this._clearConnectTimeout();
+      this._connectTimeoutTimer = setTimeout(() => {
+        if (this.status === "connecting" || (this.role === "guest" && !this.isConnected())) {
+          CoopManager.warn("Connection timed out:", reason);
+          this._stopTimers();
+          this._closeWs();
+          this._setStatus("error", reason);
+        }
+      }, CoopManager.CONNECT_TIMEOUT_MS);
+    }
+
+    _clearConnectTimeout() {
+      clearTimeout(this._connectTimeoutTimer);
+      this._connectTimeoutTimer = null;
+    }
+
+    _stopTimers() {
+      clearInterval(this._heartbeatTimer);
+      this._heartbeatTimer = null;
+      clearInterval(this._mqttPingTimer);
+      this._mqttPingTimer = null;
+      clearInterval(this._helloRetryTimer);
+      this._helloRetryTimer = null;
+    }
+
+    _closeWs() {
+      this.mqttReady = false;
+      if (this.ws) {
+        try {
+          this.ws.onopen = null;
+          this.ws.onmessage = null;
+          this.ws.onerror = null;
+          this.ws.onclose = null;
+          this.ws.close();
+        } catch (_) {}
+        this.ws = null;
+      }
+      this.rxBuffer = new Uint8Array(0);
+    }
+
+    _connectBroker() {
+      this._closeWs();
+      if (typeof WebSocket === "undefined") {
         this._clearConnectTimeout();
         this._setStatus("error", "network");
         return;
       }
-      this._bindConnection(conn);
-    } catch (err) {
-      this._clearConnectTimeout();
-      this._setStatus("error", "network");
-      CoopManager.warn("Dial host failed:", err);
-    }
-  }
+      const url = BROKER_URLS[this.brokerIndex % BROKER_URLS.length];
+      const clientId = `ok-${this.role}-${this.playerId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}-${this.tabNonce}-${Date.now().toString(36).slice(-4)}`;
+      CoopManager.log("Connecting WSS relay:", url);
 
-  _scheduleGuestReconnect() {
-    if (this.role !== "guest") return;
-    this._clearConnectTimeout();
-    if (this._reconnectAttempts >= this._maxReconnects) {
-      this._setStatus("disconnected", "connection_timeout");
-      return;
-    }
-    this._reconnectAttempts += 1;
-    this._setStatus("reconnecting");
-    clearTimeout(this._reconnectTimer);
-    this._reconnectTimer = setTimeout(() => {
-      if (this.role !== "guest" || !this.peer || this.peer.destroyed) return;
-      if (this.peer.disconnected) {
-        try {
-          this.peer.reconnect();
-        } catch (_) {}
+      let ws;
+      try {
+        ws = new WebSocket(url, "mqtt");
+        ws.binaryType = "arraybuffer";
+      } catch (err) {
+        CoopManager.warn("WebSocket error:", err);
+        this._handleBrokerFailure();
+        return;
       }
-      this._dialHost();
-    }, 1500 * this._reconnectAttempts);
-  }
+      this.ws = ws;
 
-  reconnectNow() {
-    if (this.role === "guest" && this.roomCode) {
-      this._reconnectAttempts = 0;
-      if (this.peer && !this.peer.destroyed) {
-        this._setStatus("connecting");
-        if (this.peer.disconnected) {
-          try {
-            this.peer.reconnect();
-          } catch (_) {}
-        }
-        this._dialHost();
-      } else {
-        this.joinRoom(this.roomCode);
-      }
-    } else if (this.role === "host" && this.roomCode) {
-      if (this.peer && !this.peer.destroyed && this.peer.disconnected) {
-        this._setStatus("reconnecting");
-        try {
-          this.peer.reconnect();
-        } catch (_) {}
-      } else {
-        this.hostRoom(this.roomCode);
-      }
-    }
-  }
+      ws.onopen = () => {
+        if (this.ws !== ws) return;
+        ws.send(buildConnectPacket(clientId));
+      };
 
-  _bindConnection(conn) {
-    this.conn = conn;
-    this.handshakeDone = false;
+      ws.onmessage = (ev) => {
+        if (this.ws !== ws || !(ev.data instanceof ArrayBuffer)) return;
+        const incoming = new Uint8Array(ev.data);
+        const combined = new Uint8Array(this.rxBuffer.length + incoming.length);
+        combined.set(this.rxBuffer, 0);
+        combined.set(incoming, this.rxBuffer.length);
+        const consumed = parseMqttPackets(combined, (type, header, body) => {
+          this._onMqttPacket(type, header, body);
+        });
+        this.rxBuffer = combined.subarray(consumed);
+      };
 
-    // Monitor underlying WebRTC ICE state so NAT failures don't hang silently
-    if (conn.peerConnection) {
-      conn.peerConnection.oniceconnectionstatechange = () => {
-        const ice = conn.peerConnection && conn.peerConnection.iceConnectionState;
-        CoopManager.log("ICE state:", ice);
-        if (ice === "failed") {
-          this._clearConnectTimeout();
-          if (this.role === "guest") {
-            this._setStatus("error", "ice_failed");
-          } else {
-            this._setStatus("waiting");
-          }
+      ws.onerror = () => {
+        if (this.ws !== ws) return;
+        CoopManager.warn("WSS broker error on", url);
+      };
+
+      ws.onclose = () => {
+        if (this.ws !== ws) return;
+        this.mqttReady = false;
+        this._stopTimers();
+        if (this.role === "solo") return;
+        if (!this.handshakeDone && this.brokerIndex < BROKER_URLS.length - 1) {
+          this.brokerIndex += 1;
+          this._connectBroker();
+        } else if (this.role === "guest") {
+          this._scheduleGuestReconnect();
+        } else if (this.role === "host") {
+          this._setStatus("reconnecting");
+          clearTimeout(this._reconnectTimer);
+          this._reconnectTimer = setTimeout(() => {
+            if (this.role === "host") this._connectBroker();
+          }, 1500);
         }
       };
     }
 
-    conn.on("open", () => {
-      CoopManager.log("DataConnection open! Initiating handshake...");
-      this._lastPongAt = Date.now();
-      if (this.role === "guest") {
-        // Guest sends hello handshake; waits for Host welcome before clearing timeout
-        this.send({
-          type: "hello",
-          playerId: this.playerId,
-          profile: { ...this.localProfile, playerId: this.playerId },
-        });
+    _handleBrokerFailure() {
+      if (this.brokerIndex < BROKER_URLS.length - 1) {
+        this.brokerIndex += 1;
+        this._connectBroker();
+      } else {
+        this._clearConnectTimeout();
+        this._setStatus("error", "network");
       }
-    });
+    }
 
-    conn.on("data", (msg) => {
+    _onMqttPacket(type, header, body) {
+      if (type === 2) {
+        // CONNACK
+        if (body.length >= 2 && body[1] !== 0) {
+          this._handleBrokerFailure();
+          return;
+        }
+        this.mqttReady = true;
+        const rxTopic = this._rxTopic();
+        this.ws.send(buildSubscribePacket(this.packetId++, rxTopic));
+        clearInterval(this._mqttPingTimer);
+        this._mqttPingTimer = setInterval(() => {
+          if (this.ws && this.ws.readyState === 1) {
+            this.ws.send(new Uint8Array([0xc0, 0x00]));
+          }
+        }, 20000);
+
+        if (this.role === "host") {
+          this._clearConnectTimeout();
+          this._setStatus("waiting");
+        } else if (this.role === "guest") {
+          this._sendHello();
+          clearInterval(this._helloRetryTimer);
+          this._helloRetryTimer = setInterval(() => {
+            if (this.role === "guest" && !this.handshakeDone && this.mqttReady) {
+              this._sendHello();
+            } else {
+              clearInterval(this._helloRetryTimer);
+            }
+          }, 2000);
+        }
+      } else if (type === 3) {
+        // PUBLISH
+        if (body.length < 2) return;
+        const topicLen = (body[0] << 8) | body[1];
+        let idx = 2 + topicLen;
+        const qos = (header >> 1) & 0x03;
+        if (qos > 0) idx += 2;
+        if (idx > body.length) return;
+        const payloadText = decodeUtf8(body.subarray(idx));
+        try {
+          const msg = JSON.parse(payloadText);
+          this._handleAppMessage(msg);
+        } catch (_) {}
+      }
+    }
+
+    _sendHello() {
+      this.send({
+        type: "hello",
+        playerId: this.playerId,
+        tabNonce: this.tabNonce,
+        profile: { ...this.localProfile, playerId: this.playerId },
+      });
+    }
+
+    _handleAppMessage(msg) {
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "ping") {
         this.send({ type: "pong", t: msg.t });
@@ -580,22 +538,31 @@ window.KosharyShop.CoopManager = class CoopManager {
         this._lastPongAt = Date.now();
         return;
       }
-
-      // Explicit Handshake: Guest -> Host "hello", Host -> Guest "welcome"
-      if (msg.type === "hello" && this.role === "host") {
-        if (msg.playerId && msg.playerId === this.playerId) {
-          CoopManager.warn("Guest shares same playerId as Host (same-browser test); allowing separate tab role.");
+      if (msg.type === "bye" && this.handshakeDone) {
+        this.handshakeDone = false;
+        this.partnerProfile = null;
+        this._stopTimers();
+        if (typeof this.callbacks.onRosterChange === "function") {
+          this.callbacks.onRosterChange();
         }
+        if (this.role === "host") {
+          this._setStatus("waiting");
+        } else if (this.role === "guest") {
+          this._setStatus("disconnected", "partner_left");
+        }
+        return;
+      }
+
+      if (msg.type === "hello" && this.role === "host") {
         this.handshakeDone = true;
         this._clearConnectTimeout();
         this._reconnectAttempts = 0;
+        this._lastPongAt = Date.now();
         if (msg.profile) {
           this.partnerProfile = {
             playerId: String(msg.playerId || ""),
             name: String(msg.profile.name || "").slice(0, 18),
-            station: ["prep", "serve", "all"].includes(msg.profile.station)
-              ? msg.profile.station
-              : "all",
+            station: ["prep", "serve", "all"].includes(msg.profile.station) ? msg.profile.station : "all",
           };
         }
         this._setStatus("connected");
@@ -612,16 +579,16 @@ window.KosharyShop.CoopManager = class CoopManager {
       }
 
       if (msg.type === "welcome" && this.role === "guest") {
+        clearInterval(this._helloRetryTimer);
         this.handshakeDone = true;
         this._clearConnectTimeout();
         this._reconnectAttempts = 0;
+        this._lastPongAt = Date.now();
         if (msg.profile) {
           this.partnerProfile = {
             playerId: String(msg.hostPlayerId || ""),
             name: String(msg.profile.name || "").slice(0, 18),
-            station: ["prep", "serve", "all"].includes(msg.profile.station)
-              ? msg.profile.station
-              : "all",
+            station: ["prep", "serve", "all"].includes(msg.profile.station) ? msg.profile.station : "all",
           };
         }
         this._setStatus("connected");
@@ -636,9 +603,7 @@ window.KosharyShop.CoopManager = class CoopManager {
         this.partnerProfile = {
           playerId: String(msg.profile.playerId || ""),
           name: String(msg.profile.name || "").slice(0, 18),
-          station: ["prep", "serve", "all"].includes(msg.profile.station)
-            ? msg.profile.station
-            : "all",
+          station: ["prep", "serve", "all"].includes(msg.profile.station) ? msg.profile.station : "all",
         };
         if (typeof this.callbacks.onRosterChange === "function") {
           this.callbacks.onRosterChange();
@@ -649,103 +614,126 @@ window.KosharyShop.CoopManager = class CoopManager {
       if (typeof this.callbacks.onMessage === "function") {
         this.callbacks.onMessage(msg);
       }
-    });
+    }
 
-    conn.on("close", () => {
-      CoopManager.warn("DataConnection closed");
+    async hostRoom(customCode = null) {
+      this.leaveRoom(true);
+      this.role = "host";
+      this.roomCode = (customCode || CoopManager.generateCode()).toUpperCase();
+      this.partnerProfile = null;
+      this.handshakeDone = false;
+      this.brokerIndex = 0;
+      this._reconnectAttempts = 0;
+      this._setStatus("connecting");
+      this._startConnectTimeout("signaling_timeout");
+      this._connectBroker();
+      return this.roomCode;
+    }
+
+    async joinRoom(codeOrLink) {
+      const cleanCode = CoopManager.extractCode(codeOrLink);
+      if (!cleanCode) {
+        this._setStatus("error", "invalid_code");
+        return false;
+      }
+      this.leaveRoom(true);
+      this.role = "guest";
+      this.roomCode = cleanCode;
+      this.partnerProfile = null;
+      this.handshakeDone = false;
+      this.brokerIndex = 0;
+      this._reconnectAttempts = 0;
+      this._setStatus("connecting");
+      this._startConnectTimeout("connection_timeout");
+      this._connectBroker();
+      return true;
+    }
+
+    _scheduleGuestReconnect() {
+      if (this.role !== "guest") return;
       this._clearConnectTimeout();
-      this._stopHeartbeat();
-      if (this.conn === conn) this.conn = null;
+      if (this._reconnectAttempts >= this._maxReconnects) {
+        this._setStatus("disconnected", "connection_timeout");
+        return;
+      }
+      this._reconnectAttempts += 1;
+      this._setStatus("reconnecting");
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = setTimeout(() => {
+        if (this.role !== "guest") return;
+        this._startConnectTimeout("connection_timeout");
+        this._connectBroker();
+      }, 1500 * this._reconnectAttempts);
+    }
+
+    reconnectNow() {
+      if (this.role === "guest" && this.roomCode) {
+        this.joinRoom(this.roomCode);
+      } else if (this.role === "host" && this.roomCode) {
+        this.hostRoom(this.roomCode);
+      }
+    }
+
+    _startHeartbeat() {
+      clearInterval(this._heartbeatTimer);
+      this._heartbeatTimer = setInterval(() => {
+        if (!this.mqttReady) return;
+        this.send({ type: "ping", t: Date.now() });
+        if (Date.now() - this._lastPongAt > 16000 && this.role === "guest") {
+          this._scheduleGuestReconnect();
+        }
+      }, 4000);
+    }
+
+    send(payload) {
+      if (!this.ws || this.ws.readyState !== 1 || !this.mqttReady || !this.roomCode) return false;
+      try {
+        const pkt = buildPublishPacket(this._txTopic(), JSON.stringify(payload));
+        this.ws.send(pkt);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    maybeSendSnapshot(snapshot, force = false) {
+      if (this.role !== "host" || !this.isConnected()) return false;
+      const now = Date.now();
+      if (!force && now - this._lastSnapshotAt < 110) return false;
+      this._lastSnapshotAt = now;
+      return this.send({ type: "snapshot", snapshot });
+    }
+
+    sendAction(action) {
+      if (this.role !== "guest" || !this.isConnected()) return false;
+      return this.send({ type: "action", action });
+    }
+
+    leaveRoom(silent = false) {
+      this._clearConnectTimeout();
+      this._stopTimers();
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+
+      if (this.ws && this.ws.readyState === 1 && this.mqttReady && this.handshakeDone) {
+        try {
+          this.send({ type: "bye" });
+        } catch (_) {}
+      }
+      this._closeWs();
+
+      this.role = "solo";
+      this.roomCode = "";
       this.handshakeDone = false;
       this.partnerProfile = null;
+      if (!silent) {
+        this._setStatus("off");
+      } else {
+        this.status = "off";
+      }
       if (typeof this.callbacks.onRosterChange === "function") {
         this.callbacks.onRosterChange();
       }
-      if (this.role === "host") {
-        this._setStatus("waiting");
-      } else if (this.role === "guest") {
-        this._scheduleGuestReconnect();
-      }
-    });
-
-    conn.on("error", (err) => {
-      CoopManager.warn("DataConnection error:", err);
-      this._clearConnectTimeout();
-      if (this.role === "guest") {
-        this._setStatus("error", "network");
-      }
-    });
-  }
-
-  _startHeartbeat() {
-    this._stopHeartbeat();
-    this._heartbeatTimer = setInterval(() => {
-      if (!this.conn || !this.conn.open) return;
-      this.send({ type: "ping", t: Date.now() });
-      if (Date.now() - this._lastPongAt > 12000 && this.role === "guest") {
-        this._scheduleGuestReconnect();
-      }
-    }, 3000);
-  }
-
-  _stopHeartbeat() {
-    clearInterval(this._heartbeatTimer);
-    this._heartbeatTimer = null;
-  }
-
-  send(payload) {
-    if (!this.conn || !this.conn.open) return false;
-    try {
-      this.conn.send(payload);
-      return true;
-    } catch (_) {
-      return false;
     }
-  }
-
-  maybeSendSnapshot(snapshot, force = false) {
-    if (this.role !== "host" || !this.isConnected()) return false;
-    const now = Date.now();
-    if (!force && now - this._lastSnapshotAt < 66) return false;
-    this._lastSnapshotAt = now;
-    return this.send({ type: "snapshot", snapshot });
-  }
-
-  sendAction(action) {
-    if (this.role !== "guest" || !this.isConnected()) return false;
-    return this.send({ type: "action", action });
-  }
-
-  leaveRoom(silent = false) {
-    this._clearConnectTimeout();
-    this._stopHeartbeat();
-    clearTimeout(this._reconnectTimer);
-    this._reconnectTimer = null;
-
-    if (this.conn) {
-      try {
-        this.conn.close();
-      } catch (_) {}
-      this.conn = null;
-    }
-    if (this.peer) {
-      try {
-        this.peer.destroy();
-      } catch (_) {}
-      this.peer = null;
-    }
-
-    this.role = "solo";
-    this.roomCode = "";
-    this.handshakeDone = false;
-    this.partnerProfile = null;
-    if (!silent) {
-      this._setStatus("off");
-    } else {
-      this.status = "off";
-    }
-    if (typeof this.callbacks.onRosterChange === "function") {
-      this.callbacks.onRosterChange();
-    }
-  }
-};
+  };
+})();
