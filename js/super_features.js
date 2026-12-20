@@ -14,6 +14,16 @@ window.KosharyShop = window.KosharyShop || {};
 window.KosharyShop.SuperFeatures = (function () {
   const GOLDEN_BEST_KEY = "ostaKosharyGoldenRushBest_v1";
   const KEYS_STORAGE_KEY = "ostaKosharyKeys_v1";
+  const RANK_RP_KEY = "ostaKosharyRankRP_v1";
+
+  const RANK_TIERS = [
+    { min: 0, icon: "🥉", ar: "مبتدئ الشارع", en: "Street Rookie", color: "#cd7f32" },
+    { min: 100, icon: "🥈", ar: "صبي شاطر", en: "Rising Helper", color: "#94a3b8" },
+    { min: 250, icon: "🥇", ar: "أسطى كشري", en: "Osta Koshary", color: "#fbbf24" },
+    { min: 500, icon: "🔥", ar: "معلم الحارة", en: "District Boss", color: "#f97316" },
+    { min: 900, icon: "💎", ar: "أسطورة القاهرة", en: "Cairo Legend", color: "#38bdf8" },
+    { min: 1500, icon: "👑", ar: "إمبراطور الكشري", en: "Koshary Emperor", color: "#a855f7" },
+  ];
 
   const CHAOS_EFFECTS = [
     { id: "x15Cash", icon: "💰", ar: "💰 أرباح ×1.5 لمدة 20ث!", en: "💰 1.5× Cash for 20s!" },
@@ -64,6 +74,8 @@ window.KosharyShop.SuperFeatures = (function () {
       this.activeChaos = null; // { id, timer, text }
       this.goldenBest = this._loadGoldenBest();
       this.keys = this._loadKeys();
+      this.rankRP = this._loadRankRP();
+      this.friendRank = null; // { name, rp }
 
       // 5. 1v1 Battle
       this.versus = {
@@ -104,6 +116,35 @@ window.KosharyShop.SuperFeatures = (function () {
       try {
         localStorage.setItem(KEYS_STORAGE_KEY, String(this.keys));
       } catch (_) {}
+    }
+
+    _loadRankRP() {
+      try {
+        return parseInt(localStorage.getItem(RANK_RP_KEY) || "0", 10) || 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveRankRP() {
+      try {
+        localStorage.setItem(RANK_RP_KEY, String(Math.max(0, Math.round(this.rankRP))));
+      } catch (_) {}
+    }
+
+    addRankRP(delta) {
+      this.rankRP = Math.max(0, Math.round((this.rankRP || 0) + delta));
+      this._saveRankRP();
+      return this.rankRP;
+    }
+
+    getRankInfo(rp = null) {
+      const val = rp === null ? this.rankRP : rp;
+      let tier = RANK_TIERS[0];
+      for (const t of RANK_TIERS) {
+        if (val >= t.min) tier = t;
+      }
+      return { ...tier, rp: val };
     }
 
     awardKey(amount = 1) {

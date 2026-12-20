@@ -525,6 +525,10 @@ window.KosharyShop = window.KosharyShop || {};
       if (coopOverlay && coopOverlay.classList.contains("active")) {
         setCoopTab("roster");
       }
+      if (coop && coop.isActive()) {
+        const myName = coop.localProfile && coop.localProfile.name ? coop.localProfile.name : "صاحبك";
+        coop.send({ type: "rank_sync", rp: superFx.rankRP, name: myName });
+      }
     },
     onMessage: (msg) => {
       if (coop.role === "host" && msg.type === "action" && msg.action) {
@@ -558,6 +562,8 @@ window.KosharyShop = window.KosharyShop || {};
           soundFX.playMistake();
           particles.addReaction(512, 140, `💣 مقلب من ${msg.by || "صاحبك"}! بقعة صلصة!`, "#ef4444", 1.15);
         }
+      } else if (msg.type === "rank_sync") {
+        superFx.friendRank = { name: msg.name || "صاحبك", rp: Number(msg.rp) || 0 };
       }
     },
   });
@@ -1902,6 +1908,11 @@ window.KosharyShop = window.KosharyShop || {};
         👁️ ${rtl ? "ذروة اللايف:" : "Peak Viewers:"} <strong>${superFx.peakViewers}</strong>`;
     }
 
+    syncRankBadge();
+    if (coop && coop.isActive()) {
+      const myName = coop.localProfile && coop.localProfile.name ? coop.localProfile.name : "صاحبك";
+      coop.send({ type: "rank_sync", rp: superFx.rankRP, name: myName });
+    }
     showOverlay(dayCompleteOverlay);
           soundFX.playDayComplete();
         } else if (snap.state === STATE.MENU) {
@@ -2528,9 +2539,15 @@ window.KosharyShop = window.KosharyShop || {};
         game.wallet += 80;
         game.totalCash += 80;
         game.dayCash += 80;
+        superFx.addRankRP(35);
+      } else if (superFx.versus.active) {
+        superFx.addRankRP(-10);
+      } else {
+        superFx.addRankRP(25);
       }
       expansion.recordScore(expansion.challengeType || "rush", game.dayCash, game.dayBowls, game.day);
     } else {
+      if (game.dayCash >= game.dayGoal) superFx.addRankRP(15);
       if (expansion.rivalActive && !expansion.rivalSettled) {
         expansion.rivalSettled = true;
         if (game.dayBowls > Math.floor(expansion.rivalBowls)) {
@@ -2612,6 +2629,11 @@ window.KosharyShop = window.KosharyShop || {};
         👁️ ${rtl ? "ذروة اللايف:" : "Peak Viewers:"} <strong>${superFx.peakViewers}</strong>`;
     }
 
+    syncRankBadge();
+    if (coop && coop.isActive()) {
+      const myName = coop.localProfile && coop.localProfile.name ? coop.localProfile.name : "صاحبك";
+      coop.send({ type: "rank_sync", rp: superFx.rankRP, name: myName });
+    }
     showOverlay(dayCompleteOverlay);
     soundFX.playDayComplete();
     if (coop && coop.role === "host") {
@@ -2782,6 +2804,10 @@ window.KosharyShop = window.KosharyShop || {};
       }
       const earned = awardSuccessfulServe(adjustedEarned);
       superFx.onServe(I18n.isRTL(), game, particles, soundFX);
+      if (game.combo > 0 && game.combo % 10 === 0) {
+        superFx.addRankRP(5);
+        syncRankBadge();
+      }
       syncChestBtn();
       if (servedCust && earned > 0) {
         particles.addReaction(
@@ -3657,6 +3683,15 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  const rankBadgePill = document.getElementById("rankBadgePill");
+  function syncRankBadge() {
+    if (!rankBadgePill) return;
+    const info = superFx.getRankInfo();
+    const rtl = I18n.isRTL();
+    rankBadgePill.textContent = `${info.icon} ${rtl ? info.ar : info.en} (${info.rp} RP)`;
+  }
+  syncRankBadge();
+
   const openChestBtn = document.getElementById("openChestBtn");
   function syncChestBtn() {
     if (!openChestBtn) return;
@@ -3701,6 +3736,7 @@ window.KosharyShop = window.KosharyShop || {};
   function renderExpansionHub() {
     const rtl = I18n.isRTL();
     const branchEl = document.getElementById("expansionBranchInfo");
+    const rankEl = document.getElementById("expansionRankCompare");
     const rivalEl = document.getElementById("expansionRivalInfo");
     const recipesEl = document.getElementById("secretRecipesList");
     const lbEl = document.getElementById("leaderboardList");
@@ -3709,6 +3745,21 @@ window.KosharyShop = window.KosharyShop || {};
     if (branchEl) {
       const lvl = (game.upgrades && game.upgrades.restaurantSize) || 0;
       branchEl.textContent = `${tier.icon} ${rtl ? "حجم المطعم:" : "Restaurant Size:"} ${rtl ? tier.nameAr : tier.nameEn} (${rtl ? "مستوى" : "Lv"} ${lvl}/3)`;
+    }
+    if (rankEl) {
+      const myR = superFx.getRankInfo();
+      if (superFx.friendRank) {
+        const frR = superFx.getRankInfo(superFx.friendRank.rp);
+        const lead =
+          myR.rp > frR.rp
+            ? (rtl ? "🔥 إنت متفوق!" : "🔥 You lead!")
+            : myR.rp < frR.rp
+              ? (rtl ? "⚡ صاحبك متقدم!" : "⚡ Friend leads!")
+              : (rtl ? "🤝 تعادل!" : "🤝 Tied!");
+        rankEl.textContent = `🏆 ${rtl ? "أنت" : "You"}: ${myR.icon} ${rtl ? myR.ar : myR.en} (${myR.rp} RP)  vs  ${superFx.friendRank.name}: ${frR.icon} ${rtl ? frR.ar : frR.en} (${frR.rp} RP) — ${lead}`;
+      } else {
+        rankEl.textContent = `🏆 ${rtl ? "رانكك الحالي:" : "Your Rank:"} ${myR.icon} ${rtl ? myR.ar : myR.en} (${myR.rp} RP) — ${rtl ? "اتصل بصاحبك لمقارنة الرانك!" : "Connect with a friend to compare!"}`;
+      }
     }
     if (rivalEl) {
       if (expansion.rivalActive) {
