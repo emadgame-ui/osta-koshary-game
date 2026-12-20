@@ -434,7 +434,7 @@ window.KosharyShop = window.KosharyShop || {};
       if (role === "host") {
         coop.maybeSendSnapshot(buildSnapshot(), true);
       }
-      if (coopOverlay && coopOverlay.classList.contains("active") && game.state === STATE.PLAYING) {
+      if (coopOverlay && coopOverlay.classList.contains("active")) {
         setCoopTab("roster");
       }
     },
@@ -1283,14 +1283,18 @@ window.KosharyShop = window.KosharyShop || {};
     helpers.cashierQuote = snap.cashierQuote || "";
     helpers.cashierQuoteTimer = snap.cashierQuoteTimer || 0;
 
-    // Sync state & overlays cleanly (don't close Coop modal if Guest just opened it)
+    // Sync state & overlays cleanly (don't close Coop modal if Guest just opened it mid-shift)
     const coopOpen = coopOverlay && coopOverlay.classList.contains("active");
     if (game.heartRecoveryOffer && !coopOpen) {
       renderHeartRecoveryPrompt();
       showOverlay(heartRecoveryOverlay);
     } else if (game.state !== snap.state || (heartRecoveryOverlay && heartRecoveryOverlay.classList.contains("active") && !game.heartRecoveryOffer)) {
+      const prevState = game.state;
       game.state = snap.state;
-      if (!coopOpen) {
+      if (snap.state === STATE.PLAYING) {
+        game.coopReturnOverlay = null;
+      }
+      if (!coopOpen || (prevState === STATE.MENU && snap.state === STATE.PLAYING)) {
         if (snap.state === STATE.PLAYING) showOverlay(null);
         else if (snap.state === STATE.PAUSED) showOverlay(pauseOverlay);
         else if (snap.state === STATE.DAY_COMPLETE) {
@@ -1303,6 +1307,8 @@ window.KosharyShop = window.KosharyShop || {};
         } else if (snap.state === STATE.MENU) {
           showOverlay(startOverlay);
         }
+      } else {
+        updateCoopUI(coop.status, coop.role, coop.roomCode);
       }
     }
 
@@ -2543,13 +2549,22 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   if (joinRoomBtn) {
-    joinRoomBtn.addEventListener("click", () => {
+    const triggerJoin = () => {
       soundFX.unlock();
       const raw = joinCodeInput ? joinCodeInput.value : "";
       const extracted = CoopManager.extractCode(raw);
       if (joinCodeInput && extracted) joinCodeInput.value = extracted;
       coop.joinRoom(extracted || raw);
-    });
+    };
+    joinRoomBtn.addEventListener("click", triggerJoin);
+    if (joinCodeInput) {
+      joinCodeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          triggerJoin();
+        }
+      });
+    }
   }
 
   if (saveFriendBtn) {

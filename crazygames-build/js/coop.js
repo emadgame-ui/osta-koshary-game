@@ -120,6 +120,7 @@ window.KosharyShop = window.KosharyShop || {};
       this.handshakeDone = false;
 
       this._connectTimeoutTimer = null;
+      this._brokerAttemptTimer = null;
       this._heartbeatTimer = null;
       this._mqttPingTimer = null;
       this._helloRetryTimer = null;
@@ -375,6 +376,8 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     _stopTimers() {
+      clearTimeout(this._brokerAttemptTimer);
+      this._brokerAttemptTimer = null;
       clearInterval(this._heartbeatTimer);
       this._heartbeatTimer = null;
       clearInterval(this._mqttPingTimer);
@@ -384,6 +387,8 @@ window.KosharyShop = window.KosharyShop || {};
     }
 
     _closeWs() {
+      clearTimeout(this._brokerAttemptTimer);
+      this._brokerAttemptTimer = null;
       this.mqttReady = false;
       if (this.ws) {
         try {
@@ -419,6 +424,13 @@ window.KosharyShop = window.KosharyShop || {};
         return;
       }
       this.ws = ws;
+      clearTimeout(this._brokerAttemptTimer);
+      this._brokerAttemptTimer = setTimeout(() => {
+        if (this.ws === ws && !this.mqttReady && this.role !== "solo") {
+          CoopManager.warn("Broker CONNACK timeout on", url);
+          this._handleBrokerFailure();
+        }
+      }, 6000);
 
       ws.onopen = () => {
         if (this.ws !== ws) return;
@@ -475,13 +487,16 @@ window.KosharyShop = window.KosharyShop || {};
     _onMqttPacket(type, header, body) {
       if (type === 2) {
         // CONNACK
+        clearTimeout(this._brokerAttemptTimer);
+        this._brokerAttemptTimer = null;
         if (body.length >= 2 && body[1] !== 0) {
           this._handleBrokerFailure();
           return;
         }
         this.mqttReady = true;
         const rxTopic = this._rxTopic();
-        this.ws.send(buildSubscribePacket(this.packetId++, rxTopic));
+        const pid = (this.packetId++ & 0xffff) || 1;
+        this.ws.send(buildSubscribePacket(pid, rxTopic));
         clearInterval(this._mqttPingTimer);
         this._mqttPingTimer = setInterval(() => {
           if (this.ws && this.ws.readyState === 1) {
