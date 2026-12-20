@@ -4281,6 +4281,65 @@ window.KosharyShop = window.KosharyShop || {};
     const up = game.upgrades || {};
     const yBase = skyBotY - 12;
 
+    // 0. Restaurant Size Visual Evolution (Level 1: Shop, 2: 2-Floor, 3: Flagship Chain)
+    const restLvl = up.restaurantSize || 0;
+    if (restLvl >= 1) {
+      ctx.save();
+      const fw = view.isPortrait ? baseW - 36 : 640;
+      const fx = (baseW - fw) / 2;
+      const fh = restLvl >= 2 ? 175 : 115;
+      const fy = skyBotY - fh;
+      // Facade wall behind customers
+      ctx.fillStyle = restLvl >= 3 ? "rgba(30, 27, 75, 0.55)" : restLvl === 2 ? "rgba(120, 53, 15, 0.48)" : "rgba(180, 83, 9, 0.36)";
+      ctx.strokeStyle = restLvl >= 3 ? "#fbbf24" : outline;
+      ctx.lineWidth = restLvl >= 3 ? 3 : 2;
+      ctx.beginPath();
+      ctx.roundRect(fx, fy, fw, fh, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2nd Floor lit windows for Lv 2+
+      if (restLvl >= 2) {
+        const winCount = view.isPortrait ? 3 : 5;
+        const gap = fw / (winCount + 1);
+        for (let i = 1; i <= winCount; i++) {
+          const wx = fx + gap * i - 22;
+          const wy = fy + 18;
+          ctx.fillStyle = restLvl >= 3 ? "#fef08a" : "#fde68a";
+          ctx.strokeStyle = outline;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(wx, wy, 44, 34, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+      // Flagship Golden Marquee Sign
+      const signW = restLvl >= 3 ? 250 : 190;
+      const signX = baseW / 2 - signW / 2;
+      const signY = fy - 12;
+      ctx.fillStyle = restLvl >= 3 ? "#1e1b4b" : "#1a110d";
+      ctx.strokeStyle = restLvl >= 3 ? "#fbbf24" : "#38d399";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(signX, signY, signW, 24, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = restLvl >= 3 ? "#fde047" : "#ffffff";
+      ctx.font = I18n.getFont(900, 12);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label =
+        restLvl >= 3
+          ? "👑 سلسلة مطاعم أسطى كشري"
+          : restLvl === 2
+            ? "🏢 مطعم أسطى كشري (دورين)"
+            : "🏪 دكان أسطى كشري";
+      ctx.fillText(label, baseW / 2, signY + 12);
+      ctx.restore();
+    }
+
     // 1. Shop Air Conditioning (realistic split AC unit with louver, 22°C LED & cool mist)
     if ((up.shopAc || 0) > 0) {
       const acX = view.isPortrait ? baseW - 92 : baseW - 128;
