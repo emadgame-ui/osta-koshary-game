@@ -1365,8 +1365,8 @@ window.KosharyShop = window.KosharyShop || {};
         </div>`;
       }
       html += `</div>`;
-      if (supplyPhoneEls.list) {
-        supplyPhoneEls.list.innerHTML = html;
+      if (supplyPhoneEls.listEl) {
+        supplyPhoneEls.listEl.innerHTML = html;
         const deliverBtn = document.getElementById("appDeliverNowBtn");
         if (deliverBtn) {
           deliverBtn.addEventListener("click", () => {
