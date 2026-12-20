@@ -1349,9 +1349,16 @@ window.KosharyShop = window.KosharyShop || {};
         const pct = Math.max(0, Math.min(100, Math.round((r.timer / r.maxTime) * 100)));
         const senders = ["أحمد محمد", "سارة علي", "محمود حسن", "نور الدين", "مريم طارق", "كريم عادل"];
         const sender = senders[(r.orderNum || 0) % senders.length];
+        const orderLabels = r.order.map((id) => {
+          const ing = I18n.t(`ingredients.${id}.label`);
+          if (ing && ing !== `ingredients.${id}.label`) return ing;
+          const des = I18n.t(`desserts.${id}.label`);
+          if (des && des !== `desserts.${id}.label`) return des;
+          return id;
+        });
         html += `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:10px;padding:10px;">
           <div style="font-weight:700;color:#34d399;margin-bottom:4px;">💬 رسالة من: ${sender} (أوردر #${r.orderNum})</div>
-          <div style="font-size:12px;color:#fff;background:rgba(0,0,0,0.28);padding:7px 9px;border-radius:8px;margin-bottom:6px;">"السلام عليكم، لو سمحت عايز: ${r.order.join(" + ")}"</div>
+          <div style="font-size:12px;color:#fff;background:rgba(0,0,0,0.28);padding:7px 9px;border-radius:8px;margin-bottom:6px;">"السلام عليكم، لو سمحت عايز: ${orderLabels.join(" + ")}"</div>
           <div style="background:rgba(0,0,0,0.4);border-radius:6px;height:8px;overflow:hidden;margin-bottom:6px;">
             <div style="background:#10b981;height:100%;width:${pct}%;transition:width 0.2s;"></div>
           </div>
