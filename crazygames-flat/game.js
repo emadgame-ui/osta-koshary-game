@@ -3541,33 +3541,70 @@ window.KosharyShop = window.KosharyShop || {};
       particles.addReaction(512, 140, I18n.isRTL() ? "🎲 يوم المجانين!" : "🎲 Chaos Wheel Mode!", "#a855f7", 1.18);
     });
   }
+  const versusChoiceOverlay = document.getElementById("versusChoiceOverlay");
+  const versusFriendBtn = document.getElementById("versusFriendBtn");
+  const versusAiBtn = document.getElementById("versusAiBtn");
+  const versusCancelBtn = document.getElementById("versusCancelBtn");
+
+  function launchVersusMatch(isP2P) {
+    const partnerName =
+      isP2P && coop && coop.remoteProfile && coop.remoteProfile.name
+        ? coop.remoteProfile.name
+        : isP2P
+          ? (I18n.isRTL() ? "صاحبك 🤝" : "Friend 🤝")
+          : "المعلم أبو طارق 🤖";
+    const localName =
+      coop && coop.localProfile && coop.localProfile.name
+        ? coop.localProfile.name
+        : (I18n.isRTL() ? "صاحبك" : "Friend");
+    startRushMode();
+    game.dayTimeLeft = 120;
+    expansion.resetForShift(game.day, "versus");
+    superFx.resetForShift("versus", partnerName, isP2P);
+    if (isP2P && coop) {
+      coop.send({ type: "versus_start", duration: 120, by: localName });
+    }
+    particles.addReaction(
+      512,
+      140,
+      isP2P ? `⚔️ تحدي 1 ضد 1 لايف مع ${partnerName}!` : "⚔️ تحدي 1 ضد 1 ضد المعلم!",
+      "#f43f5e",
+      1.18
+    );
+  }
+
   if (startVersusBtn) {
     startVersusBtn.addEventListener("click", () => {
-      const isP2P = Boolean(coop && coop.isActive());
-      const partnerName =
-        isP2P && coop.remoteProfile && coop.remoteProfile.name
-          ? coop.remoteProfile.name
-          : isP2P
-            ? (I18n.isRTL() ? "صاحبك 🤝" : "Friend 🤝")
-            : "المعلم أبو طارق 🤖";
-      const localName =
-        coop && coop.localProfile && coop.localProfile.name
-          ? coop.localProfile.name
-          : (I18n.isRTL() ? "صاحبك" : "Friend");
-      startRushMode();
-      game.dayTimeLeft = 120;
-      expansion.resetForShift(game.day, "versus");
-      superFx.resetForShift("versus", partnerName, isP2P);
-      if (isP2P) {
-        coop.send({ type: "versus_start", duration: 120, by: localName });
+      if (versusChoiceOverlay) {
+        showOverlay(versusChoiceOverlay);
+      } else {
+        launchVersusMatch(Boolean(coop && coop.isActive()));
       }
-      particles.addReaction(
-        512,
-        140,
-        isP2P ? `⚔️ تحدي 1 ضد 1 لايف مع ${partnerName}!` : "⚔️ تحدي 1 ضد 1 ضد المعلم!",
-        "#f43f5e",
-        1.18
-      );
+    });
+  }
+  if (versusFriendBtn) {
+    versusFriendBtn.addEventListener("click", () => {
+      if (coop && coop.isActive()) {
+        launchVersusMatch(true);
+      } else {
+        openCoopModal("hub");
+        if (coopErrorText) {
+          coopErrorText.hidden = false;
+          coopErrorText.textContent = I18n.isRTL()
+            ? "اتصل بصاحبك الأول بالكود، وبعدها اضغط ⚔️ تحدي 1 ضد 1!"
+            : "Connect with your friend first, then click ⚔️ 1v1 Battle!";
+        }
+      }
+    });
+  }
+  if (versusAiBtn) {
+    versusAiBtn.addEventListener("click", () => {
+      launchVersusMatch(false);
+    });
+  }
+  if (versusCancelBtn) {
+    versusCancelBtn.addEventListener("click", () => {
+      showOverlay(startOverlay);
     });
   }
   if (legendaryHitBtn) {
