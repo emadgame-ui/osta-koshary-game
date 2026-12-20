@@ -610,7 +610,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       soundFX.playCashRegister();
       return {
         accurate: true,
-        earned: total,
+        earned: Math.min(100, Math.max(5, total)),
         tip: speedTip,
         orderNum: c.orderNum,
         vipType: c.isMysteryCritic ? "critic" : (c.vipType || null),
