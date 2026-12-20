@@ -204,6 +204,26 @@
           </div>
         </section>
 
+        <!-- VISA POS PAYMENT OVERLAY -->
+        <section id="visaPosOverlay" class="overlay" aria-modal="true">
+          <div class="card coop-card" style="max-width:400px;text-align:center;">
+            <div class="card-tag">💳 ماكينة الدفع بالفيزا</div>
+            <h2 id="visaPosTitle">الزبون هيدفع بالفيزا!</h2>
+            <p id="visaPosSub" class="subtitle"></p>
+            <button id="visaCardBtn" type="button" style="width:100%;padding:14px;border-radius:14px;border:2px solid #fbbf24;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;font-weight:900;font-size:15px;cursor:pointer;margin:8px 0;">
+              💳 امسك الفيزا واضغط لوضعها في الماكينة
+            </button>
+            <div id="visaKeypadBox" hidden style="margin-top:8px;">
+              <label for="visaAmountInput" id="visaInputLabel" style="display:block;font-weight:800;margin-bottom:6px;">اكتب المبلغ المراد خصمه (نفس المبلغ أو أقل):</label>
+              <input id="visaAmountInput" type="number" min="1" step="1" style="width:100%;padding:10px;border-radius:10px;border:2px solid #1a110d;font-size:18px;font-weight:900;text-align:center;" />
+              <p id="visaErrorMsg" hidden style="color:#ef4444;font-weight:800;margin:6px 0 0;"></p>
+              <div class="card-actions" style="margin-top:10px;">
+                <button id="visaChargeBtn" class="primary-btn" type="button">✅ خصم المبلغ</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- DAILY LOGIN REWARD OVERLAY -->
         <section id="dailyLoginOverlay" class="overlay" aria-modal="true">
           <div class="card coop-card" style="max-width:480px;text-align:center;">

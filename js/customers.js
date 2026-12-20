@@ -283,6 +283,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < regularChance;
     const isHaggler = !arch.vipType && !isMysteryCritic && !isRegular && day >= 2 && Math.random() < 0.1;
     const isBlessing = !arch.vipType && !isMysteryCritic && !isRegular && !isHaggler && day >= 2 && Math.random() < 0.07;
+    const isVisa = !arch.vipType && !isBlessing && day >= 2 && Math.random() < 0.22;
     const isTakeaway = Math.random() < 0.22;
 
     // Tourists prefer mild Koshary (no shatta)
@@ -306,6 +307,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       isRegular,
       isHaggler,
       isBlessing,
+      isVisa,
       isTakeaway,
       blindTimer: 3.8,
       modifier: modifier || null,
@@ -856,7 +858,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
               ? (I18n.isRTL() ? "🤲 على باب الله" : "🤲 Blessing")
               : c.isHaggler
                 ? (I18n.isRTL() ? "💬 مفاصل" : "💬 Haggler")
-                : c.isRegular
+                : c.isVisa
+                  ? (I18n.isRTL() ? "💳 فيزا" : "💳 Visa")
+                  : c.isRegular
                   ? I18n.t("gameplayPlus.regular")
                   : c.isTakeaway
                     ? I18n.t("gameplayPlus.takeaway")

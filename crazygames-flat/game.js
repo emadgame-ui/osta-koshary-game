@@ -2805,19 +2805,40 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
       let dessertExtra = 0;
+      let sideExtra = 0;
       if (!servedCust || !servedCust.isBlessing) {
         if (servedIngs.includes("rozBelLaban")) dessertExtra += 25 * ((game.upgrades.rozBelLaban || 1) >= 2 ? 1.3 : 1);
         if (servedIngs.includes("omAli")) dessertExtra += 35 * ((game.upgrades.omAli || 1) >= 2 ? 1.3 : 1);
         if (servedIngs.includes("qashouta")) dessertExtra += 50 * ((game.upgrades.qashouta || 1) >= 2 ? 1.3 : 1);
         dessertExtra = Math.round(dessertExtra);
+
+        if (servedIngs.includes("pepsi")) sideExtra += 10;
+        if (servedIngs.includes("torshi")) sideExtra += 10;
+        if (servedIngs.includes("asab")) sideExtra += 15;
+        if (servedIngs.includes("tagen")) sideExtra += 30;
       }
-      const earned = awardSuccessfulServe(adjustedEarned) + dessertExtra;
-      if (dessertExtra > 0) {
-        game.wallet += dessertExtra;
-        game.dayCash += dessertExtra;
-        game.totalCash += dessertExtra;
-        if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
-        updateSummaryChip();
+      const totalExtra = dessertExtra + sideExtra;
+
+      let earned = 0;
+      if (servedCust && servedCust.isVisa && (!servedCust.isBlessing)) {
+        // Compute what the order is worth, then let player swipe Visa & enter amount <= due!
+        const baseAward = awardSuccessfulServe(adjustedEarned);
+        const dueAmount = baseAward + totalExtra;
+        // Hold payout until Visa POS confirms
+        game.wallet -= baseAward;
+        game.dayCash -= baseAward;
+        game.totalCash -= baseAward;
+        openVisaPosModal(dueAmount, servedCust);
+        earned = 0;
+      } else {
+        earned = awardSuccessfulServe(adjustedEarned) + totalExtra;
+        if (totalExtra > 0) {
+          game.wallet += totalExtra;
+          game.dayCash += totalExtra;
+          game.totalCash += totalExtra;
+          if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+          updateSummaryChip();
+        }
       }
       superFx.onServe(I18n.isRTL(), game, particles, soundFX);
       if (game.combo > 0 && game.combo % 10 === 0) {
@@ -3703,6 +3724,92 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  // --- Visa POS Terminal Logic ---
+  const visaPosOverlay = document.getElementById("visaPosOverlay");
+  const visaPosSub = document.getElementById("visaPosSub");
+  const visaCardBtn = document.getElementById("visaCardBtn");
+  const visaKeypadBox = document.getElementById("visaKeypadBox");
+  const visaAmountInput = document.getElementById("visaAmountInput");
+  const visaErrorMsg = document.getElementById("visaErrorMsg");
+  const visaChargeBtn = document.getElementById("visaChargeBtn");
+  let pendingVisa = null;
+
+  function openVisaPosModal(dueAmount, cust) {
+    if (!visaPosOverlay) return;
+    pendingVisa = { due: Math.max(5, Math.round(dueAmount)), cust, cardInserted: false };
+    const rtl = I18n.isRTL();
+    game.state = STATE.PAUSED;
+    if (visaPosSub) {
+      visaPosSub.textContent = rtl
+        ? `حساب الطلب: ${pendingVisa.due} ج.م — امسك الفيزا وحطها في الماكينة`
+        : `Order Total: ${pendingVisa.due} EGP — Insert the Visa card into the terminal`;
+    }
+    if (visaCardBtn) {
+      visaCardBtn.disabled = false;
+      visaCardBtn.textContent = rtl ? "💳 امسك الفيزا واضغط لوضعها في الماكينة" : "💳 Tap to Insert Visa Card";
+    }
+    if (visaKeypadBox) visaKeypadBox.hidden = true;
+    if (visaAmountInput) {
+      visaAmountInput.value = "";
+      visaAmountInput.max = String(pendingVisa.due);
+    }
+    if (visaErrorMsg) visaErrorMsg.hidden = true;
+    showOverlay(visaPosOverlay);
+  }
+
+  if (visaCardBtn) {
+    visaCardBtn.addEventListener("click", () => {
+      if (!pendingVisa) return;
+      pendingVisa.cardInserted = true;
+      soundFX.playClick();
+      const rtl = I18n.isRTL();
+      visaCardBtn.textContent = rtl ? "✅ الفيزا اتقرأت! اكتب المبلغ تحت" : "✅ Card Read! Enter amount below";
+      visaCardBtn.disabled = true;
+      if (visaKeypadBox) visaKeypadBox.hidden = false;
+      if (visaAmountInput) visaAmountInput.focus();
+    });
+  }
+
+  if (visaChargeBtn) {
+    visaChargeBtn.addEventListener("click", () => {
+      if (!pendingVisa || !pendingVisa.cardInserted) return;
+      const rtl = I18n.isRTL();
+      const val = Math.round(Number(visaAmountInput ? visaAmountInput.value : 0));
+      if (!Number.isFinite(val) || val <= 0 || val > pendingVisa.due) {
+        if (visaErrorMsg) {
+          visaErrorMsg.hidden = false;
+          visaErrorMsg.textContent = rtl
+            ? `❌ لازم تكتب مبلغ من 1 لحد ${pendingVisa.due} ج.م بالظبط أو أقل!`
+            : `❌ Enter an amount between 1 and ${pendingVisa.due} EGP!`;
+        }
+        soundFX.playMistake();
+        return;
+      }
+      const bonus = val === pendingVisa.due ? 5 : 0;
+      const totalCredited = val + bonus;
+      game.wallet += totalCredited;
+      game.dayCash += totalCredited;
+      game.totalCash += totalCredited;
+      if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+      soundFX.playCashRegister();
+      if (pendingVisa.cust) {
+        particles.addReaction(
+          pendingVisa.cust.x,
+          pendingVisa.cust.y - 105,
+          bonus > 0 ? `💳 +${val} (+5 ${rtl ? "أمانة" : "Tip"})` : `💳 +${val} ${I18n.t("currency")}`,
+          "#38d399",
+          1.12
+        );
+      }
+      pendingVisa = null;
+      game.state = STATE.PLAYING;
+      showOverlay(null);
+      saveProgress();
+      updateSummaryChip();
+      renderSidePanel();
+    });
+  }
+
   const dailyLoginBtn = document.getElementById("dailyLoginBtn");
   const dailyLoginOverlay = document.getElementById("dailyLoginOverlay");
   const dailyLoginClaimBtn = document.getElementById("dailyLoginClaimBtn");
@@ -3901,6 +4008,18 @@ window.KosharyShop = window.KosharyShop || {};
       const h2 = dlCard.querySelector("h2");
       if (tag) tag.textContent = rtl ? "📅 مكافأة الدخول اليومي" : "📅 Daily Login Reward";
       if (h2) h2.textContent = rtl ? "أهلاً بيك يا أسطى!" : "Welcome Back, Osta!";
+    }
+
+    const vpCard = document.getElementById("visaPosOverlay");
+    if (vpCard) {
+      const tag = vpCard.querySelector(".card-tag");
+      const h2 = document.getElementById("visaPosTitle");
+      const lbl = document.getElementById("visaInputLabel");
+      const chBtn = document.getElementById("visaChargeBtn");
+      if (tag) tag.textContent = rtl ? "💳 ماكينة الدفع بالفيزا" : "💳 Visa POS Terminal";
+      if (h2) h2.textContent = rtl ? "الزبون هيدفع بالفيزا!" : "Customer Paying by Visa!";
+      if (lbl) lbl.textContent = rtl ? "اكتب المبلغ المراد خصمه (نفس المبلغ أو أقل):" : "Enter amount to charge (exact or less):";
+      if (chBtn) chBtn.textContent = rtl ? "✅ خصم المبلغ" : "✅ Charge Card";
     }
 
     if (typeof syncRankBadge === "function") syncRankBadge();
