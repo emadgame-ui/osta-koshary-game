@@ -316,10 +316,10 @@ window.KosharyShop.HelperCrew = class HelperCrew {
         }
       } else {
         if (!hasRobo) {
-          this.sobeyStamina -= dt * 3.5;
+          this.sobeyStamina -= dt * (100 / 60);
           if (this.sobeyStamina <= 0) {
             this.sobeyResting = true;
-            this.sobeyRestTimer = 10;
+            this.sobeyRestTimer = 90;
             const px = this.isPortrait ? 450 : 910;
             const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
             particles.addReaction(px, py, "😴 الصبي تعب، هيرتاح شوية!", "#fbbf24", 0.95);
