@@ -191,7 +191,6 @@ window.KosharyShop.HelperCrew = class HelperCrew {
         const gotCounts = countMap(slot.ingredients);
         const gotKeys = Object.keys(gotCounts);
         for (const t of targets) {
-          if (t.custIdx < 0) continue;
           const reqCounts = countMap(t.order);
           const reqKeys = Object.keys(reqCounts);
           if (
@@ -350,8 +349,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 3. Delivery Rider: periodic high-value phone order
-    const riderLvl = upgrades.deliveryRider || 0;
+    // 3. Delivery Rider: periodic high-value phone/app order
+    const riderLvl = Math.max(upgrades.deliveryRider || 0, upgrades.foodApp || 0);
     if (riderLvl > 0) {
       if (!this.riderOrder) {
         this.riderSpawnTimer -= dt;
@@ -450,7 +449,7 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     if ((upgrades.prepAssistant || 0) > 0) {
       this._drawPrepAssistant(ctx);
     }
-    if ((upgrades.deliveryRider || 0) > 0 && this.riderOrder) {
+    if (Math.max(upgrades.deliveryRider || 0, upgrades.foodApp || 0) > 0 && this.riderOrder) {
       this._drawDeliveryRider(ctx, this.riderOrder, activeBowlIngredients);
     }
   }

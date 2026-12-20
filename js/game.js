@@ -3389,8 +3389,34 @@ window.KosharyShop = window.KosharyShop || {};
     }
     features.update(dt, game, soundFX, particles, view.isPortrait);
     syncQuickChangeBtn();
+    const appWidget = document.getElementById("mobileAppWidget");
+    if (appWidget) {
+      const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
+      appWidget.hidden = !hasApp || game.state !== "playing";
+      if (!appWidget.hidden) {
+        const statusEl = document.getElementById("mobileAppStatus");
+        const bodyEl = document.getElementById("mobileAppBody");
+        const r = helpers.riderOrder;
+        if (r && r.mood === "waiting") {
+          if (statusEl) {
+            statusEl.textContent = "🛵 أوردر جديد";
+            statusEl.classList.add("busy");
+          }
+          if (bodyEl) {
+            const items = r.order.slice(0, 4).join("، ") + (r.order.length > 4 ? "..." : "");
+            bodyEl.textContent = `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`;
+          }
+        } else if (r && r.mood === "done") {
+          if (statusEl) { statusEl.textContent = "✅ تم التسليم"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = `المندوب استلم أوردر #${r.orderNum}!`;
+        } else {
+          if (statusEl) { statusEl.textContent = "متاح"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = "في انتظار أوردرات جديدة...";
+        }
+      }
+    }
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles, (slotIdx, custIdx) =>
-      attemptServe(slotIdx, custIdx)
+      custIdx === -1 ? attemptServeDelivery(slotIdx) : attemptServe(slotIdx, custIdx)
     );
     particles.update(dt);
 

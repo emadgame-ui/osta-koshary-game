@@ -44,6 +44,13 @@
     <div class="play-layout">
       <main id="stageWrapper" class="stage-wrapper">
         <canvas id="gameCanvas" width="1024" height="600" aria-label="Koshary Shop Simulator Canvas"></canvas>
+        <div id="mobileAppWidget" class="mobile-app-widget" hidden>
+          <div class="mobile-app-header">
+            <span>📲 أبلكيشن الكشري</span>
+            <span id="mobileAppStatus" class="mobile-app-status">متاح</span>
+          </div>
+          <div id="mobileAppBody" class="mobile-app-body">في انتظار أوردرات...</div>
+        </div>
         <button id="stagePauseBtn" class="stage-pause-btn" type="button" hidden title="Pause / Menu">☰</button>
         <button id="stageExitFsBtn" class="stage-exit-fs-btn" type="button" hidden data-i18n="fullscreenExit"
           title="Exit Fullscreen (Esc)">⛶ تصغير</button>
