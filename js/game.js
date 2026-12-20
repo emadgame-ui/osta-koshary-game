@@ -542,6 +542,22 @@ window.KosharyShop = window.KosharyShop || {};
         const cx = view.isPortrait ? 270 : 512;
         const cy = view.isPortrait ? 190 : 150;
         particles.addReaction(cx, cy, I18n.t("ads.coopDeniedToast"), "#ff9f1c", 1.0);
+      } else if (msg.type === "versus_start") {
+        startRushMode();
+        game.dayTimeLeft = msg.duration || 120;
+        expansion.resetForShift(game.day, "versus");
+        superFx.resetForShift("versus", msg.by || "صاحبك 🤝", true);
+        particles.addReaction(512, 140, `⚔️ تحدي 1 ضد 1 مع ${msg.by || "صاحبك"}!`, "#f43f5e", 1.18);
+      } else if (msg.type === "versus_score") {
+        if (superFx.versus.active) {
+          superFx.versus.opponentCash = Number(msg.cash) || 0;
+        }
+      } else if (msg.type === "versus_sabotage") {
+        if (superFx.versus.active) {
+          expansion.spills.push({ x: 320 + Math.random() * 340, y: 378, r: 22, color: "#c92a2a" });
+          soundFX.playMistake();
+          particles.addReaction(512, 140, `💣 مقلب من ${msg.by || "صاحبك"}! بقعة صلصة!`, "#ef4444", 1.15);
+        }
       }
     },
   });
@@ -2645,6 +2661,9 @@ window.KosharyShop = window.KosharyShop || {};
     saveProgress();
     updateSummaryChip();
     renderSidePanel();
+    if (superFx.versus.active && superFx.versus.isP2P && coop && coop.isActive()) {
+      coop.send({ type: "versus_score", cash: game.dayCash, bowls: game.dayBowls });
+    }
     return total;
   }
 
@@ -3524,11 +3543,31 @@ window.KosharyShop = window.KosharyShop || {};
   }
   if (startVersusBtn) {
     startVersusBtn.addEventListener("click", () => {
+      const isP2P = Boolean(coop && coop.isActive());
+      const partnerName =
+        isP2P && coop.remoteProfile && coop.remoteProfile.name
+          ? coop.remoteProfile.name
+          : isP2P
+            ? (I18n.isRTL() ? "صاحبك 🤝" : "Friend 🤝")
+            : "المعلم أبو طارق 🤖";
+      const localName =
+        coop && coop.localProfile && coop.localProfile.name
+          ? coop.localProfile.name
+          : (I18n.isRTL() ? "صاحبك" : "Friend");
       startRushMode();
       game.dayTimeLeft = 120;
       expansion.resetForShift(game.day, "versus");
-      superFx.resetForShift("versus", "المعلم أبو طارق 🤖");
-      particles.addReaction(512, 140, I18n.isRTL() ? "⚔️ تحدي 1 ضد 1!" : "⚔️ 1v1 Live Battle!", "#f43f5e", 1.18);
+      superFx.resetForShift("versus", partnerName, isP2P);
+      if (isP2P) {
+        coop.send({ type: "versus_start", duration: 120, by: localName });
+      }
+      particles.addReaction(
+        512,
+        140,
+        isP2P ? `⚔️ تحدي 1 ضد 1 لايف مع ${partnerName}!` : "⚔️ تحدي 1 ضد 1 ضد المعلم!",
+        "#f43f5e",
+        1.18
+      );
     });
   }
   if (legendaryHitBtn) {
@@ -3544,9 +3583,17 @@ window.KosharyShop = window.KosharyShop || {};
     sabotageBtn.addEventListener("click", () => {
       if (!superFx.versus.active || superFx.versus.sabotageCharge < 5) return;
       superFx.versus.sabotageCharge = 0;
-      superFx.versus.opponentCash = Math.max(0, superFx.versus.opponentCash - 35);
-      soundFX.playUpgrade();
-      particles.addReaction(512, 140, I18n.isRTL() ? "💣 مقلب ناجح! المنافس خسر 35 ج.م" : "💣 Sabotage! Rival -35 EGP", "#ef4444", 1.12);
+      if (superFx.versus.isP2P && coop && coop.isActive()) {
+        const localName =
+          coop.localProfile && coop.localProfile.name ? coop.localProfile.name : "صاحبك";
+        coop.send({ type: "versus_sabotage", by: localName });
+        soundFX.playUpgrade();
+        particles.addReaction(512, 140, I18n.isRTL() ? "💣 بعت مقلب لصاحبك!" : "💣 Sabotage sent!", "#ef4444", 1.12);
+      } else {
+        superFx.versus.opponentCash = Math.max(0, superFx.versus.opponentCash - 35);
+        soundFX.playUpgrade();
+        particles.addReaction(512, 140, I18n.isRTL() ? "💣 مقلب ناجح! المنافس خسر 35 ج.م" : "💣 Sabotage! Rival -35 EGP", "#ef4444", 1.12);
+      }
     });
   }
 

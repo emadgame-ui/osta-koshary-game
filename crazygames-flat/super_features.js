@@ -66,6 +66,7 @@ window.KosharyShop.SuperFeatures = (function () {
       // 5. 1v1 Battle
       this.versus = {
         active: false,
+        isP2P: false,
         opponentName: "المعلم أبو طارق 🤖",
         opponentCash: 0,
         opponentRate: 3.4,
@@ -89,7 +90,7 @@ window.KosharyShop.SuperFeatures = (function () {
       } catch (_) {}
     }
 
-    resetForShift(specialMode = "none", opponentName = null) {
+    resetForShift(specialMode = "none", opponentName = null, isP2P = false) {
       this.specialMode = specialMode || "none";
       this.timing.active = false;
       this.timing.resultTimer = 0;
@@ -111,6 +112,7 @@ window.KosharyShop.SuperFeatures = (function () {
       this.activeChaos = null;
 
       this.versus.active = this.specialMode === "versus";
+      this.versus.isP2P = Boolean(isP2P && this.versus.active);
       this.versus.opponentName = opponentName || "المعلم أبو طارق 🤖";
       this.versus.opponentCash = 0;
       this.versus.sabotageCharge = 0;
@@ -290,7 +292,9 @@ window.KosharyShop.SuperFeatures = (function () {
 
       // 1v1 AI Opponent simulation (when not using live P2P opponent)
       if (this.versus.active) {
-        this.versus.opponentCash += this.versus.opponentRate * dt;
+        if (!this.versus.isP2P) {
+          this.versus.opponentCash += this.versus.opponentRate * dt;
+        }
         if (this.versus.incomingTimer > 0) this.versus.incomingTimer = Math.max(0, this.versus.incomingTimer - dt);
       }
     }
