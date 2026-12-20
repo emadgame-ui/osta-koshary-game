@@ -293,13 +293,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Prep Assistant (Sobey) removed from game; Master Chef & AI Robo-Chef remain for late-game
-    const isChallenge = Boolean(options && options.isChallenge);
-    const prepLvl = 0;
-    const chefLvl = isChallenge ? 0 : (upgrades.masterChef || 0);
-    const hasQuantum = !isChallenge && (upgrades.quantumKitchen || 0) > 0;
-    const hasRobo = !isChallenge && ((upgrades.aiRoboChef || 0) > 0 || hasQuantum);
-    const effectivePrep = hasRobo ? 3 : Math.max(prepLvl, chefLvl);
+    // 1. Auto-prep disabled so players always assemble bowls manually
+    const effectivePrep = 0;
     if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
 
