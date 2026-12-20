@@ -468,12 +468,18 @@ window.KosharyShop = window.KosharyShop || {};
       createNewSoloCart(name, mode);
       if (newCartNameInput) newCartNameInput.value = "";
       if (mode === "coop") {
-        openCoopModal("hub");
-        if (!coop.roomCode || coop.role !== "host") {
+        const st = loadCartStore();
+        const active = getActiveCartMeta(st);
+        const targetCode = (active && active.roomCode) || CoopManager.generateCode();
+        if (coop && coop.isConnected()) {
           initCoopRoomState(false);
-          coop.hostRoom();
+          coop.maybeSendSnapshot(buildSnapshot(), true);
+          openCoopModal("roster");
+        } else {
+          initCoopRoomState(false);
+          coop.hostRoom(targetCode);
+          openCoopModal("host");
         }
-        setCoopTab("host");
       } else {
         showOverlay(startOverlay);
       }
@@ -961,12 +967,24 @@ window.KosharyShop = window.KosharyShop || {};
           try {
             if (cart.data) localStorage.setItem(COOP_SAVE_KEY, JSON.stringify(cart.data));
           } catch (_) {}
-          openCoopModal("hub");
-          if (!coop.roomCode || coop.role !== "host") {
+          if (coop && coop.isConnected()) {
             initCoopRoomState(false);
-            coop.hostRoom();
+            coop.maybeSendSnapshot(buildSnapshot(), true);
+            openCoopModal("roster");
+          } else {
+            const targetCode = cart.roomCode || CoopManager.generateCode();
+            if (!cart.roomCode) {
+              const st = loadCartStore();
+              const target = st.carts.find((c) => c.id === cart.id);
+              if (target) {
+                target.roomCode = targetCode;
+                saveCartStore(st);
+              }
+            }
+            initCoopRoomState(false);
+            coop.hostRoom(targetCode);
+            openCoopModal("host");
           }
-          setCoopTab("host");
         });
         btns.appendChild(hostBtn);
       }
@@ -1019,6 +1037,7 @@ window.KosharyShop = window.KosharyShop || {};
     const newCart = {
       id: newId,
       mode: cleanMode,
+      roomCode: cleanMode === "coop" ? CoopManager.generateCode() : "",
       name: cleanName,
       day: 1,
       wallet: 0,
@@ -1436,6 +1455,24 @@ window.KosharyShop = window.KosharyShop || {};
 
   function startOrContinueRun() {
     soundFX.unlock();
+    if (!coop.isActive()) {
+      const store = loadCartStore();
+      const active = getActiveCartMeta(store);
+      if (active && active.mode === "coop") {
+        try {
+          if (active.data) localStorage.setItem(COOP_SAVE_KEY, JSON.stringify(active.data));
+        } catch (_) {}
+        const targetCode = active.roomCode || CoopManager.generateCode();
+        if (!active.roomCode) {
+          active.roomCode = targetCode;
+          saveCartStore(store);
+        }
+        initCoopRoomState(false);
+        coop.hostRoom(targetCode);
+        openCoopModal("host");
+        return;
+      }
+    }
     enterFullscreenSafe();
     startDay(game.day);
   }
@@ -2949,12 +2986,18 @@ window.KosharyShop = window.KosharyShop || {};
       createNewSoloCart(name, mode);
       if (newCartNameInput) newCartNameInput.value = "";
       if (mode === "coop") {
-        openCoopModal("hub");
-        if (!coop.roomCode || coop.role !== "host") {
+        const st = loadCartStore();
+        const active = getActiveCartMeta(st);
+        const targetCode = (active && active.roomCode) || CoopManager.generateCode();
+        if (coop && coop.isConnected()) {
           initCoopRoomState(false);
-          coop.hostRoom();
+          coop.maybeSendSnapshot(buildSnapshot(), true);
+          openCoopModal("roster");
+        } else {
+          initCoopRoomState(false);
+          coop.hostRoom(targetCode);
+          openCoopModal("host");
         }
-        setCoopTab("host");
       } else {
         showOverlay(startOverlay);
       }
