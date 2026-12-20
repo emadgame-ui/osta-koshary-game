@@ -64,6 +64,7 @@ window.KosharyShop = window.KosharyShop || {};
     deliveriesEl: document.getElementById("supplyPhoneDeliveries"),
     tabItemsBtn: document.getElementById("supplyTabItems"),
     tabBundlesBtn: document.getElementById("supplyTabBundles"),
+    tabAppBtn: document.getElementById("supplyTabApp"),
     listEl: document.getElementById("supplyPhoneList"),
   };
 
@@ -1330,6 +1331,37 @@ window.KosharyShop = window.KosharyShop || {};
   function renderSupplyPhone() {
     supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
     if (!isSupplyPhoneOpen()) return;
+    if (supplyPhoneEls.tabAppBtn) {
+      supplyPhoneEls.tabItemsBtn?.classList.toggle("active", supply.activeTab === "items");
+      supplyPhoneEls.tabBundlesBtn?.classList.toggle("active", supply.activeTab === "bundles");
+      supplyPhoneEls.tabAppBtn.classList.toggle("active", supply.activeTab === "app");
+    }
+    if (supply.activeTab === "app") {
+      const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
+      const hasSobey = (game.upgrades.prepAssistant || 0) >= 2;
+      const r = helpers.riderOrder;
+      let html = `<div style="padding:10px;display:flex;flex-direction:column;gap:8px;">`;
+      if (!hasApp) {
+        html += `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:12px;text-align:center;color:#fde68a;">
+          📲 <strong>أبلكيشن الكشري مقفول!</strong><br><small>اشتري تطوير "أبلكيشن الكشري" أو "مندوب الدليفري" من التطويرات عشان تستقبل أوردرات أونلاين.</small>
+        </div>`;
+      } else if (r && r.mood === "waiting") {
+        html += `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:10px;padding:10px;">
+          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">🛵 أوردر جديد #${r.orderNum}</div>
+          <div style="font-size:12px;color:#e5e7eb;margin-bottom:4px;">الطلبات: ${r.order.join("، ")}</div>
+          <div style="font-size:11px;color:#fbbf24;">⏱️ الوقت المتبقي: ${Math.ceil(r.timer)} ثانية</div>
+          <div style="font-size:11px;color:#93c5fd;margin-top:4px;">${hasSobey ? "👨‍🍳 الصبي بيجهز ويسلم الأوردر أوتوماتيك!" : "💡 جهز الطبق وسلمه للمندوب على الكاونتر."}</div>
+        </div>`;
+      } else {
+        html += `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;color:#d1d5db;">
+          📲 <strong>الأبلكيشن متصل وشغال!</strong><br><small>في انتظار أوردر دليفري جديد...</small>
+          ${hasSobey ? '<br><small style="color:#34d399;">👨‍🍳 الصبي جاهز لتسليم المندوب أوتوماتيك</small>' : ""}
+        </div>`;
+      }
+      html += `</div>`;
+      if (supplyPhoneEls.list) supplyPhoneEls.list.innerHTML = html;
+      return;
+    }
     supply.renderModal(
       supplyPhoneEls,
       counter,
@@ -2925,6 +2957,12 @@ window.KosharyShop = window.KosharyShop || {};
   if (supplyPhoneEls.tabBundlesBtn) {
     supplyPhoneEls.tabBundlesBtn.addEventListener("click", () => {
       supply.activeTab = "bundles";
+      renderSupplyPhone();
+    });
+  }
+  if (supplyPhoneEls.tabAppBtn) {
+    supplyPhoneEls.tabAppBtn.addEventListener("click", () => {
+      supply.activeTab = "app";
       renderSupplyPhone();
     });
   }

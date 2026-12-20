@@ -259,7 +259,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
 
     const chosenPos = open[Math.floor(Math.random() * open.length)];
     let arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
-    const vipRollChance = 0.18 * (upgrades.viralAds || 0) + 0.22 * (upgrades.tvCommercial || 0);
+    const vipRollChance = 0.18 * (upgrades.viralAds || 0) + 0.22 * (upgrades.tvCommercial || 0) + 0.15 * (upgrades.vipMagnet || 0);
     if (vipRollChance > 0 && Math.random() < vipRollChance) {
       const vips = this.archetypes.filter((a) => a.vipType === "blogger" || a.vipType === "teacher");
       if (vips.length > 0) arch = vips[Math.floor(Math.random() * vips.length)];
@@ -272,7 +272,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       (upgrades.teaMaker || 0) * 0.25 +
       (upgrades.musicSpeaker || 0) * 0.22;
     const vipPatience = arch.patienceScale || 1.0;
-    const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience;
+    const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience * (1 + 0.15 * (upgrades.waitingBenches || 0));
     const maxPatience = basePatience * patienceMult;
     const orderNum = this.allocateOrderNumber();
     const sizeRoll = Math.random();
