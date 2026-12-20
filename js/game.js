@@ -1276,9 +1276,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
-    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay, cartsOverlay].forEach(
-      (ov) => ov && ov.classList.toggle("active", ov === target)
-    );
+    document.querySelectorAll(".overlay").forEach((ov) => ov.classList.toggle("active", ov === target));
     syncStageControls();
   }
 
