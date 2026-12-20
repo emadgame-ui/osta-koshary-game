@@ -1826,260 +1826,45 @@ body {
   cursor: pointer;
 }
 
-.side-ad-boosts {
-  padding: 8px 10px 6px;
-  border-bottom: 2px dashed rgba(91, 58, 34, 0.22);
-  background: rgba(255, 209, 102, 0.12);
-}
-
-.side-ad-boosts-title {
-  font-size: 0.76rem;
-  font-weight: 900;
-  color: #5b3a22;
-  margin-bottom: 6px;
-}
-
-.side-ad-boosts-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.side-ad-btn {
-  width: 100%;
-  border-radius: 10px;
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 0.76rem;
-  cursor: pointer;
-  text-align: center;
-}
-
-/* =========================================================
-   OPTIONAL VIP REWARDS HUB & FLOATING SMART OFFER PILL
-   ========================================================= */
-.rewards-hub-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: linear-gradient(135deg, #ffd166, #f77f00);
-  color: #2b1b14;
-  border: 2px solid #2b1b14;
-  font-weight: 900;
-}
-
-.rewards-hub-btn:hover {
-  filter: brightness(1.06);
-}
-
-.rewards-badge-dot {
-  background: #d90429;
-  color: #fff;
-}
-
-.ad-rewards-card {
-  width: min(680px, 95vw);
-  max-height: min(86vh, 660px);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow: hidden;
-  text-align: start;
-}
-
-.ad-rewards-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.ad-rewards-head h2 {
-  margin: 4px 0 4px;
-  font-size: 1.25rem;
-}
-
-.ad-rewards-head .subtitle {
-  margin: 0;
-  font-size: 0.85rem;
-}
-
-.ad-rewards-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ad-rewards-daily-pill {
-  background: rgba(255, 209, 102, 0.25);
-  border: 2px solid rgba(91, 58, 34, 0.35);
-  color: #5b3a22;
-  font-size: 0.78rem;
-  font-weight: 900;
-  padding: 5px 10px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-
-.ad-rewards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 10px;
-  overflow-y: auto;
-  padding: 2px 4px 4px;
-}
-
-.ad-reward-item {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 11px 12px;
-  border-radius: 14px;
-  border: 2px solid rgba(91, 58, 34, 0.25);
-  background: linear-gradient(180deg, #fffdf8 0%, #fff4dc 100%);
-  box-shadow: 0 3px 0 rgba(91, 58, 34, 0.14);
-  transition: transform 0.14s ease, border-color 0.14s ease;
-}
-
-.ad-reward-item:hover:not(.is-used) {
-  transform: translateY(-2px);
-  border-color: #f77f00;
-}
-
-.ad-reward-item.is-used {
-  opacity: 0.65;
-  background: #f5efe6;
-}
-
-.ad-reward-item-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ad-reward-icon {
-  font-size: 1.55rem;
-  line-height: 1;
-}
-
-.ad-reward-status {
-  font-size: 0.68rem;
-  font-weight: 900;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(46, 196, 182, 0.18);
-  color: #0f766e;
-}
-
-.ad-reward-item.is-used .ad-reward-status {
-  background: rgba(91, 58, 34, 0.14);
-  color: #5b3a22;
-}
-
-.ad-reward-item h4 {
-  margin: 0;
-  font-size: 0.92rem;
-  color: #2b1b14;
-}
-
-.ad-reward-item p {
-  margin: 0;
-  font-size: 0.76rem;
-  line-height: 1.35;
-  color: #6b4b35;
-}
-
-.ad-reward-watch-btn {
-  width: 100%;
-  border-radius: 10px;
-  padding: 7px 10px;
-  font-family: inherit;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.lucky-ad-offer-pill {
+/* Mobile Delivery App Widget */
+.mobile-app-widget {
   position: absolute;
-  top: 12px;
-  inset-inline-end: 14px;
-  z-index: 16;
-  display: inline-flex;
+  top: 54px;
+  left: 12px;
+  width: 190px;
+  background: rgba(17, 24, 39, 0.92);
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  padding: 8px 10px;
+  color: #fff;
+  font-size: 12px;
+  z-index: 15;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.mobile-app-header {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
+  font-weight: 700;
+  color: #fbbf24;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+}
+.mobile-app-status {
+  font-size: 10px;
+  background: #10b981;
+  color: #fff;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(34, 21, 14, 0.94);
-  border: 2px solid #ffd166;
-  color: #fff6e5;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-  font-size: 0.78rem;
-  font-weight: 800;
-  max-width: calc(100% - 28px);
-  animation: luckyOfferSlideIn 0.25s ease-out;
 }
-
-.lucky-ad-offer-pill[hidden] {
-  display: none !important;
+.mobile-app-status.busy {
+  background: #f59e0b;
+  color: #111827;
 }
-
-.lucky-ad-offer-text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.lucky-ad-offer-claim {
-  border: 1.5px solid #2b1b14;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #ffd166, #ffb703);
-  color: #2b1b14;
-  font-family: inherit;
-  font-size: 0.74rem;
-  font-weight: 900;
-  padding: 4px 10px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.lucky-ad-offer-close {
-  border: 0;
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff6e5;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 0.72rem;
-  font-weight: 900;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-@keyframes luckyOfferSlideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-8px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@media (max-width: 640px) {
-  .ad-rewards-grid {
-    grid-template-columns: 1fr;
-  }
-  .lucky-ad-offer-pill {
-    top: 8px;
-    inset-inline-end: 8px;
-    font-size: 0.72rem;
-    padding: 5px 8px;
-  }
+.mobile-app-body {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #e5e7eb;
 }

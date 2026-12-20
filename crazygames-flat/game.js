@@ -40,31 +40,11 @@ window.KosharyShop = window.KosharyShop || {};
   const watchAdHeartBtn = document.getElementById("watchAdHeartBtn");
   const continueNoAdBtn = document.getElementById("continueNoAdBtn");
   const doubleDayEarningsBtn = document.getElementById("doubleDayEarningsBtn");
-  const rentRefundAdBtn = document.getElementById("rentRefundAdBtn");
-  const wheelExtraAdBtn = document.getElementById("wheelExtraAdBtn");
   const instantDeliveryAdBtn = document.getElementById("instantDeliveryAdBtn");
   const supplyFreeAdBtn = document.getElementById("supplyFreeAdBtn");
   const pauseFeverAdBtn = document.getElementById("pauseFeverAdBtn");
-  const shopBonusAdBtn = document.getElementById("shopBonusAdBtn");
-  const sideAdBoostsBox = document.getElementById("sideAdBoostsBox");
-  const sidePatienceFreezeAdBtn = document.getElementById("sidePatienceFreezeAdBtn");
-  const sideTipBoostAdBtn = document.getElementById("sideTipBoostAdBtn");
-  const sideFeverAdBtn = document.getElementById("sideFeverAdBtn");
-  const sideVipWaveAdBtn = document.getElementById("sideVipWaveAdBtn");
-  const startBoostAdBtn = document.getElementById("startBoostAdBtn");
   const mockRewardedAdOverlay = document.getElementById("mockRewardedAdOverlay");
   const adBannerSlot = document.getElementById("adBannerSlot");
-  const adRewardsOverlay = document.getElementById("adRewardsOverlay");
-  const adRewardsBtn = document.getElementById("adRewardsBtn");
-  const adRewardsBadge = document.getElementById("adRewardsBadge");
-  const adRewardsCloseBtn = document.getElementById("adRewardsCloseBtn");
-  const adRewardsDailyPill = document.getElementById("adRewardsDailyPill");
-  const adRewardsGuestNotice = document.getElementById("adRewardsGuestNotice");
-  const adRewardsGrid = document.getElementById("adRewardsGrid");
-  const luckyAdOfferPill = document.getElementById("luckyAdOfferPill");
-  const luckyAdOfferText = document.getElementById("luckyAdOfferText");
-  const luckyAdOfferClaimBtn = document.getElementById("luckyAdOfferClaimBtn");
-  const luckyAdOfferCloseBtn = document.getElementById("luckyAdOfferCloseBtn");
   const radioBtn = document.getElementById("radioBtn");
   const themesBtn = document.getElementById("themesBtn");
   const featuresCloseBtn = document.getElementById("featuresCloseBtn");
@@ -84,6 +64,7 @@ window.KosharyShop = window.KosharyShop || {};
     deliveriesEl: document.getElementById("supplyPhoneDeliveries"),
     tabItemsBtn: document.getElementById("supplyTabItems"),
     tabBundlesBtn: document.getElementById("supplyTabBundles"),
+    tabAppBtn: document.getElementById("supplyTabApp"),
     listEl: document.getElementById("supplyPhoneList"),
   };
 
@@ -597,6 +578,8 @@ window.KosharyShop = window.KosharyShop || {};
     rushRecoveriesUsed: 0,
     heartRecoveryOffer: null,
     coopAllowHeartRecovery: true,
+    supplyAdUsedToday: false,
+    feverAdUsedToday: false,
     combo: 0,
     goalBonusClaimed: false,
     hasSavedRun: false,
@@ -1142,6 +1125,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function loadProgress() {
+    // Reset in-memory solo defaults before hydrating active cart
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -1192,6 +1176,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
     game.coopAllowHeartRecovery = true;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.combo = 0;
     game.feverTimer = 0;
     counter.feverActive = false;
@@ -1258,10 +1244,9 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
-    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay, adRewardsOverlay, cartsOverlay].forEach(
+    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay, cartsOverlay].forEach(
       (ov) => ov && ov.classList.toggle("active", ov === target)
     );
-    if (target) hideLuckyOfferPill();
     syncStageControls();
   }
 
@@ -1312,87 +1297,93 @@ window.KosharyShop = window.KosharyShop || {};
   function updateSupplyFreeAdBtn() {
     if (!supplyFreeAdBtn) return;
     const isGuest = Boolean(coop && coop.role === "guest");
-    const canShow =
+    const canOffer =
       !isGuest &&
-      !game.supplyAdUsedToday &&
-      Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    supplyFreeAdBtn.hidden = !canShow;
-    supplyFreeAdBtn.disabled = !canShow;
-    supplyFreeAdBtn.textContent = I18n.t("ads.supplyFreeBtn");
+      Boolean(
+        Ads &&
+          typeof Ads.canOfferPerk === "function" &&
+          Ads.canOfferPerk("supply_refill", { supplyAdUsedToday: game.supplyAdUsedToday })
+      );
+    supplyFreeAdBtn.hidden = isGuest || (!canOffer && !game.supplyAdUsedToday);
+    supplyFreeAdBtn.disabled = !canOffer || Boolean(game.supplyAdUsedToday);
+    supplyFreeAdBtn.textContent = game.supplyAdUsedToday
+      ? I18n.t("ads.supplyFreeDone")
+      : I18n.t("ads.supplyFreeBtn");
   }
 
   function updatePauseFeverAdBtn() {
     if (!pauseFeverAdBtn) return;
     const isGuest = Boolean(coop && coop.role === "guest");
-    const canShow =
+    const canOffer =
       !isGuest &&
-      !game.feverAdUsedToday &&
-      Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    pauseFeverAdBtn.hidden = !canShow;
-    pauseFeverAdBtn.disabled = !canShow;
-    pauseFeverAdBtn.textContent = I18n.t("ads.pauseFeverBtn");
-    updateSideAdBoosts();
-  }
-
-  function updateSideAdBoosts() {
-    if (!sideAdBoostsBox) return;
-    const isGuest = Boolean(coop && coop.role === "guest");
-    const canWatch = Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    if (isGuest) {
-      sideAdBoostsBox.hidden = true;
-      return;
-    }
-
-    const showFreeze = Boolean(game.patienceFreezeAdUsedToday) || canWatch;
-    const showTips = Boolean(game.tipBoostAdUsedToday) || canWatch;
-    const showFever = Boolean(game.feverAdUsedToday) || canWatch;
-    const showVip = Boolean(game.vipWaveAdUsedToday) || canWatch;
-
-    if (sidePatienceFreezeAdBtn) {
-      sidePatienceFreezeAdBtn.hidden = !showFreeze;
-      sidePatienceFreezeAdBtn.disabled = Boolean(game.patienceFreezeAdUsedToday) || !canWatch;
-      sidePatienceFreezeAdBtn.textContent = game.patienceFreezeAdUsedToday
-        ? I18n.t("ads.patienceFreezeDone")
-        : I18n.t("ads.patienceFreezeBtn");
-    }
-    if (sideTipBoostAdBtn) {
-      sideTipBoostAdBtn.hidden = !showTips;
-      sideTipBoostAdBtn.disabled = Boolean(game.tipBoostAdUsedToday) || !canWatch;
-      sideTipBoostAdBtn.textContent = game.tipBoostAdUsedToday
-        ? I18n.t("ads.tipBoostDone")
-        : I18n.t("ads.tipBoostBtn");
-    }
-    if (sideFeverAdBtn) {
-      sideFeverAdBtn.hidden = !showFever;
-      sideFeverAdBtn.disabled = Boolean(game.feverAdUsedToday) || !canWatch;
-      sideFeverAdBtn.textContent = I18n.t("ads.pauseFeverBtn");
-    }
-    if (sideVipWaveAdBtn) {
-      sideVipWaveAdBtn.hidden = !showVip;
-      sideVipWaveAdBtn.disabled = Boolean(game.vipWaveAdUsedToday) || !canWatch;
-      sideVipWaveAdBtn.textContent = game.vipWaveAdUsedToday
-        ? I18n.t("ads.vipWaveDone")
-        : I18n.t("ads.vipWaveBtn");
-    }
-
-    sideAdBoostsBox.hidden = !(showFreeze || showTips || showFever || showVip);
-  }
-
-  function updateShopBonusAdBtn() {
-    if (!shopBonusAdBtn) return;
-    const isGuest = Boolean(coop && coop.role === "guest");
-    const canShow =
-      !isGuest &&
-      !game.shopBonusAdUsedToday &&
-      Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    shopBonusAdBtn.hidden = !canShow;
-    shopBonusAdBtn.disabled = !canShow;
-    shopBonusAdBtn.textContent = I18n.t("ads.shopBonusBtn");
+      Boolean(
+        Ads &&
+          typeof Ads.canOfferPerk === "function" &&
+          Ads.canOfferPerk("fever_boost", { feverAdUsedToday: game.feverAdUsedToday })
+      );
+    pauseFeverAdBtn.hidden = isGuest || (!canOffer && !game.feverAdUsedToday);
+    pauseFeverAdBtn.disabled = !canOffer || Boolean(game.feverAdUsedToday);
+    pauseFeverAdBtn.textContent = game.feverAdUsedToday
+      ? I18n.t("ads.feverBoostDone")
+      : I18n.t("ads.feverBoostBtn");
   }
 
   function renderSupplyPhone() {
     supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
     if (!isSupplyPhoneOpen()) return;
+    if (supplyPhoneEls.tabAppBtn) {
+      supplyPhoneEls.tabItemsBtn?.classList.toggle("active", supply.activeTab === "items");
+      supplyPhoneEls.tabBundlesBtn?.classList.toggle("active", supply.activeTab === "bundles");
+      supplyPhoneEls.tabAppBtn.classList.toggle("active", supply.activeTab === "app");
+    }
+    if (supply.activeTab === "app") {
+      const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
+      const hasSobey = (game.upgrades.prepAssistant || 0) >= 2;
+      const r = helpers.riderOrder;
+      let html = `<div style="padding:10px;display:flex;flex-direction:column;gap:8px;">`;
+      if (!hasApp) {
+        html += `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:12px;text-align:center;color:#fde68a;">
+          📲 <strong>أبلكيشن الكشري مقفول!</strong><br><small>اشتري تطوير "أبلكيشن الكشري" أو "مندوب الدليفري" من التطويرات عشان تستقبل أوردرات أونلاين.</small>
+        </div>`;
+      } else if (r && r.mood === "waiting") {
+        const pct = Math.max(0, Math.min(100, Math.round((r.timer / r.maxTime) * 100)));
+        html += `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:10px;padding:10px;">
+          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">🛵 أوردر جديد #${r.orderNum}</div>
+          <div style="font-size:12px;color:#e5e7eb;margin-bottom:6px;">الطلبات: ${r.order.join("، ")}</div>
+          <div style="background:rgba(0,0,0,0.4);border-radius:6px;height:8px;overflow:hidden;margin-bottom:6px;">
+            <div style="background:#10b981;height:100%;width:${pct}%;transition:width 0.2s;"></div>
+          </div>
+          <div style="font-size:11px;color:#fbbf24;">⏱️ الوقت المتبقي: ${Math.ceil(r.timer)} ثانية</div>
+          <div style="font-size:11px;color:#93c5fd;margin-top:4px;">${hasSobey ? "👨‍🍳 الصبي بيجهز ويسلم الأوردر أوتوماتيك!" : "💡 جهز الطبق على الكاونتر واضغط تسليم."}</div>
+          <button id="appDeliverNowBtn" class="ui-btn primary" type="button" style="margin-top:8px;width:100%;padding:6px;font-size:12px;">🛵 تسليم الأوردر للدليفري</button>
+        </div>`;
+      } else {
+        html += `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:12px;text-align:center;color:#d1d5db;">
+          📲 <strong>الأبلكيشن متصل وشغال!</strong><br><small>في انتظار أوردر دليفري جديد...</small>
+          ${hasSobey ? '<br><small style="color:#34d399;">👨‍🍳 الصبي جاهز لتسليم المندوب أوتوماتيك</small>' : ""}
+          <button id="appSpawnOrderBtn" class="ui-btn primary" type="button" style="margin-top:10px;width:100%;padding:6px;font-size:12px;">📲 استقبال أوردر جديد الآن</button>
+        </div>`;
+      }
+      html += `</div>`;
+      if (supplyPhoneEls.list) {
+        supplyPhoneEls.list.innerHTML = html;
+        const deliverBtn = document.getElementById("appDeliverNowBtn");
+        if (deliverBtn) {
+          deliverBtn.addEventListener("click", () => {
+            attemptServeDelivery(counter.activeSlotIndex);
+            renderSupplyPhone();
+          });
+        }
+        const spawnBtn = document.getElementById("appSpawnOrderBtn");
+        if (spawnBtn) {
+          spawnBtn.addEventListener("click", () => {
+            helpers.riderSpawnTimer = 0;
+            toggleSupplyPhone(false);
+          });
+        }
+      }
+      return;
+    }
     supply.renderModal(
       supplyPhoneEls,
       counter,
@@ -1572,7 +1563,6 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderSidePanel() {
     shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade);
-    updateSideAdBoosts();
     updateAffordableBadge();
   }
 
@@ -1586,12 +1576,11 @@ window.KosharyShop = window.KosharyShop || {};
     renderSidePanel();
     renderSupplyPhone();
     syncRadioLabel();
-    updateAdRewardsBadge();
-    if (adRewardsOverlay && adRewardsOverlay.classList.contains("active")) {
-      renderAdRewardsHub();
-    }
     if (Ads) Ads.refreshTranslations();
     if (game.heartRecoveryOffer) renderHeartRecoveryPrompt();
+    updateInstantDeliveryAdBtn();
+    updateSupplyFreeAdBtn();
+    updatePauseFeverAdBtn();
     renderCartsUI();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
@@ -2067,6 +2056,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
     game.dayBowls = 0;
@@ -2101,6 +2092,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -2109,16 +2102,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.goalBonusClaimed = false;
     game.dayMistakes = 0;
     game.teaBoostTimer = 0;
-    game.patienceFreezeTimer = 0;
-    game.tipBoostTimer = 0;
     game.wheelSpunToday = false;
-    game.patienceFreezeAdUsedToday = false;
-    game.tipBoostAdUsedToday = false;
-    game.extraWheelAdUsedToday = false;
-    game.rentRefundAdUsedToday = false;
-    game.cashGiftAdUsedToday = false;
-    game.luckyBoxAdUsedToday = false;
-    updateAdRewardsBadge();
 
     // Preserve stock between days (or resumed saved runs) for realism, while preventing broke soft-locks
     const preserveStock = dayNum > 1 || game.hasSavedRun;
@@ -2174,7 +2158,12 @@ window.KosharyShop = window.KosharyShop || {};
     if (coop && coop.role === "guest") {
       // Guest pause menu is strictly local and never pops up on Host's screen
       const isOpen = pauseOverlay && pauseOverlay.classList.contains("active");
-      showOverlay(isOpen ? null : pauseOverlay);
+      if (isOpen) {
+        showOverlay(null);
+      } else {
+        updatePauseFeverAdBtn();
+        showOverlay(pauseOverlay);
+      }
       return;
     }
     if (game.state === STATE.PLAYING) {
@@ -2445,30 +2434,6 @@ window.KosharyShop = window.KosharyShop || {};
       luckyWheelBtn.disabled = !canSpin;
       luckyWheelBtn.textContent = game.wheelPrizeText || I18n.t("gameplayPlus.wheelBtn");
     }
-    if (wheelExtraAdBtn) {
-      const canExtraWheel =
-        !game.rushMode &&
-        game.dayCash >= game.dayGoal &&
-        Boolean(game.wheelSpunToday) &&
-        !game.extraWheelAdUsedToday &&
-        Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-      wheelExtraAdBtn.hidden = !canExtraWheel;
-      wheelExtraAdBtn.disabled = !canExtraWheel;
-      wheelExtraAdBtn.textContent = I18n.t("ads.wheelExtraBtn");
-    }
-    if (rentRefundAdBtn) {
-      const hasRent = (game.lastRentPaid || 0) > 0;
-      const canOfferRent =
-        !game.rushMode &&
-        hasRent &&
-        (Boolean(game.rentRefundAdUsedToday) ||
-          Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded()));
-      rentRefundAdBtn.hidden = !canOfferRent;
-      rentRefundAdBtn.disabled = Boolean(game.rentRefundAdUsedToday);
-      rentRefundAdBtn.textContent = game.rentRefundAdUsedToday
-        ? I18n.t("ads.rentRefundDone")
-        : I18n.t("ads.rentRefundBtn", { rent: game.lastRentPaid || 0 });
-    }
     if (doubleDayEarningsBtn) {
       const canOffer =
         !game.rushMode &&
@@ -2528,18 +2493,6 @@ window.KosharyShop = window.KosharyShop || {};
       game.charityDonatedToday = false;
       game.wheelPrizeText = null;
       game.dayDoubledToday = false;
-      game.supplyAdUsedToday = false;
-      game.feverAdUsedToday = false;
-      game.shopBonusAdUsedToday = false;
-      game.vipWaveAdUsedToday = false;
-      game.startBoostAdUsedToday = false;
-      game.patienceFreezeAdUsedToday = false;
-      game.tipBoostAdUsedToday = false;
-      game.extraWheelAdUsedToday = false;
-      game.rentRefundAdUsedToday = false;
-      game.cashGiftAdUsedToday = false;
-      game.luckyBoxAdUsedToday = false;
-      updateAdRewardsBadge();
 
       // Perfect Shift Bonus
       if ((game.dayMistakes || 0) === 0 && game.dayBowls >= 3) {
@@ -2567,7 +2520,6 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderShopOverlay() {
     shop.render(game.wallet, game.upgrades, handlePurchaseUpgrade);
-    updateShopBonusAdBtn();
   }
 
   function openShop(fromPause = false) {
@@ -2630,7 +2582,7 @@ window.KosharyShop = window.KosharyShop || {};
         ratingMult: CONFIG.getRatingMultiplier(game.rating),
         tierMult: tierInfo.priceMult || 1.0,
         districtMult: distInfo.mult || 1.0,
-        eventTipMult: events.getTipMultiplier() * ((game.tipBoostTimer || 0) > 0 ? 2 : 1),
+        eventTipMult: events.getTipMultiplier(),
         goldenTakleya: hadGoldenTakleya,
         freshPotBonus: hadFreshPot,
         fridayMult: isFridayRush ? 1.5 : 1.0,
@@ -3027,6 +2979,12 @@ window.KosharyShop = window.KosharyShop || {};
   if (supplyPhoneEls.tabBundlesBtn) {
     supplyPhoneEls.tabBundlesBtn.addEventListener("click", () => {
       supply.activeTab = "bundles";
+      renderSupplyPhone();
+    });
+  }
+  if (supplyPhoneEls.tabAppBtn) {
+    supplyPhoneEls.tabAppBtn.addEventListener("click", () => {
+      supply.activeTab = "app";
       renderSupplyPhone();
     });
   }
@@ -3491,8 +3449,34 @@ window.KosharyShop = window.KosharyShop || {};
     }
     features.update(dt, game, soundFX, particles, view.isPortrait);
     syncQuickChangeBtn();
+    const appWidget = document.getElementById("mobileAppWidget");
+    if (appWidget) {
+      const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
+      appWidget.hidden = !hasApp || game.state !== "playing";
+      if (!appWidget.hidden) {
+        const statusEl = document.getElementById("mobileAppStatus");
+        const bodyEl = document.getElementById("mobileAppBody");
+        const r = helpers.riderOrder;
+        if (r && r.mood === "waiting") {
+          if (statusEl) {
+            statusEl.textContent = "🛵 أوردر جديد";
+            statusEl.classList.add("busy");
+          }
+          if (bodyEl) {
+            const items = r.order.slice(0, 4).join("، ") + (r.order.length > 4 ? "..." : "");
+            bodyEl.textContent = `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`;
+          }
+        } else if (r && r.mood === "done") {
+          if (statusEl) { statusEl.textContent = "✅ تم التسليم"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = `المندوب استلم أوردر #${r.orderNum}!`;
+        } else {
+          if (statusEl) { statusEl.textContent = "متاح"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = "في انتظار أوردرات جديدة...";
+        }
+      }
+    }
     helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles, (slotIdx, custIdx) =>
-      attemptServe(slotIdx, custIdx)
+      custIdx === -1 ? attemptServeDelivery(slotIdx) : attemptServe(slotIdx, custIdx)
     );
     particles.update(dt);
 
@@ -3510,7 +3494,7 @@ window.KosharyShop = window.KosharyShop || {};
       {
         matchRush: events.isMatchRush(),
         isRushMode: game.rushMode,
-        eventPatienceMult: (game.patienceFreezeTimer || 0) > 0 ? 0 : events.getPatienceDrainMultiplier(),
+        eventPatienceMult: events.getPatienceDrainMultiplier(),
       }
     );
 
@@ -3520,13 +3504,6 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.teaBoostTimer > 0) {
       game.teaBoostTimer = Math.max(0, game.teaBoostTimer - dt);
     }
-    if (game.patienceFreezeTimer > 0) {
-      game.patienceFreezeTimer = Math.max(0, game.patienceFreezeTimer - dt);
-    }
-    if (game.tipBoostTimer > 0) {
-      game.tipBoostTimer = Math.max(0, game.tipBoostTimer - dt);
-    }
-    updateLuckyOfferSystem(dt);
     counter.feverActive = (game.feverTimer || 0) > 0 || (game.teaBoostTimer || 0) > 0;
 
     supplyUiTimer += dt;
@@ -3706,6 +3683,7 @@ window.KosharyShop = window.KosharyShop || {};
     const up = game.upgrades || {};
     const yBase = skyBotY - 12;
 
+    // 1. Shop Air Conditioning (realistic split AC unit with louver, 22°C LED & cool mist)
     if ((up.shopAc || 0) > 0) {
       const acX = view.isPortrait ? baseW - 92 : baseW - 128;
       const acY = view.isPortrait ? 128 : 108;
@@ -3722,12 +3700,14 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.roundRect(acX, acY, acW, acH, 7);
       ctx.fill();
       ctx.stroke();
+      // Top intake grille lines
       ctx.strokeStyle = "rgba(100,116,139,0.45)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(acX + 8, acY + 5);
       ctx.lineTo(acX + acW - 8, acY + 5);
       ctx.stroke();
+      // LED temp display
       ctx.fillStyle = "#0f172a";
       ctx.beginPath();
       ctx.roundRect(acX + acW - 24, acY + 8, 18, 9, 2);
@@ -3737,10 +3717,12 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(up.shopAc >= 2 ? "18°C" : "22°C", acX + acW - 15, acY + 12.5);
+      // Louver vent
       ctx.fillStyle = "#1e293b";
       ctx.fillRect(acX + 7, acY + 19, acW - 14, 5);
       ctx.fillStyle = "#94a3b8";
       ctx.fillRect(acX + 9, acY + 21, acW - 18, 2);
+      // Animated cool breeze waves
       const wave = (game.bgTime * 1.8) % 1;
       ctx.strokeStyle = `rgba(56, 189, 248, ${0.75 - wave * 0.6})`;
       ctx.lineWidth = 1.8;
@@ -3755,6 +3737,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 2. Digital Queue Screen (sleek wall-mounted LED order & combo display)
     if ((up.digitalQueue || 0) > 0) {
       const qx = view.isPortrait ? 14 : 22;
       const qy = view.isPortrait ? 126 : 106;
@@ -3781,10 +3764,12 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 3. Best in Egypt Trophy (3D-shaded golden cup with handles, pedestal & glint)
     if ((up.goldenTrophy || 0) > 0) {
       const tx = view.isPortrait ? baseW - 34 : baseW - 44;
       const ty = yBase - 8;
       ctx.save();
+      // Handles
       ctx.strokeStyle = "#eab308";
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -3793,6 +3778,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.beginPath();
       ctx.arc(tx + 9, ty - 14, 5, -Math.PI * 0.5, Math.PI * 0.5);
       ctx.stroke();
+      // Cup body
       const cupGrad = ctx.createLinearGradient(tx - 10, ty - 22, tx + 10, ty);
       cupGrad.addColorStop(0, "#fef08a");
       cupGrad.addColorStop(0.5, "#facc15");
@@ -3809,11 +3795,13 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
+      // Stem & marble pedestal
       ctx.fillStyle = "#eab308";
       ctx.fillRect(tx - 3, ty - 6, 6, 5);
       ctx.fillStyle = "#78350f";
       ctx.strokeRect(tx - 9, ty - 1, 18, 7);
       ctx.fillRect(tx - 9, ty - 1, 18, 7);
+      // Glint star
       const glint = 0.5 + 0.5 * Math.sin(game.bgTime * 4);
       ctx.fillStyle = `rgba(255,255,255,${0.4 + glint * 0.6})`;
       ctx.beginPath();
@@ -3822,6 +3810,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 4. Own the Shop Deed Plaque (framed certificate with gold seal)
     if ((up.ownPlace || 0) > 0) {
       const ox = view.isPortrait ? baseW - 142 : baseW - 184;
       const oy = view.isPortrait ? 128 : 108;
@@ -3835,6 +3824,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.stroke();
       ctx.fillStyle = "#fef3c7";
       ctx.fillRect(ox + 4, oy + 4, 36, 22);
+      // Deed lines & wax seal
       ctx.fillStyle = "#92400e";
       ctx.fillRect(ox + 8, oy + 8, 20, 2);
       ctx.fillRect(ox + 8, oy + 12, 16, 2);
@@ -3849,42 +3839,49 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 5. Smart POS terminal (countertop card reader with NFC, keypad & receipt)
     if ((up.smartPos || 0) > 0) {
       const px = view.isPortrait ? 22 : 30;
       const py = yBase - 8;
       ctx.save();
+      // Receipt sticking out top
       ctx.fillStyle = "#f8fafc";
       ctx.strokeStyle = outline;
       ctx.lineWidth = 1.5;
       ctx.fillRect(px + 5, py - 24, 14, 10);
       ctx.strokeRect(px + 5, py - 24, 14, 10);
+      // Terminal body
       ctx.fillStyle = "#1e293b";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(px, py - 16, 24, 26, 4);
       ctx.fill();
       ctx.stroke();
+      // Screen
       ctx.fillStyle = "#0ea5e9";
       ctx.fillRect(px + 3, py - 13, 18, 10);
       ctx.fillStyle = "#e0f2fe";
       ctx.font = "900 6.5px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("PAY", px + 12, py - 6);
+      // Keypad dots
       ctx.fillStyle = "#94a3b8";
       for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 3; c++) {
-          ctx.fillRect(px + 4 + c * 6, py + r * 4, 4, 2.5);
+          ctx.fillRect(px + 4 + c * 6, py + c * 0 + r * 4, 4, 2.5);
         }
       }
       ctx.restore();
     }
 
+    // 6. Street Sidewalk Seating (cafe table & stools on widescreen)
     if ((up.streetSeating || 0) > 0 && !view.isPortrait) {
       const sx = baseW - 58;
       const sy = yBase + 6;
       ctx.save();
       ctx.strokeStyle = outline;
       ctx.lineWidth = 2;
+      // Table leg & round bistro top
       ctx.fillStyle = "#475569";
       ctx.fillRect(sx - 2, sy - 14, 4, 16);
       ctx.fillStyle = "#fde68a";
@@ -3892,6 +3889,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.ellipse(sx, sy - 14, 18, 6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      // Side stool
       ctx.fillStyle = "#dc2626";
       ctx.beginPath();
       ctx.ellipse(sx - 22, sy - 6, 8, 3.5, 0, 0, Math.PI * 2);
@@ -3900,6 +3898,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 7. Viral Ads / Maps Promo Badge
     if ((up.viralAds || 0) > 0) {
       const vx = view.isPortrait ? 104 : 116;
       const vy = view.isPortrait ? 128 : 108;
@@ -3919,6 +3918,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 8. Second Branch Brass Plaque
     if ((up.secondBranch || 0) > 0) {
       const bx = view.isPortrait ? baseW / 2 : baseW / 2 + 165;
       const by = view.isPortrait ? 128 : 110;
@@ -3938,6 +3938,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 9. Giant Neon Koshary Sign (solarSign)
     if ((up.solarSign || 0) > 0) {
       const nx = baseW / 2;
       const ny = view.isPortrait ? 104 : 88;
@@ -3958,6 +3959,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 10. Self-Serve Drinks Cooler (illuminated glass-door beverage fridge)
     if ((up.selfServeDrinks || 0) > 0 && !view.isPortrait) {
       const fx = baseW - 30;
       const fy = yBase - 36;
@@ -3971,6 +3973,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.stroke();
       ctx.fillStyle = "#bae6fd";
       ctx.fillRect(fx - 8, fy + 4, 16, 26);
+      // Mini drink cans inside
       ctx.fillStyle = "#ef4444";
       ctx.fillRect(fx - 6, fy + 8, 5, 7);
       ctx.fillStyle = "#22c55e";
@@ -3982,6 +3985,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 11. VIP Photo Corner (velvet rope & VIP star)
     if ((up.vipLounge || 0) > 0) {
       const vx = view.isPortrait ? 18 : 112;
       const vy = yBase - 4;
@@ -4000,6 +4004,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 12. Express Takeaway Packing (autoCashierServe stacked takeaway boxes)
     if ((up.autoCashierServe || 0) > 0) {
       const bx = view.isPortrait ? 52 : 62;
       const by = yBase - 8;
@@ -4014,6 +4019,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 13. Infra-Red Heat Lamps (warm glowing overhead lamps)
     if ((up.heatLamps || 0) > 0) {
       const lx1 = view.isPortrait ? 190 : 410;
       const lx2 = view.isPortrait ? 350 : 614;
@@ -4042,6 +4048,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 14. Cairo Street Speaker (musicSpeaker)
     if ((up.musicSpeaker || 0) > 0) {
       const sx = view.isPortrait ? 16 : 24;
       const sy = view.isPortrait ? 166 : 148;
@@ -4064,6 +4071,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 15. Festive Street Fairy Lights (nightLights)
     if ((up.nightLights || 0) > 0) {
       ctx.save();
       const colors = ["#fde047", "#fb7185", "#38bdf8", "#34d399"];
@@ -4080,6 +4088,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 16. Diamond King of Koshary Crown (diamondTrophy)
     if ((up.diamondTrophy || 0) > 0) {
       const dx = view.isPortrait ? baseW - 72 : baseW - 86;
       const dy = yBase - 14;
@@ -4098,6 +4107,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 17. Golden Koshary Emperor Palace (goldenEmperor)
     if ((up.goldenEmperor || 0) > 0) {
       const ex = baseW / 2;
       const ey = view.isPortrait ? 80 : 66;
@@ -4118,6 +4128,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 18. AI Robo-Chef & Hologram System (aiRoboChef)
     if ((up.aiRoboChef || 0) > 0) {
       const rx = view.isPortrait ? 16 : 128;
       const ry = view.isPortrait ? 196 : 148;
@@ -4140,6 +4151,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 19. Quantum Drone (quantumKitchen)
     if ((up.quantumKitchen || 0) > 0) {
       const dx = (view.isPortrait ? 380 : 790) + Math.sin(game.bgTime * 2.5) * 18;
       const dy = (view.isPortrait ? 190 : 148) + Math.cos(game.bgTime * 3.5) * 5;
@@ -4159,6 +4171,7 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.restore();
     }
 
+    // 20. Osta Koshary Global Mega-Corp (cairoMegaCorp)
     if ((up.cairoMegaCorp || 0) > 0) {
       const mx = baseW / 2;
       const my = view.isPortrait ? 52 : 42;
@@ -4357,19 +4370,15 @@ window.KosharyShop = window.KosharyShop || {};
     const newsList = I18n.t("newsTicker");
     const newsLine = Array.isArray(newsList) ? newsList[features.newsIndex % newsList.length] : "";
     const statusPillText =
-      (game.patienceFreezeTimer || 0) > 0
-        ? `${I18n.t("ads.patienceFreezeHud")} (${Math.ceil(game.patienceFreezeTimer)}s)`
-        : (game.tipBoostTimer || 0) > 0
-          ? `${I18n.t("ads.tipBoostHud")} (${Math.ceil(game.tipBoostTimer)}s)`
-          : (game.feverTimer || 0) > 0
-            ? `${I18n.t("gameplayPlus.feverMode")} (${Math.ceil(game.feverTimer)}s)`
-            : customers.blessingTimer > 0
-              ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
-              : customers.hypeTimer > 0
-                ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
-                : !game.rushMode && game.day % 7 === 0
-                  ? I18n.t("fridayRush.title")
-                  : newsLine;
+      (game.feverTimer || 0) > 0
+        ? `${I18n.t("gameplayPlus.feverMode")} (${Math.ceil(game.feverTimer)}s)`
+        : customers.blessingTimer > 0
+          ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
+          : customers.hypeTimer > 0
+            ? `${I18n.t("customerTypes.hypeMode")} (${Math.ceil(customers.hypeTimer)}s)`
+            : !game.rushMode && game.day % 7 === 0
+              ? I18n.t("fridayRush.title")
+              : newsLine;
 
     if (statusPillText && !view.isPortrait) {
       ctx.font = I18n.getFont(800, 10.5);
@@ -4595,11 +4604,6 @@ window.KosharyShop = window.KosharyShop || {};
   function handleWatchAdPauseFever() {
     if (!Ads || game.feverAdUsedToday || (coop && coop.role === "guest")) return;
     if (pauseFeverAdBtn) pauseFeverAdBtn.disabled = true;
-    if (sideFeverAdBtn) sideFeverAdBtn.disabled = true;
-    const prevState = game.state;
-    if (game.state === STATE.PLAYING) {
-      game.state = STATE.PAUSED;
-    }
 
     runRewardedWithAudioMute("fever_boost", { day: game.day })
       .then((res) => {
@@ -4612,7 +4616,6 @@ window.KosharyShop = window.KosharyShop || {};
           showOverlay(null);
           soundFX.playUpgrade();
           saveProgress();
-          updatePauseFeverAdBtn();
           if (coop && coop.role === "host") {
             coop.maybeSendSnapshot(buildSnapshot(), true);
           }
@@ -4621,498 +4624,11 @@ window.KosharyShop = window.KosharyShop || {};
           particles.addReaction(cx, cy, I18n.t("ads.perkFeverToast"), "#ffca3a", 1.2);
           return;
         }
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
         updatePauseFeverAdBtn();
       })
       .catch(() => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
         updatePauseFeverAdBtn();
       });
-  }
-
-  function handleWatchAdShopBonus() {
-    if (!Ads || game.shopBonusAdUsedToday || (coop && coop.role === "guest")) return;
-    if (shopBonusAdBtn) shopBonusAdBtn.disabled = true;
-
-    runRewardedWithAudioMute("shop_cash_bonus", { day: game.day })
-      .then((res) => {
-        if (res && res.rewarded && !game.shopBonusAdUsedToday) {
-          const bonus = 75;
-          game.wallet += bonus;
-          game.totalCash += bonus;
-          if (game.totalCash > game.bestCash) {
-            game.bestCash = game.totalCash;
-          }
-          game.shopBonusAdUsedToday = true;
-          checkShopEvolution();
-          soundFX.playUpgrade();
-          saveProgress();
-          renderShopOverlay();
-          renderSidePanel();
-          if (coop && coop.role === "host") {
-            coop.maybeSendSnapshot(buildSnapshot(), true);
-          }
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.shopBonusToast"), "#38d399", 1.15);
-          return;
-        }
-        updateShopBonusAdBtn();
-      })
-      .catch(() => {
-        updateShopBonusAdBtn();
-      });
-  }
-
-  function handleWatchAdPatienceFreeze() {
-    if (!Ads || game.patienceFreezeAdUsedToday || (coop && coop.role === "guest")) return;
-    if (sidePatienceFreezeAdBtn) sidePatienceFreezeAdBtn.disabled = true;
-    const prevState = game.state;
-    if (game.state === STATE.PLAYING) {
-      game.state = STATE.PAUSED;
-    }
-
-    runRewardedWithAudioMute("patience_freeze", { day: game.day })
-      .then((res) => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
-        if (res && res.rewarded && !game.patienceFreezeAdUsedToday) {
-          const dur = (CONFIG.ADS && CONFIG.ADS.PATIENCE_FREEZE_DURATION) || 25;
-          game.patienceFreezeTimer = Math.max(game.patienceFreezeTimer || 0, dur);
-          game.patienceFreezeAdUsedToday = true;
-          if (customers && Array.isArray(customers.slots)) {
-            customers.slots.forEach((c) => {
-              if (c && c.mood === "waiting") {
-                c.patience = Math.max(c.patience, c.maxPatience * 0.45);
-              }
-            });
-          }
-          soundFX.playUpgrade();
-          saveProgress();
-          updateSideAdBoosts();
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.patienceFreezeToast"), "#38bdf8", 1.2);
-          return;
-        }
-        updateSideAdBoosts();
-      })
-      .catch(() => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
-        updateSideAdBoosts();
-      });
-  }
-
-  function handleWatchAdTipBoost() {
-    if (!Ads || game.tipBoostAdUsedToday || (coop && coop.role === "guest")) return;
-    if (sideTipBoostAdBtn) sideTipBoostAdBtn.disabled = true;
-    const prevState = game.state;
-    if (game.state === STATE.PLAYING) {
-      game.state = STATE.PAUSED;
-    }
-
-    runRewardedWithAudioMute("tip_boost", { day: game.day })
-      .then((res) => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
-        if (res && res.rewarded && !game.tipBoostAdUsedToday) {
-          const dur = (CONFIG.ADS && CONFIG.ADS.TIP_BOOST_DURATION) || 30;
-          game.tipBoostTimer = Math.max(game.tipBoostTimer || 0, dur);
-          game.tipBoostAdUsedToday = true;
-          soundFX.playUpgrade();
-          saveProgress();
-          updateSideAdBoosts();
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.tipBoostToast"), "#ffd166", 1.2);
-          return;
-        }
-        updateSideAdBoosts();
-      })
-      .catch(() => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-          game.state = STATE.PLAYING;
-        }
-        updateSideAdBoosts();
-      });
-  }
-
-  function handleWatchAdExtraWheel() {
-    if (!Ads || game.rushMode || !game.wheelSpunToday || game.extraWheelAdUsedToday || game.dayCash < game.dayGoal) return;
-    if (wheelExtraAdBtn) wheelExtraAdBtn.disabled = true;
-
-    runRewardedWithAudioMute("extra_lucky_wheel", { day: game.day })
-      .then((res) => {
-        if (res && res.rewarded && !game.extraWheelAdUsedToday) {
-          game.extraWheelAdUsedToday = true;
-          const prize = features.spinLuckyWheel(game, counter, soundFX);
-          game.wheelPrizeText = prize;
-          saveProgress();
-          renderDayCompleteText();
-          renderSidePanel();
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.wheelExtraToast", { prize }), "#ffca3a", 1.15);
-          return;
-        }
-        renderDayCompleteText();
-      })
-      .catch(() => {
-        renderDayCompleteText();
-      });
-  }
-
-  function handleWatchAdRentRefund() {
-    if (!Ads || game.rushMode || game.rentRefundAdUsedToday || (game.lastRentPaid || 0) <= 0) return;
-    if (rentRefundAdBtn) rentRefundAdBtn.disabled = true;
-
-    runRewardedWithAudioMute("rent_refund", { day: game.day, rent: game.lastRentPaid })
-      .then((res) => {
-        if (res && res.rewarded && !game.rentRefundAdUsedToday) {
-          const rent = game.lastRentPaid || 0;
-          game.wallet += rent;
-          game.rentRefundAdUsedToday = true;
-          soundFX.playUpgrade();
-          saveProgress();
-          renderDayCompleteText();
-          renderSidePanel();
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.rentRefundToast", { rent }), "#38d399", 1.15);
-          return;
-        }
-        renderDayCompleteText();
-      })
-      .catch(() => {
-        renderDayCompleteText();
-      });
-  }
-
-  let luckyOfferCooldown = 28;
-  let luckyOfferVisibleLeft = 0;
-  let activeLuckyOffer = null;
-  let adHubPrevState = null;
-
-  function hideLuckyOfferPill() {
-    luckyOfferVisibleLeft = 0;
-    activeLuckyOffer = null;
-    if (luckyAdOfferPill) luckyAdOfferPill.hidden = true;
-  }
-
-  function getOptionalAdRewardsCatalog() {
-    const hasDeliveries = supply.deliveries.length > 0;
-    return [
-      {
-        id: "cash_gift",
-        icon: "💰",
-        title: I18n.t("ads.hubCashTitle"),
-        desc: I18n.t("ads.hubCashDesc"),
-        used: Boolean(game.cashGiftAdUsedToday),
-        available: !game.cashGiftAdUsedToday,
-        onClaim: handleWatchAdCashGift,
-      },
-      {
-        id: "lucky_box",
-        icon: "🎁",
-        title: I18n.t("ads.hubLuckyTitle"),
-        desc: I18n.t("ads.hubLuckyDesc"),
-        used: Boolean(game.luckyBoxAdUsedToday),
-        available: !game.luckyBoxAdUsedToday,
-        onClaim: handleWatchAdLuckyBox,
-      },
-      {
-        id: "patience_freeze",
-        icon: "❄️",
-        title: I18n.t("ads.hubFreezeTitle"),
-        desc: I18n.t("ads.hubFreezeDesc"),
-        used: Boolean(game.patienceFreezeAdUsedToday),
-        available: !game.patienceFreezeAdUsedToday,
-        onClaim: handleWatchAdPatienceFreeze,
-      },
-      {
-        id: "tip_boost",
-        icon: "💸",
-        title: I18n.t("ads.hubTipsTitle"),
-        desc: I18n.t("ads.hubTipsDesc"),
-        used: Boolean(game.tipBoostAdUsedToday),
-        available: !game.tipBoostAdUsedToday,
-        onClaim: handleWatchAdTipBoost,
-      },
-      {
-        id: "fever_boost",
-        icon: "🔥",
-        title: I18n.t("ads.hubFeverTitle"),
-        desc: I18n.t("ads.hubFeverDesc"),
-        used: Boolean(game.feverAdUsedToday),
-        available: !game.feverAdUsedToday,
-        onClaim: handleWatchAdPauseFever,
-      },
-      {
-        id: "supply_refill",
-        icon: "📦",
-        title: I18n.t("ads.hubSupplyTitle"),
-        desc: I18n.t("ads.hubSupplyDesc"),
-        used: Boolean(game.supplyAdUsedToday),
-        available: !game.supplyAdUsedToday,
-        onClaim: handleWatchAdSupplyFree,
-      },
-      {
-        id: "instant_delivery",
-        icon: "🚚",
-        title: I18n.t("ads.hubInstantTitle"),
-        desc: I18n.t("ads.hubInstantDesc"),
-        used: false,
-        available: hasDeliveries,
-        onClaim: handleWatchAdInstantDelivery,
-      },
-    ];
-  }
-
-  function updateAdRewardsBadge() {
-    if (!adRewardsBtn) return;
-    const isGuest = Boolean(coop && coop.role === "guest");
-    const canWatch = Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    const readyCount = isGuest || !canWatch
-      ? 0
-      : getOptionalAdRewardsCatalog().filter((item) => item.available).length;
-    if (adRewardsBadge) {
-      adRewardsBadge.textContent = String(readyCount);
-      adRewardsBadge.hidden = readyCount <= 0;
-    }
-  }
-
-  function renderAdRewardsHub() {
-    if (!adRewardsGrid) return;
-    const isGuest = Boolean(coop && coop.role === "guest");
-    const canWatch = Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    const cap = Ads && typeof Ads.getDailyRewardedCap === "function" ? Ads.getDailyRewardedCap() : 10;
-    const left = Ads && typeof Ads.getRemainingDailyRewarded === "function" ? Ads.getRemainingDailyRewarded() : cap;
-
-    if (adRewardsDailyPill) {
-      adRewardsDailyPill.textContent = left > 0
-        ? I18n.t("ads.hubDailyLeft", { left, cap })
-        : I18n.t("ads.hubCapReached");
-    }
-    if (adRewardsGuestNotice) {
-      adRewardsGuestNotice.hidden = !isGuest;
-    }
-
-    adRewardsGrid.innerHTML = "";
-    const items = getOptionalAdRewardsCatalog();
-    items.forEach((item) => {
-      const card = document.createElement("div");
-      const disabled = isGuest || !canWatch || !item.available;
-      card.className = `ad-reward-item${item.used ? " is-used" : ""}`;
-
-      const top = document.createElement("div");
-      top.className = "ad-reward-item-top";
-      const icon = document.createElement("span");
-      icon.className = "ad-reward-icon";
-      icon.textContent = item.icon;
-      const status = document.createElement("span");
-      status.className = "ad-reward-status";
-      status.textContent = item.used
-        ? I18n.t("ads.hubUsed")
-        : item.available
-          ? I18n.t("ads.hubReady")
-          : I18n.t("ads.hubUnavailable");
-      top.appendChild(icon);
-      top.appendChild(status);
-
-      const title = document.createElement("h4");
-      title.textContent = item.title;
-      const desc = document.createElement("p");
-      desc.textContent = item.desc;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "ad-reward-btn ad-reward-watch-btn";
-      btn.textContent = item.used ? I18n.t("ads.hubUsed") : I18n.t("ads.hubWatchBtn");
-      btn.disabled = disabled;
-      btn.addEventListener("click", () => {
-        closeAdRewardsHub(false);
-        item.onClaim();
-      });
-
-      card.appendChild(top);
-      card.appendChild(title);
-      card.appendChild(desc);
-      card.appendChild(btn);
-      adRewardsGrid.appendChild(card);
-    });
-    updateAdRewardsBadge();
-  }
-
-  function openAdRewardsHub() {
-    adHubPrevState = game.state;
-    if (game.state === STATE.PLAYING) {
-      game.state = STATE.PAUSED;
-    }
-    renderAdRewardsHub();
-    showOverlay(adRewardsOverlay);
-  }
-
-  function closeAdRewardsHub(resumeIfPaused = true) {
-    showOverlay(null);
-    if (resumeIfPaused && adHubPrevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-      game.state = STATE.PLAYING;
-    }
-    adHubPrevState = null;
-  }
-
-  function handleWatchAdCashGift() {
-    if (!Ads || game.cashGiftAdUsedToday || (coop && coop.role === "guest")) return;
-    const prevState = game.state;
-    if (game.state === STATE.PLAYING) game.state = STATE.PAUSED;
-
-    runRewardedWithAudioMute("cash_gift", { day: game.day })
-      .then((res) => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) game.state = STATE.PLAYING;
-        if (res && res.rewarded && !game.cashGiftAdUsedToday) {
-          const bonus = 100;
-          game.wallet += bonus;
-          game.totalCash += bonus;
-          if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
-          game.cashGiftAdUsedToday = true;
-          checkShopEvolution();
-          soundFX.playUpgrade();
-          saveProgress();
-          renderSidePanel();
-          updateAdRewardsBadge();
-          if (coop && coop.role === "host") coop.maybeSendSnapshot(buildSnapshot(), true);
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t("ads.hubCashToast"), "#38d399", 1.2);
-        }
-      })
-      .catch(() => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) game.state = STATE.PLAYING;
-      });
-  }
-
-  function handleWatchAdLuckyBox() {
-    if (!Ads || game.luckyBoxAdUsedToday || (coop && coop.role === "guest")) return;
-    const prevState = game.state;
-    if (game.state === STATE.PLAYING) game.state = STATE.PAUSED;
-
-    runRewardedWithAudioMute("lucky_box", { day: game.day })
-      .then((res) => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) game.state = STATE.PLAYING;
-        if (res && res.rewarded && !game.luckyBoxAdUsedToday) {
-          game.luckyBoxAdUsedToday = true;
-          const roll = Math.random();
-          let toastKey = "ads.hubLuckyToastCash";
-          if (roll < 0.36) {
-            game.wallet += 150;
-            game.totalCash += 150;
-            if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
-            checkShopEvolution();
-            toastKey = "ads.hubLuckyToastCash";
-          } else if (roll < 0.70) {
-            Object.keys(CONFIG.STOCK || {}).forEach((id) => counter.addStock(id, 6));
-            toastKey = "ads.hubLuckyToastStock";
-          } else {
-            game.tipBoostTimer = Math.max(game.tipBoostTimer || 0, 35);
-            toastKey = "ads.hubLuckyToastTips";
-          }
-          soundFX.playUpgrade();
-          saveProgress();
-          renderSidePanel();
-          updateAdRewardsBadge();
-          if (coop && coop.role === "host") coop.maybeSendSnapshot(buildSnapshot(), true);
-          const cx = view.isPortrait ? 270 : 512;
-          const cy = view.isPortrait ? 190 : 150;
-          particles.addReaction(cx, cy, I18n.t(toastKey), "#ffd166", 1.25);
-        }
-      })
-      .catch(() => {
-        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) game.state = STATE.PLAYING;
-      });
-  }
-
-  function pickSmartLuckyOffer() {
-    if (supply.deliveries.length > 0) {
-      return { text: I18n.t("ads.offerInstantTitle"), action: handleWatchAdInstantDelivery };
-    }
-    const lowPatience = customers && Array.isArray(customers.slots) && customers.slots.some(
-      (c) => c && c.mood === "waiting" && c.maxPatience > 0 && (c.patience / c.maxPatience) < 0.45
-    );
-    if (lowPatience && !game.patienceFreezeAdUsedToday) {
-      return { text: I18n.t("ads.offerFreezeTitle"), action: handleWatchAdPatienceFreeze };
-    }
-    const lowStock = Object.keys(CONFIG.STOCK || {}).some((id) => counter.getStock(id) <= 3);
-    if (lowStock && !game.supplyAdUsedToday) {
-      return { text: I18n.t("ads.offerSupplyTitle"), action: handleWatchAdSupplyFree };
-    }
-    const pool = [];
-    if (!game.tipBoostAdUsedToday) pool.push({ text: I18n.t("ads.offerTipsTitle"), action: handleWatchAdTipBoost });
-    if (!game.luckyBoxAdUsedToday) pool.push({ text: I18n.t("ads.offerLuckyTitle"), action: handleWatchAdLuckyBox });
-    if (!game.cashGiftAdUsedToday) pool.push({ text: I18n.t("ads.offerCashTitle"), action: handleWatchAdCashGift });
-    if (pool.length === 0) return null;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
-  function updateLuckyOfferSystem(dt) {
-    if (!luckyAdOfferPill) return;
-    const isGuest = Boolean(coop && coop.role === "guest");
-    const canWatch = Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
-    if (game.state !== STATE.PLAYING || isGuest || !canWatch) {
-      if (luckyOfferVisibleLeft > 0) hideLuckyOfferPill();
-      return;
-    }
-
-    if (luckyOfferVisibleLeft > 0) {
-      luckyOfferVisibleLeft = Math.max(0, luckyOfferVisibleLeft - dt);
-      if (luckyOfferVisibleLeft <= 0) {
-        hideLuckyOfferPill();
-        luckyOfferCooldown = 65;
-      }
-      return;
-    }
-
-    luckyOfferCooldown -= dt;
-    if (luckyOfferCooldown <= 0) {
-      const offer = pickSmartLuckyOffer();
-      if (offer && luckyAdOfferText) {
-        activeLuckyOffer = offer;
-        luckyAdOfferText.textContent = offer.text;
-        luckyAdOfferPill.hidden = false;
-        luckyOfferVisibleLeft = 15;
-      } else {
-        luckyOfferCooldown = 35;
-      }
-    }
-  }
-
-  if (adRewardsBtn) {
-    adRewardsBtn.addEventListener("click", openAdRewardsHub);
-  }
-  if (adRewardsCloseBtn) {
-    adRewardsCloseBtn.addEventListener("click", () => closeAdRewardsHub(true));
-  }
-  if (luckyAdOfferClaimBtn) {
-    luckyAdOfferClaimBtn.addEventListener("click", () => {
-      const offer = activeLuckyOffer;
-      hideLuckyOfferPill();
-      luckyOfferCooldown = 70;
-      if (offer && typeof offer.action === "function") {
-        offer.action();
-      }
-    });
-  }
-  if (luckyAdOfferCloseBtn) {
-    luckyAdOfferCloseBtn.addEventListener("click", () => {
-      hideLuckyOfferPill();
-      luckyOfferCooldown = 75;
-    });
   }
 
   if (watchAdHeartBtn) {
@@ -5120,12 +4636,6 @@ window.KosharyShop = window.KosharyShop || {};
   }
   if (doubleDayEarningsBtn) {
     doubleDayEarningsBtn.addEventListener("click", handleWatchAdDoubleDay);
-  }
-  if (rentRefundAdBtn) {
-    rentRefundAdBtn.addEventListener("click", handleWatchAdRentRefund);
-  }
-  if (wheelExtraAdBtn) {
-    wheelExtraAdBtn.addEventListener("click", handleWatchAdExtraWheel);
   }
   if (instantDeliveryAdBtn) {
     instantDeliveryAdBtn.addEventListener("click", handleWatchAdInstantDelivery);
@@ -5135,85 +4645,6 @@ window.KosharyShop = window.KosharyShop || {};
   }
   if (pauseFeverAdBtn) {
     pauseFeverAdBtn.addEventListener("click", handleWatchAdPauseFever);
-  }
-  if (sideFeverAdBtn) {
-    sideFeverAdBtn.addEventListener("click", handleWatchAdPauseFever);
-  }
-  if (sidePatienceFreezeAdBtn) {
-    sidePatienceFreezeAdBtn.addEventListener("click", handleWatchAdPatienceFreeze);
-  }
-  if (sideTipBoostAdBtn) {
-    sideTipBoostAdBtn.addEventListener("click", handleWatchAdTipBoost);
-  }
-  if (shopBonusAdBtn) {
-    shopBonusAdBtn.addEventListener("click", handleWatchAdShopBonus);
-  }
-  if (sideVipWaveAdBtn) {
-    sideVipWaveAdBtn.addEventListener("click", () => {
-      if (!Ads || game.vipWaveAdUsedToday || (coop && coop.role === "guest")) return;
-      sideVipWaveAdBtn.disabled = true;
-      const prevState = game.state;
-      if (game.state === STATE.PLAYING) {
-        game.state = STATE.PAUSED;
-      }
-      runRewardedWithAudioMute("vip_wave", { day: game.day })
-        .then((res) => {
-          if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-            game.state = STATE.PLAYING;
-          }
-          if (res && res.rewarded && !game.vipWaveAdUsedToday) {
-            game.vipWaveAdUsedToday = true;
-            if (customers && typeof customers.spawnCustomer === "function") {
-              customers.spawnCustomer(Math.max(3, game.day + 1), game.upgrades, counter);
-              customers.spawnCustomer(Math.max(3, game.day + 1), game.upgrades, counter);
-            }
-            game.tipBoostTimer = Math.max(game.tipBoostTimer || 0, 20);
-            soundFX.playUpgrade();
-            saveProgress();
-            updateSideAdBoosts();
-            const cx = view.isPortrait ? 270 : 512;
-            const cy = view.isPortrait ? 190 : 150;
-            particles.addReaction(cx, cy, I18n.t("ads.vipWaveToast"), "#ffd166", 1.2);
-            return;
-          }
-          updateSideAdBoosts();
-        })
-        .catch(() => {
-          if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-            game.state = STATE.PLAYING;
-          }
-          updateSideAdBoosts();
-        });
-    });
-  }
-  if (startBoostAdBtn) {
-    startBoostAdBtn.addEventListener("click", () => {
-      if (!Ads || game.startBoostAdUsedToday) return;
-      startBoostAdBtn.disabled = true;
-      runRewardedWithAudioMute("start_bonus", { day: game.day })
-        .then((res) => {
-          if (res && res.rewarded && !game.startBoostAdUsedToday) {
-            game.wallet += 100;
-            game.totalCash += 100;
-            if (game.totalCash > game.bestCash) {
-              game.bestCash = game.totalCash;
-            }
-            game.startBoostAdUsedToday = true;
-            checkShopEvolution();
-            soundFX.playUpgrade();
-            saveProgress();
-            startOrContinueRun();
-            const cx = view.isPortrait ? 270 : 512;
-            const cy = view.isPortrait ? 190 : 150;
-            particles.addReaction(cx, cy, I18n.t("ads.startBoostToast"), "#38d399", 1.2);
-            return;
-          }
-          startBoostAdBtn.disabled = false;
-        })
-        .catch(() => {
-          startBoostAdBtn.disabled = false;
-        });
-    });
   }
   if (continueNoAdBtn) {
     continueNoAdBtn.addEventListener("click", () => {
