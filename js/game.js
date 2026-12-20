@@ -1008,7 +1008,9 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function switchSoloCart(cartId) {
-    if (coop && coop.isActive()) return;
+    if (coop && coop.isActive() && typeof coop.leave === "function") {
+      coop.leave();
+    }
     saveProgress();
     const store = loadCartStore();
     if (!store.carts.some((c) => c.id === cartId)) return;
