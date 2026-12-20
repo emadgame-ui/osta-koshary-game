@@ -38,6 +38,8 @@ window.KosharyShop = window.KosharyShop || {};
   const continueNoAdBtn = document.getElementById("continueNoAdBtn");
   const doubleDayEarningsBtn = document.getElementById("doubleDayEarningsBtn");
   const instantDeliveryAdBtn = document.getElementById("instantDeliveryAdBtn");
+  const supplyFreeAdBtn = document.getElementById("supplyFreeAdBtn");
+  const pauseFeverAdBtn = document.getElementById("pauseFeverAdBtn");
   const mockRewardedAdOverlay = document.getElementById("mockRewardedAdOverlay");
   const adBannerSlot = document.getElementById("adBannerSlot");
   const radioBtn = document.getElementById("radioBtn");
@@ -501,6 +503,8 @@ window.KosharyShop = window.KosharyShop || {};
     rushRecoveriesUsed: 0,
     heartRecoveryOffer: null,
     coopAllowHeartRecovery: true,
+    supplyAdUsedToday: false,
+    feverAdUsedToday: false,
     combo: 0,
     goalBonusClaimed: false,
     hasSavedRun: false,
@@ -843,6 +847,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
     game.coopAllowHeartRecovery = true;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.combo = 0;
     game.feverTimer = 0;
     counter.feverActive = false;
@@ -934,6 +940,40 @@ window.KosharyShop = window.KosharyShop || {};
     instantDeliveryAdBtn.textContent = I18n.t("ads.instantDeliveryBtn");
   }
 
+  function updateSupplyFreeAdBtn() {
+    if (!supplyFreeAdBtn) return;
+    const isGuest = Boolean(coop && coop.role === "guest");
+    const canOffer =
+      !isGuest &&
+      Boolean(
+        Ads &&
+          typeof Ads.canOfferPerk === "function" &&
+          Ads.canOfferPerk("supply_refill", { supplyAdUsedToday: game.supplyAdUsedToday })
+      );
+    supplyFreeAdBtn.hidden = isGuest || (!canOffer && !game.supplyAdUsedToday);
+    supplyFreeAdBtn.disabled = !canOffer || Boolean(game.supplyAdUsedToday);
+    supplyFreeAdBtn.textContent = game.supplyAdUsedToday
+      ? I18n.t("ads.supplyFreeDone")
+      : I18n.t("ads.supplyFreeBtn");
+  }
+
+  function updatePauseFeverAdBtn() {
+    if (!pauseFeverAdBtn) return;
+    const isGuest = Boolean(coop && coop.role === "guest");
+    const canOffer =
+      !isGuest &&
+      Boolean(
+        Ads &&
+          typeof Ads.canOfferPerk === "function" &&
+          Ads.canOfferPerk("fever_boost", { feverAdUsedToday: game.feverAdUsedToday })
+      );
+    pauseFeverAdBtn.hidden = isGuest || (!canOffer && !game.feverAdUsedToday);
+    pauseFeverAdBtn.disabled = !canOffer || Boolean(game.feverAdUsedToday);
+    pauseFeverAdBtn.textContent = game.feverAdUsedToday
+      ? I18n.t("ads.feverBoostDone")
+      : I18n.t("ads.feverBoostBtn");
+  }
+
   function renderSupplyPhone() {
     supply.updateBadge(phoneAlertBadge, phoneEtaChip, counter, game.upgrades);
     if (!isSupplyPhoneOpen()) return;
@@ -947,6 +987,7 @@ window.KosharyShop = window.KosharyShop || {};
       () => dispatchAction({ type: "order_supply_emergency" })
     );
     updateInstantDeliveryAdBtn();
+    updateSupplyFreeAdBtn();
   }
 
   function toggleSupplyPhone(forceOpen = null) {
@@ -1086,6 +1127,9 @@ window.KosharyShop = window.KosharyShop || {};
     syncRadioLabel();
     if (Ads) Ads.refreshTranslations();
     if (game.heartRecoveryOffer) renderHeartRecoveryPrompt();
+    updateInstantDeliveryAdBtn();
+    updateSupplyFreeAdBtn();
+    updatePauseFeverAdBtn();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     if (game.state === STATE.SHOP) renderShopOverlay();
@@ -1501,6 +1545,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
     game.dayBowls = 0;
@@ -1535,6 +1581,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
+    game.supplyAdUsedToday = false;
+    game.feverAdUsedToday = false;
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -1602,6 +1650,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (game.state === STATE.PLAYING) {
       game.state = STATE.PAUSED;
+      updatePauseFeverAdBtn();
       showOverlay(pauseOverlay);
     } else if (game.state === STATE.PAUSED) {
       game.state = STATE.PLAYING;
@@ -3272,6 +3321,67 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  function handleWatchAdSupplyFree() {
+    if (!Ads || game.supplyAdUsedToday || (coop && coop.role === "guest")) return;
+    if (supplyFreeAdBtn) supplyFreeAdBtn.disabled = true;
+    const prevState = game.state;
+    if (game.state === STATE.PLAYING) {
+      game.state = STATE.PAUSED;
+    }
+
+    runRewardedWithAudioMute("supply_refill", { day: game.day }).then((res) => {
+      if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+        game.state = STATE.PLAYING;
+      }
+      if (res && res.rewarded && !game.supplyAdUsedToday) {
+        const qty = (CONFIG.ADS && CONFIG.ADS.SUPPLY_REFILL_AMOUNT) || 8;
+        Object.keys(CONFIG.STOCK || {}).forEach((id) => {
+          counter.addStock(id, qty);
+        });
+        game.supplyAdUsedToday = true;
+        if (typeof soundFX.playDeliveryArrived === "function") soundFX.playDeliveryArrived();
+        else soundFX.playUpgrade();
+        saveProgress();
+        renderSupplyPhone();
+        renderSidePanel();
+        if (coop && coop.role === "host") {
+          coop.maybeSendSnapshot(buildSnapshot(), true);
+        }
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.perkSupplyToast"), "#2ec4b6", 1.15);
+        return;
+      }
+      updateSupplyFreeAdBtn();
+    });
+  }
+
+  function handleWatchAdPauseFever() {
+    if (!Ads || game.feverAdUsedToday || (coop && coop.role === "guest")) return;
+    if (pauseFeverAdBtn) pauseFeverAdBtn.disabled = true;
+
+    runRewardedWithAudioMute("fever_boost", { day: game.day }).then((res) => {
+      if (res && res.rewarded && !game.feverAdUsedToday) {
+        const dur = (CONFIG.ADS && CONFIG.ADS.FEVER_DURATION) || 20;
+        game.feverTimer = Math.max(game.feverTimer || 0, dur);
+        counter.feverActive = true;
+        game.feverAdUsedToday = true;
+        game.state = STATE.PLAYING;
+        showOverlay(null);
+        soundFX.playUpgrade();
+        saveProgress();
+        if (coop && coop.role === "host") {
+          coop.maybeSendSnapshot(buildSnapshot(), true);
+        }
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        particles.addReaction(cx, cy, I18n.t("ads.perkFeverToast"), "#ffca3a", 1.2);
+        return;
+      }
+      updatePauseFeverAdBtn();
+    });
+  }
+
   if (watchAdHeartBtn) {
     watchAdHeartBtn.addEventListener("click", handleWatchAdForHeart);
   }
@@ -3280,6 +3390,12 @@ window.KosharyShop = window.KosharyShop || {};
   }
   if (instantDeliveryAdBtn) {
     instantDeliveryAdBtn.addEventListener("click", handleWatchAdInstantDelivery);
+  }
+  if (supplyFreeAdBtn) {
+    supplyFreeAdBtn.addEventListener("click", handleWatchAdSupplyFree);
+  }
+  if (pauseFeverAdBtn) {
+    pauseFeverAdBtn.addEventListener("click", handleWatchAdPauseFever);
   }
   if (continueNoAdBtn) {
     continueNoAdBtn.addEventListener("click", () => {

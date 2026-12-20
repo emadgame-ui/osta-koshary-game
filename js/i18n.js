@@ -364,6 +364,13 @@ window.KosharyShop.I18n = (function () {
         doubleDayToast: "💰 تمت مضاعفة أرباح اليوم (+{bonus} ج.م)!",
         instantDeliveryBtn: "📺 توصيل فوري مجاني (إعلان)",
         instantDeliveryToast: "⚡ وصلت كل الطلبات فوراً!",
+        supplyFreeBtn: "📺 إعلان: تزويد مخزون مجاني (+8)",
+        supplyFreeDone: "✓ تم استخدام التزويد المجاني اليوم",
+        feverBoostBtn: "📺 إعلان: 20ث نار ذهبية (بقشيش مضاعف)",
+        feverBoostDone: "✓ تم تفعيل النار الذهبية هذه الوردية",
+        perkSupplyToast: "📦 تم تزويد المخزون مجاناً!",
+        perkFeverToast: "🔥 20 ثانية نار ذهبية!",
+        perkCoopToast: "🎁 {name} فعّل مكافأة إعلان للفريق!",
       },
 
       radio: {
@@ -1012,6 +1019,13 @@ window.KosharyShop.I18n = (function () {
         doubleDayToast: "💰 Day earnings doubled (+{bonus} EGP)!",
         instantDeliveryBtn: "📺 Instant Delivery (Watch Ad)",
         instantDeliveryToast: "⚡ All deliveries arrived instantly!",
+        supplyFreeBtn: "📺 Watch Ad: Free Restock (+8)",
+        supplyFreeDone: "✓ Free Restock Used Today",
+        feverBoostBtn: "📺 Watch Ad: 20s Golden Fever (2× Tips)",
+        feverBoostDone: "✓ Golden Fever Used This Shift",
+        perkSupplyToast: "📦 Free Instant Restock Delivered!",
+        perkFeverToast: "🔥 20s Golden Fever Active!",
+        perkCoopToast: "🎁 {name} activated an ad perk for the team!",
       },
 
       radio: {

@@ -668,7 +668,12 @@ window.KosharyShop.CONFIG = {
     PROVIDER: "auto",
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
-    DAILY_REWARDED_CAP: 6,
+    DAILY_REWARDED_CAP: 10,
+    DAY_BONUS_PCT: 0.5,
+    DAY_BONUS_MIN: 40,
+    DAY_BONUS_MAX: 150,
+    FEVER_DURATION: 20,
+    SUPPLY_REFILL_AMOUNT: 8,
     ADSENSE: {
       // Set PUBLISHER_ID (e.g. "ca-pub-1234567890123456") and BANNER_SLOT_ID from your Google AdSense account.
       // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.

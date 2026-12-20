@@ -723,6 +723,20 @@ window.KosharyShop.Ads = (function () {
     return true;
   }
 
+  function canOfferPerk(perkId, opts = {}) {
+    if (!canWatchRewarded()) return false;
+    if (perkId === "day_bonus") {
+      return !opts.rushMode && !opts.dayAdBonusClaimed && (opts.dayCash || 0) > 0;
+    }
+    if (perkId === "supply_refill") {
+      return !opts.supplyAdUsedToday;
+    }
+    if (perkId === "fever_boost") {
+      return !opts.feverAdUsedToday;
+    }
+    return true;
+  }
+
   function recordHeartRecoveryOffer() {
     state.stats.rewardedOffered += 1;
     saveStandalone();
@@ -774,6 +788,7 @@ window.KosharyShop.Ads = (function () {
     showRewarded,
     canWatchRewarded,
     canOfferHeartRecovery,
+    canOfferPerk,
     getHeartRecoveryCooldownRemaining,
     getChallengeRecoveryLimit,
     recordHeartRecoveryOffer,
