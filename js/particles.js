@@ -17,6 +17,7 @@ window.KosharyShop.ParticleSystem = class ParticleSystem {
   }
 
   emitSteam(x, y) {
+    if (this.particles.length >= 180) return;
     this.particles.push({
       x: x + (Math.random() - 0.5) * 26,
       y,
@@ -33,6 +34,7 @@ window.KosharyShop.ParticleSystem = class ParticleSystem {
   }
 
   emitSplash(x, y, color = "#d9362b", count = 12) {
+    if (this.particles.length >= 180) count = Math.min(count, 4);
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = 50 + Math.random() * 145;
@@ -53,6 +55,7 @@ window.KosharyShop.ParticleSystem = class ParticleSystem {
   }
 
   emitCoins(x, y, count = 12) {
+    if (this.particles.length >= 180) count = Math.min(count, 5);
     for (let i = 0; i < count; i++) {
       const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
       const spd = 110 + Math.random() * 160;
@@ -73,6 +76,7 @@ window.KosharyShop.ParticleSystem = class ParticleSystem {
   }
 
   addReaction(x, y, text, color = "#ffca3a", scale = 1) {
+    if (this.texts.length >= 24) this.texts.shift();
     this.texts.push({
       x,
       y,

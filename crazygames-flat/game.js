@@ -1602,8 +1602,9 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderSidePanel() {
     window.KosharyShop._currentDay = game.day;
-    shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade, game.day);
     updateAffordableBadge();
+    if (sideUpgradesPanel && sideUpgradesPanel.classList.contains("collapsed")) return;
+    shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade, game.day);
   }
 
   function refreshAllTexts() {
@@ -4321,40 +4322,54 @@ window.KosharyShop = window.KosharyShop || {};
     expansion.update(dt, game, customers, counter, particles, soundFX, I18n.isRTL());
     superFx.update(dt, game, customers, counter, expansion, I18n.isRTL(), soundFX, particles);
 
-    const liveBox = document.getElementById("ostaLiveBox");
-    if (liveBox) {
-      liveBox.hidden = !superFx.liveEnabled || game.state !== STATE.PLAYING;
-      if (!liveBox.hidden) {
-        const lh = document.getElementById("ostaLiveHead");
-        const lc = document.getElementById("ostaLiveComment");
-        const lch = document.getElementById("ostaLiveChallenge");
-        if (lh) lh.textContent = `🔴 LIVE • 👁️ ${superFx.viewers.toLocaleString()}`;
-        if (lc) lc.textContent = superFx.comments[0] ? superFx.comments[0].text : (I18n.isRTL() ? "أهلاً بكم في بث أسطى كشري!" : "Welcome to Osta Koshary Live!");
-        if (lch) {
-          if (superFx.liveChallenge) {
-            lch.hidden = false;
-            lch.textContent = `${superFx.liveChallenge.text} (${superFx.liveChallenge.progress}/${superFx.liveChallenge.target})`;
-          } else {
-            lch.hidden = true;
+    // Throttle DOM HUD updates to ~4 Hz instead of 60 FPS to prevent browser/mobile lag
+    if (supplyUiTimer + dt >= 0.2) {
+      const liveBox = document.getElementById("ostaLiveBox");
+      if (liveBox) {
+        const hideLive = !superFx.liveEnabled || game.state !== STATE.PLAYING;
+        if (liveBox.hidden !== hideLive) liveBox.hidden = hideLive;
+        if (!hideLive) {
+          const lh = document.getElementById("ostaLiveHead");
+          const lc = document.getElementById("ostaLiveComment");
+          const lch = document.getElementById("ostaLiveChallenge");
+          const headTxt = `🔴 LIVE • 👁️ ${superFx.viewers.toLocaleString()}`;
+          if (lh && lh.textContent !== headTxt) lh.textContent = headTxt;
+          const commTxt = superFx.comments[0]
+            ? superFx.comments[0].text
+            : (I18n.isRTL() ? "أهلاً بكم في بث أسطى كشري!" : "Welcome to Osta Koshary Live!");
+          if (lc && lc.textContent !== commTxt) lc.textContent = commTxt;
+          if (lch) {
+            if (superFx.liveChallenge) {
+              lch.hidden = false;
+              const chTxt = `${superFx.liveChallenge.text} (${superFx.liveChallenge.progress}/${superFx.liveChallenge.target})`;
+              if (lch.textContent !== chTxt) lch.textContent = chTxt;
+            } else if (!lch.hidden) {
+              lch.hidden = true;
+            }
           }
         }
       }
-    }
-    if (sabotageBtn) {
-      sabotageBtn.hidden = !superFx.versus.active || game.state !== STATE.PLAYING;
-      if (!sabotageBtn.hidden) {
-        sabotageBtn.textContent = `💣 مقلب (${superFx.versus.sabotageCharge}/5)`;
-        sabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+      if (sabotageBtn) {
+        const hideSab = !superFx.versus.active || game.state !== STATE.PLAYING;
+        if (sabotageBtn.hidden !== hideSab) sabotageBtn.hidden = hideSab;
+        if (!hideSab) {
+          const sTxt = `💣 مقلب (${superFx.versus.sabotageCharge}/5)`;
+          if (sabotageBtn.textContent !== sTxt) sabotageBtn.textContent = sTxt;
+          sabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+        }
       }
-    }
-    if (mobQuickBar) {
-      mobQuickBar.hidden = game.state !== STATE.PLAYING;
-    }
-    if (mobSabotageBtn) {
-      mobSabotageBtn.hidden = !superFx.versus.active || game.state !== STATE.PLAYING;
-      if (!mobSabotageBtn.hidden) {
-        mobSabotageBtn.textContent = `💣 ${superFx.versus.sabotageCharge}/5`;
-        mobSabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+      if (mobQuickBar) {
+        const hideMob = game.state !== STATE.PLAYING;
+        if (mobQuickBar.hidden !== hideMob) mobQuickBar.hidden = hideMob;
+      }
+      if (mobSabotageBtn) {
+        const hideMobSab = !superFx.versus.active || game.state !== STATE.PLAYING;
+        if (mobSabotageBtn.hidden !== hideMobSab) mobSabotageBtn.hidden = hideMobSab;
+        if (!hideMobSab) {
+          const msTxt = `💣 ${superFx.versus.sabotageCharge}/5`;
+          if (mobSabotageBtn.textContent !== msTxt) mobSabotageBtn.textContent = msTxt;
+          mobSabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+        }
       }
     }
     helpers.update(
