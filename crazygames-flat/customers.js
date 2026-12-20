@@ -276,7 +276,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const maxPatience = basePatience * patienceMult;
     const orderNum = this.allocateOrderNumber();
     const sizeRoll = Math.random();
-    const size = day >= 2 && sizeRoll < 0.16 ? "XL" : sizeRoll < 0.38 ? "L" : "M";
+    const size = sizeRoll < 0.25 ? "S" : sizeRoll < 0.72 ? "M" : "L";
     const isMysteryCritic = !arch.vipType && Math.random() < 0.1;
     const regularChance = 0.18 + (upgrades.loyaltyCards || 0) * 0.22;
     const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < regularChance;
@@ -808,19 +808,24 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.fill();
     ctx.stroke();
 
-    // Order Number pill (#101, #102...) + optional Size badge (L / XL)
-    const sizeSuffix = c.size === "XL" ? " XL" : c.size === "L" ? " L" : "";
-    const numTxt = `#${c.orderNum}${sizeSuffix}`;
-    ctx.fillStyle = c.size === "XL" ? "#f97316" : c.size === "L" ? "#fbbf24" : "#ffca3a";
+    // Order Number pill (#101, #102...) + clear Size label (صغير / وسط / كبير)
+    const sizeLabel =
+      c.size === "S"
+        ? (I18n.isRTL() ? "صغير" : "Small")
+        : c.size === "L" || c.size === "XL"
+          ? (I18n.isRTL() ? "كبير" : "Large")
+          : (I18n.isRTL() ? "وسط" : "Med");
+    const numTxt = `#${c.orderNum} • ${sizeLabel}`;
+    ctx.fillStyle = c.size === "L" || c.size === "XL" ? "#f97316" : c.size === "S" ? "#60a5fa" : "#ffca3a";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2;
     ctx.font = I18n.getFont(900, 10.5);
-    const numW = Math.max(46, ctx.measureText(numTxt).width + 14);
+    const numW = Math.max(66, ctx.measureText(numTxt).width + 14);
     ctx.beginPath();
     ctx.roundRect(bx + 8, by - 11, numW, 19, 8);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = c.size === "XL" ? "#fff" : "#1a110d";
+    ctx.fillStyle = c.size === "L" || c.size === "XL" ? "#fff" : "#1a110d";
     ctx.direction = "ltr";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

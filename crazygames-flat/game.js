@@ -2744,6 +2744,15 @@ window.KosharyShop = window.KosharyShop || {};
       if (wasLegendary && servedCust) {
         particles.addReaction(servedCust.x, servedCust.y - 140, "🔥 أسطوري ×2!", "#fbbf24", 1.15);
       }
+      const sizeMatch =
+        servedCust &&
+        ((slotSize === "small" && servedCust.size === "S") ||
+          (slotSize === "medium" && (!servedCust.size || servedCust.size === "M")) ||
+          (slotSize === "jumbo" && (servedCust.size === "L" || servedCust.size === "XL")));
+      if (sizeMatch && servedCust && !servedCust.isBlessing) {
+        adjustedEarned += 8;
+        particles.addReaction(slot.x, slot.y - 126, I18n.isRTL() ? "🎯 نفس الحجم! +8" : "🎯 Size Match! +8", "#38d399", 0.95);
+      }
       if (servedCust && servedCust.isBlessing) {
         expansion.blessingActive = true;
         particles.addReaction(
@@ -3109,7 +3118,14 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (e.code === "KeyQ") {
       const sz = counter.toggleActiveBowlSize();
-      if (sz) soundFX.playClick();
+      if (sz) {
+        soundFX.playClick();
+        const bBtn = document.getElementById("bowlSizeBtn");
+        if (bBtn) {
+          const label = sz === "jumbo" ? "كبير" : sz === "small" ? "صغير" : "وسط";
+          bBtn.textContent = `📏 حجم: ${label} (Q)`;
+        }
+      }
       return;
     }
     if (e.code === "KeyE") {
@@ -3722,7 +3738,7 @@ window.KosharyShop = window.KosharyShop || {};
       const sz = counter.toggleActiveBowlSize();
       if (sz) {
         soundFX.playClick();
-        const label = sz === "jumbo" ? "جامبو" : sz === "small" ? "صغير" : "وسط";
+        const label = sz === "jumbo" ? "كبير" : sz === "small" ? "صغير" : "وسط";
         bowlSizeBtn.textContent = `📏 حجم: ${label} (Q)`;
       }
     });
