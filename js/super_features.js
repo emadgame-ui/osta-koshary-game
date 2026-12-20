@@ -18,12 +18,12 @@ window.KosharyShop.SuperFeatures = (function () {
   const QUESTS_KEY = "ostaKosharyQuestsClaimed_v1";
 
   const CAREER_QUESTS = [
-    { id: "q_bowls25", icon: "🥣", ar: "قدّم 25 طبق كشري", en: "Serve 25 Bowls", target: 25, cash: 100, keys: 1, rp: 20 },
-    { id: "q_bowls100", icon: "👑", ar: "قدّم 100 طبق كشري", en: "Serve 100 Bowls", target: 100, cash: 300, keys: 2, rp: 50 },
-    { id: "q_combo10", icon: "🔥", ar: "اوصل كومبو ×10", en: "Reach 10x Combo", target: 10, cash: 120, keys: 1, rp: 25 },
-    { id: "q_legendary3", icon: "🎯", ar: "اعمل 3 ضربات أسطورية", en: "Land 3 Legendary Hits", target: 3, cash: 150, keys: 1, rp: 30 },
-    { id: "q_recipes3", icon: "📜", ar: "افتح 3 وصفات سرية", en: "Unlock 3 Secret Recipes", target: 3, cash: 180, keys: 2, rp: 35 },
-    { id: "q_shop2", icon: "🏢", ar: "طوّر المطعم لمستوى 2", en: "Upgrade Restaurant to Lv 2", target: 2, cash: 400, keys: 3, rp: 60 },
+    { id: "q_bowls25", icon: "🥣", ar: "قدّم 25 طبق كشري", en: "Serve 25 Bowls", target: 25, cash: 100, keys: 1, rp: 10 },
+    { id: "q_bowls100", icon: "👑", ar: "قدّم 100 طبق كشري", en: "Serve 100 Bowls", target: 100, cash: 300, keys: 2, rp: 30 },
+    { id: "q_combo10", icon: "🔥", ar: "اوصل كومبو ×10", en: "Reach 10x Combo", target: 10, cash: 120, keys: 1, rp: 10 },
+    { id: "q_legendary3", icon: "🎯", ar: "اعمل 3 ضربات أسطورية", en: "Land 3 Legendary Hits", target: 3, cash: 150, keys: 1, rp: 10 },
+    { id: "q_recipes3", icon: "📜", ar: "افتح 3 وصفات سرية", en: "Unlock 3 Secret Recipes", target: 3, cash: 180, keys: 2, rp: 10 },
+    { id: "q_shop2", icon: "🏢", ar: "طوّر المطعم لمستوى 2", en: "Upgrade Restaurant to Lv 2", target: 2, cash: 400, keys: 3, rp: 30 },
   ];
 
   const RANK_TIERS = [
