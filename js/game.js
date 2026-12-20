@@ -164,6 +164,7 @@ window.KosharyShop = window.KosharyShop || {};
   const events = new StreetEventManager();
   const features = new ShopFeatures();
   const expansion = new window.KosharyShop.Expansion.ExpansionManager();
+  const superFx = new window.KosharyShop.SuperFeatures.SuperManager();
   window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
@@ -1182,6 +1183,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.shopTier = 1;
     game.rushMode = false;
     expansion.resetForShift(dayNum, "none");
+    superFx.resetForShift("none");
+    window.KosharyShop._currentDay = dayNum;
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
@@ -1469,6 +1472,8 @@ window.KosharyShop = window.KosharyShop || {};
     const lvl = game.upgrades[upgradeId] || 0;
     if (lvl >= item.maxLevel) return false;
     const actualCost = cost !== undefined ? cost : item.costs[lvl];
+    const minDay = shop.getMinDayForCost(actualCost);
+    if (game.day < minDay) return false;
     if (game.wallet < actualCost) return false;
 
     game.wallet -= actualCost;
@@ -1576,7 +1581,8 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function renderSidePanel() {
-    shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade);
+    window.KosharyShop._currentDay = game.day;
+    shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade, game.day);
     updateAffordableBadge();
   }
 
@@ -1864,7 +1870,25 @@ window.KosharyShop = window.KosharyShop || {};
           // Keep Host's pause/upgrades menus local — never pop them up on Guest's screen
         } else if (snap.state === STATE.DAY_COMPLETE) {
           renderDayCompleteText();
-          showOverlay(dayCompleteOverlay);
+          const hlBox = document.getElementById("highlightCardBox");
+    if (hlBox) {
+      const rtl = I18n.isRTL();
+      const title =
+        superFx.legendaryHits >= 3
+          ? rtl ? "ملك الضربة الأسطورية ⚡" : "Legendary Master ⚡"
+          : superFx.peakViewers >= 500
+            ? rtl ? "تريند مصر #1 🔴" : "#1 Trending Streamer 🔴"
+            : game.combo >= 8
+              ? rtl ? "أسطى الكومبو 🔥" : "Combo King 🔥"
+              : rtl ? "أسطى الشارع 🥣" : "Street Legend 🥣";
+      hlBox.hidden = false;
+      hlBox.innerHTML = `<strong>🎬 ${rtl ? "لقطة الوردية:" : "Shift Highlight:"} ${title}</strong><br>
+        🔥 ${rtl ? "أعلى كومبو:" : "Best Combo:"} <strong>${features.stats.bestCombo}</strong> •
+        🎯 ${rtl ? "ضربات أسطورية:" : "Legendary Hits:"} <strong>${superFx.legendaryHits}</strong> •
+        👁️ ${rtl ? "ذروة اللايف:" : "Peak Viewers:"} <strong>${superFx.peakViewers}</strong>`;
+    }
+
+    showOverlay(dayCompleteOverlay);
           soundFX.playDayComplete();
         } else if (snap.state === STATE.MENU) {
           showOverlay(startOverlay);
@@ -2091,6 +2115,8 @@ window.KosharyShop = window.KosharyShop || {};
     events.reset(true);
     features.resetForDay(Math.max(2, game.day));
     expansion.resetForShift(game.day, "rush");
+    superFx.resetForShift("none");
+    window.KosharyShop._currentDay = game.day;
     particles.clear();
     customers.spawnCustomer(Math.max(2, game.day), game.upgrades, counter);
 
@@ -2108,6 +2134,8 @@ window.KosharyShop = window.KosharyShop || {};
     }
     game.rushMode = false;
     expansion.resetForShift(dayNum, "none");
+    superFx.resetForShift("none");
+    window.KosharyShop._currentDay = dayNum;
     game.rushStrikes = 0;
     game.rushRecoveriesUsed = 0;
     game.heartRecoveryOffer = null;
@@ -2478,6 +2506,15 @@ window.KosharyShop = window.KosharyShop || {};
         game.bestRushScore = game.dayCash;
       }
       if (charityBtn) charityBtn.hidden = true;
+      if (superFx.specialMode === "golden" && game.dayCash > superFx.goldenBest) {
+        superFx.goldenBest = Math.round(game.dayCash);
+        superFx._saveGoldenBest(superFx.goldenBest);
+      }
+      if (superFx.versus.active && game.dayCash >= superFx.versus.opponentCash) {
+        game.wallet += 80;
+        game.totalCash += 80;
+        game.dayCash += 80;
+      }
       expansion.recordScore(expansion.challengeType || "rush", game.dayCash, game.dayBowls, game.day);
     } else {
       if (expansion.rivalActive && !expansion.rivalSettled) {
@@ -2543,6 +2580,24 @@ window.KosharyShop = window.KosharyShop || {};
     saveProgress();
     renderDayCompleteText();
     renderSidePanel();
+    const hlBox = document.getElementById("highlightCardBox");
+    if (hlBox) {
+      const rtl = I18n.isRTL();
+      const title =
+        superFx.legendaryHits >= 3
+          ? rtl ? "ملك الضربة الأسطورية ⚡" : "Legendary Master ⚡"
+          : superFx.peakViewers >= 500
+            ? rtl ? "تريند مصر #1 🔴" : "#1 Trending Streamer 🔴"
+            : game.combo >= 8
+              ? rtl ? "أسطى الكومبو 🔥" : "Combo King 🔥"
+              : rtl ? "أسطى الشارع 🥣" : "Street Legend 🥣";
+      hlBox.hidden = false;
+      hlBox.innerHTML = `<strong>🎬 ${rtl ? "لقطة الوردية:" : "Shift Highlight:"} ${title}</strong><br>
+        🔥 ${rtl ? "أعلى كومبو:" : "Best Combo:"} <strong>${features.stats.bestCombo}</strong> •
+        🎯 ${rtl ? "ضربات أسطورية:" : "Legendary Hits:"} <strong>${superFx.legendaryHits}</strong> •
+        👁️ ${rtl ? "ذروة اللايف:" : "Peak Viewers:"} <strong>${superFx.peakViewers}</strong>`;
+    }
+
     showOverlay(dayCompleteOverlay);
     soundFX.playDayComplete();
     if (coop && coop.role === "host") {
@@ -2577,7 +2632,10 @@ window.KosharyShop = window.KosharyShop || {};
       ((game.upgrades.diamondTrophy || 0) > 0 ? 0.5 : 0) +
       ((game.upgrades.cairoMegaCorp || 0) > 0 ? 1.0 : 0);
     const comboBonus = Math.round(baseComboBonus * queueMult);
-    const total = Math.min(100, Math.max(5, Math.round((baseEarned + comboBonus) * 0.25)));
+    const total =
+      baseEarned <= 0
+        ? 0
+        : Math.min(150, Math.max(5, Math.round((baseEarned + comboBonus) * 0.25)));
     game.dayCash += total;
     game.wallet += total;
     game.totalCash += total;
@@ -2649,7 +2707,7 @@ window.KosharyShop = window.KosharyShop || {};
       }
       const hotMult = counter.isBowlHot() ? 1.15 : 1.0;
       const weatherMult = features.getWeatherBonusMult();
-      const sizePriceMult = slotSize === "jumbo" ? 1.65 : slotSize === "small" ? 0.82 : 1.0;
+      const sizePriceMult = slotSize === "jumbo" ? 1.45 : slotSize === "small" ? 0.75 : 1.0;
       const takeawayBonus = slotTakeaway ? 8 : 0;
       const hagglerMult = servedCust && servedCust.isHaggler ? 0.8 : 1.0;
       let adjustedEarned =
@@ -2662,8 +2720,13 @@ window.KosharyShop = window.KosharyShop || {};
                 sizePriceMult *
                 expansion.getPriceMultiplier() *
                 expansion.getBranchPriceMult(game.upgrades) *
+                superFx.getEarnedMultiplier() *
                 hagglerMult
             ) + takeawayBonus;
+      const wasLegendary = superFx.consumeLegendary();
+      if (wasLegendary && servedCust) {
+        particles.addReaction(servedCust.x, servedCust.y - 140, "🔥 أسطوري ×2!", "#fbbf24", 1.15);
+      }
       if (servedCust && servedCust.isBlessing) {
         expansion.blessingActive = true;
         particles.addReaction(
@@ -2692,6 +2755,16 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(slot.x, slot.y - 82, I18n.t("potHeat.hotBonus"), "#ff9f1c", 0.9);
       }
       const earned = awardSuccessfulServe(adjustedEarned);
+      superFx.onServe(I18n.isRTL(), game, particles, soundFX);
+      if (servedCust && earned > 0) {
+        particles.addReaction(
+          servedCust.x,
+          servedCust.y - 105,
+          `💵 +${earned} ${I18n.t("currency")}`,
+          "#38d399",
+          1.12
+        );
+      }
       counter.tipJar.coins = Math.min(counter.tipJar.maxCoins, counter.tipJar.coins + 1);
       if (game.combo >= 8 && game.combo % 8 === 0) {
         game.feverTimer = 15;
@@ -2819,6 +2892,12 @@ window.KosharyShop = window.KosharyShop || {};
       soundFX.playCash();
       particles.addReaction(x, y - 20, I18n.isRTL() ? "🧽 نضافة! +5 ج.م" : "🧽 Clean! +5 EGP", "#38d399", 0.95);
       updateSummaryChip();
+      return;
+    }
+
+    if (superFx.tryPetCat(x, y, view.isPortrait, counter.portraitCounterY)) {
+      soundFX.playUpgrade();
+      particles.addReaction(x, y - 24, I18n.isRTL() ? "😻 بسبوسة بتدعيلك (+12% أرباح)!" : "😻 Basboosa Luck (+12% Cash)!", "#fbbf24", 0.98);
       return;
     }
 
@@ -3030,6 +3109,13 @@ window.KosharyShop = window.KosharyShop || {};
         particles.addReaction(sp.x, sp.y - 20, I18n.isRTL() ? "🧽 نضافة! +5 ج.م" : "🧽 Clean! +5 EGP", "#38d399", 0.95);
         updateSummaryChip();
       }
+      return;
+    }
+    if (e.code === "KeyV") {
+      const res = superFx.triggerTimingBar();
+      if (res === "legendary") soundFX.playUpgrade();
+      else if (res === "good") soundFX.playCash();
+      else soundFX.playClick();
       return;
     }
     if (e.code === "KeyG") {
@@ -3412,6 +3498,58 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  const startGoldenBtn = document.getElementById("startGoldenBtn");
+  const startChaosBtn = document.getElementById("startChaosBtn");
+  const startVersusBtn = document.getElementById("startVersusBtn");
+  const legendaryHitBtn = document.getElementById("legendaryHitBtn");
+  const sabotageBtn = document.getElementById("sabotageBtn");
+
+  if (startGoldenBtn) {
+    startGoldenBtn.addEventListener("click", () => {
+      startRushMode();
+      game.dayTimeLeft = 90;
+      expansion.resetForShift(game.day, "golden");
+      superFx.resetForShift("golden");
+      particles.addReaction(512, 140, I18n.isRTL() ? "🏆 الساعة الذهبية! (90ث)" : "🏆 Golden Rush Hour! (90s)", "#fbbf24", 1.18);
+    });
+  }
+  if (startChaosBtn) {
+    startChaosBtn.addEventListener("click", () => {
+      startRushMode();
+      game.dayTimeLeft = 150;
+      expansion.resetForShift(game.day, "chaos");
+      superFx.resetForShift("chaos");
+      particles.addReaction(512, 140, I18n.isRTL() ? "🎲 يوم المجانين!" : "🎲 Chaos Wheel Mode!", "#a855f7", 1.18);
+    });
+  }
+  if (startVersusBtn) {
+    startVersusBtn.addEventListener("click", () => {
+      startRushMode();
+      game.dayTimeLeft = 120;
+      expansion.resetForShift(game.day, "versus");
+      superFx.resetForShift("versus", "المعلم أبو طارق 🤖");
+      particles.addReaction(512, 140, I18n.isRTL() ? "⚔️ تحدي 1 ضد 1!" : "⚔️ 1v1 Live Battle!", "#f43f5e", 1.18);
+    });
+  }
+  if (legendaryHitBtn) {
+    legendaryHitBtn.addEventListener("click", () => {
+      if (game.state !== STATE.PLAYING) return;
+      const res = superFx.triggerTimingBar();
+      if (res === "legendary") soundFX.playUpgrade();
+      else if (res === "good") soundFX.playCash();
+      else soundFX.playClick();
+    });
+  }
+  if (sabotageBtn) {
+    sabotageBtn.addEventListener("click", () => {
+      if (!superFx.versus.active || superFx.versus.sabotageCharge < 5) return;
+      superFx.versus.sabotageCharge = 0;
+      superFx.versus.opponentCash = Math.max(0, superFx.versus.opponentCash - 35);
+      soundFX.playUpgrade();
+      particles.addReaction(512, 140, I18n.isRTL() ? "💣 مقلب ناجح! المنافس خسر 35 ج.م" : "💣 Sabotage! Rival -35 EGP", "#ef4444", 1.12);
+    });
+  }
+
   // --- Expansion Hub (Recipes, Pricing, Branch, Rival & Leaderboard) ---
   const expansionHubBtn = document.getElementById("expansionHubBtn");
   const expansionOverlay = document.getElementById("expansionOverlay");
@@ -3759,7 +3897,36 @@ window.KosharyShop = window.KosharyShop || {};
         }
       }
     }
+    window.KosharyShop._currentDay = game.day;
     expansion.update(dt, game, customers, counter, particles, soundFX, I18n.isRTL());
+    superFx.update(dt, game, customers, counter, expansion, I18n.isRTL(), soundFX, particles);
+
+    const liveBox = document.getElementById("ostaLiveBox");
+    if (liveBox) {
+      liveBox.hidden = !superFx.liveEnabled || game.state !== STATE.PLAYING;
+      if (!liveBox.hidden) {
+        const lh = document.getElementById("ostaLiveHead");
+        const lc = document.getElementById("ostaLiveComment");
+        const lch = document.getElementById("ostaLiveChallenge");
+        if (lh) lh.textContent = `🔴 LIVE • 👁️ ${superFx.viewers.toLocaleString()}`;
+        if (lc) lc.textContent = superFx.comments[0] ? superFx.comments[0].text : (I18n.isRTL() ? "أهلاً بكم في بث أسطى كشري!" : "Welcome to Osta Koshary Live!");
+        if (lch) {
+          if (superFx.liveChallenge) {
+            lch.hidden = false;
+            lch.textContent = `${superFx.liveChallenge.text} (${superFx.liveChallenge.progress}/${superFx.liveChallenge.target})`;
+          } else {
+            lch.hidden = true;
+          }
+        }
+      }
+    }
+    if (sabotageBtn) {
+      sabotageBtn.hidden = !superFx.versus.active || game.state !== STATE.PLAYING;
+      if (!sabotageBtn.hidden) {
+        sabotageBtn.textContent = `💣 مقلب (${superFx.versus.sabotageCharge}/5)`;
+        sabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
+      }
+    }
     helpers.update(
       dt,
       game.day,
@@ -3843,6 +4010,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     helpers.draw(ctx, game.upgrades, activeIngs, { isChallenge: expansion.isChallengeActive(game) });
     expansion.draw(ctx, game, I18n.isRTL());
+    superFx.draw(ctx, game, view.isPortrait, counter.portraitCounterY, I18n.isRTL());
     customers.draw(ctx, activeIngs);
     features.drawCameos(ctx);
     counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);

@@ -818,6 +818,26 @@ window.KosharyShop.I18n = (function () {
           name: "تطوير حجم المطعم 🏢",
           desc: "كبّر مكانك: عربية ← دكان كشري ← محل دورين ← سلسلة مطاعم (+15%/+32%/+55% أرباح)!",
         },
+        waitingBenches: {
+          name: "كراسي انتظار 🪑",
+          desc: "بتريح الزباين وتبطئ نفاد صبرهم 15% لكل مستوى.",
+        },
+        goldenLadle: {
+          name: "المغرفة الذهبية 🥄",
+          desc: "تزود ربح كل طبق يتقدم بنسبة +12% لكل مستوى.",
+        },
+        vipMagnet: {
+          name: "مغناطيس المشاهير والبلوجرز 🌟",
+          desc: "تزود فرصة حضور زباين VIP وفود بلوجرز بنسبة +15% لكل مستوى.",
+        },
+        teaCart: {
+          name: "ركن شاي وعصير قصب 🍵",
+          desc: "مشروبات منعشة تزود بقشيش الزباين +10% لكل مستوى.",
+        },
+        neonSign: {
+          name: "يافطة نيون منورة 💡",
+          desc: "تجذب زباين أكتر وتزود كل الأرباح +10% لكل مستوى.",
+        },
       },
 
       helpers: {
@@ -1641,6 +1661,26 @@ window.KosharyShop.I18n = (function () {
         restaurantSize: {
           name: "Expand Restaurant Size 🏢",
           desc: "Upgrade from Street Cart → Shop → 2-Floor Restaurant → Chain (+15%/+32%/+55% prices)!",
+        },
+        waitingBenches: {
+          name: "Waiting Benches 🪑",
+          desc: "Slows customer patience drain by 15% per level.",
+        },
+        goldenLadle: {
+          name: "Golden Ladle 🥄",
+          desc: "Adds +12% cash profit to every bowl served per level.",
+        },
+        vipMagnet: {
+          name: "VIP & Blogger Magnet 🌟",
+          desc: "Increases VIP & Food Blogger customer chance by +15% per level.",
+        },
+        teaCart: {
+          name: "Tea & Cane Juice 🍵",
+          desc: "Boosts customer tips by +10% per level with refreshing drinks.",
+        },
+        neonSign: {
+          name: "Neon Shop Sign 💡",
+          desc: "Attracts more customers and boosts all cash earned by +10% per level.",
         },
       },
 

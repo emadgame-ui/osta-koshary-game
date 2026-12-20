@@ -1,0 +1,427 @@
+/**
+ * super_features.js
+ * High-engagement systems for Osta Koshary!:
+ *  - Legendary Timing Bar (الضربة الأسطورية)
+ *  - Osta Live Stream & Follower Challenges (بث مباشر وتحديات المتابعين)
+ *  - Basboosa the Alley Cat (قطة الحارة بسبوسة)
+ *  - Chaos Wheel Mode (عجلة الكوارث والمفاجآت)
+ *  - Golden Rush Hour (تحدي الساعة الذهبية)
+ *  - 1v1 Live Battle (تحدي 1 ضد 1 أونلاين أو ضد المعلم AI)
+ *  - End-of-Shift Highlight Card (بطاقة الإنجاز)
+ */
+window.KosharyShop = window.KosharyShop || {};
+
+window.KosharyShop.SuperFeatures = (function () {
+  const GOLDEN_BEST_KEY = "ostaKosharyGoldenRushBest_v1";
+
+  const CHAOS_EFFECTS = [
+    { id: "x15Cash", icon: "💰", ar: "💰 أرباح ×1.5 لمدة 20ث!", en: "💰 1.5× Cash for 20s!" },
+    { id: "freezePatience", icon: "🧊", ar: "🧊 تجميد صبر الزباين 15ث!", en: "🧊 Patience Frozen 15s!" },
+    { id: "speedRush", icon: "⚡", ar: "⚡ موجة سرعة + بقشيش ×2!", en: "⚡ Speed Wave + 2× Tips!" },
+    { id: "freeTakleya", icon: "🧅", ar: "🧅 تقلية دهبية مجانية!", en: "🧅 Free Golden Takleya!" },
+  ];
+
+  const LIVE_COMMENTS_AR = [
+    "أبو حميد: عاش يا أسطى 🔥🔥",
+    "سارة: ريحة التقلية واصلة عندي 😍",
+    "كريم: أسرع إيد في مصر ⚡",
+    "نور: يا جدعان الطبق شكله تحفة 🥣",
+    "ميدو: عايز طبق بالشطة نار 🌶️",
+    "منى: استمر يا بطل مصر 👑",
+  ];
+  const LIVE_COMMENTS_EN = [
+    "Ahmed: Let's go Osta!! 🔥🔥",
+    "Sara: That Takleya looks crispy 😍",
+    "Kareem: Fastest hands in Cairo ⚡",
+    "Nour: Best Koshary stream ever 🥣",
+    "Mido: Extra shatta please!! 🌶️",
+    "Mona: Road to #1 Trending 👑",
+  ];
+
+  class SuperManager {
+    constructor() {
+      // 1. Legendary Timing Bar
+      this.timing = { active: false, pos: 0, dir: 1, speed: 1.65, resultTimer: 0, resultText: "", resultColor: "#ffca3a" };
+      this.legendaryReady = false;
+      this.legendaryHits = 0;
+
+      // 2. Osta Live Stream
+      this.liveEnabled = true;
+      this.viewers = 42;
+      this.peakViewers = 42;
+      this.comments = [];
+      this.commentTimer = 3.5;
+      this.liveChallenge = null; // { target, progress, timer, reward, text }
+      this.liveChallengeCooldown = 16;
+
+      // 3. Alley Cat (Basboosa)
+      this.cat = { x: 88, y: 530, purrTimer: 0, buffTimer: 0, cooldown: 0 };
+
+      // 4. Chaos Mode & Golden Rush
+      this.specialMode = "none"; // "none" | "chaos" | "golden" | "versus"
+      this.chaosTimer = 30;
+      this.activeChaos = null; // { id, timer, text }
+      this.goldenBest = this._loadGoldenBest();
+
+      // 5. 1v1 Battle
+      this.versus = {
+        active: false,
+        opponentName: "المعلم أبو طارق 🤖",
+        opponentCash: 0,
+        opponentRate: 3.4,
+        sabotageCharge: 0, // fills 0..5 on serves
+        incomingSabotageText: "",
+        incomingTimer: 0,
+      };
+    }
+
+    _loadGoldenBest() {
+      try {
+        return parseInt(localStorage.getItem(GOLDEN_BEST_KEY) || "0", 10) || 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveGoldenBest(val) {
+      try {
+        localStorage.setItem(GOLDEN_BEST_KEY, String(Math.round(val)));
+      } catch (_) {}
+    }
+
+    resetForShift(specialMode = "none", opponentName = null) {
+      this.specialMode = specialMode || "none";
+      this.timing.active = false;
+      this.timing.resultTimer = 0;
+      this.legendaryReady = false;
+      this.legendaryHits = 0;
+
+      this.viewers = 35 + Math.floor(Math.random() * 25);
+      this.peakViewers = this.viewers;
+      this.comments = [];
+      this.commentTimer = 2.5;
+      this.liveChallenge = null;
+      this.liveChallengeCooldown = 14;
+
+      this.cat.purrTimer = 0;
+      this.cat.buffTimer = 0;
+      this.cat.cooldown = 0;
+
+      this.chaosTimer = 28;
+      this.activeChaos = null;
+
+      this.versus.active = this.specialMode === "versus";
+      this.versus.opponentName = opponentName || "المعلم أبو طارق 🤖";
+      this.versus.opponentCash = 0;
+      this.versus.sabotageCharge = 0;
+      this.versus.incomingSabotageText = "";
+      this.versus.incomingTimer = 0;
+    }
+
+    triggerTimingBar() {
+      if (this.timing.active) {
+        return this.resolveTimingBar();
+      }
+      this.timing.active = true;
+      this.timing.pos = 0.05;
+      this.timing.dir = 1;
+      return null;
+    }
+
+    resolveTimingBar() {
+      if (!this.timing.active) return null;
+      this.timing.active = false;
+      const p = this.timing.pos;
+      if (p >= 0.41 && p <= 0.59) {
+        this.legendaryReady = true;
+        this.legendaryHits += 1;
+        this.timing.resultText = "🔥 ضربة أسطورية! (×2 أرباح)";
+        this.timing.resultColor = "#ffca3a";
+        this.timing.resultTimer = 1.6;
+        this.viewers += 120;
+        return "legendary";
+      }
+      if (p >= 0.28 && p <= 0.72) {
+        this.timing.resultText = "✨ توقيت حلو! (+20%)";
+        this.timing.resultColor = "#38d399";
+        this.timing.resultTimer = 1.2;
+        this.viewers += 35;
+        return "good";
+      }
+      this.timing.resultText = "😅 راحت عليك!";
+      this.timing.resultColor = "#ff9f1c";
+      this.timing.resultTimer = 1.0;
+      return "miss";
+    }
+
+    tryPetCat(x, y, isPortrait, portraitCounterY) {
+      const cx = isPortrait ? 64 : 88;
+      const cy = isPortrait ? (portraitCounterY || 500) + 52 : 532;
+      const dx = x - cx;
+      const dy = y - cy;
+      if (dx * dx + dy * dy <= 42 * 42) {
+        if (this.cat.cooldown > 0) return false;
+        this.cat.purrTimer = 2.0;
+        this.cat.buffTimer = 22;
+        this.cat.cooldown = 25;
+        return true;
+      }
+      return false;
+    }
+
+    onServe(isArabic, game, particles, soundFX) {
+      // Live viewers boost
+      this.viewers += 25 + Math.min(150, (game.combo || 0) * 12);
+      if (this.viewers > this.peakViewers) this.peakViewers = this.viewers;
+
+      // Live Challenge progress
+      if (this.liveChallenge) {
+        this.liveChallenge.progress += 1;
+        if (this.liveChallenge.progress >= this.liveChallenge.target) {
+          const rew = this.liveChallenge.reward;
+          game.wallet += rew;
+          game.dayCash += rew;
+          this.viewers += 400;
+          if (this.viewers > this.peakViewers) this.peakViewers = this.viewers;
+          if (particles) {
+            particles.addReaction(
+              512,
+              150,
+              isArabic ? `🦁 تحدي اللايف نجح! +${rew} ج.م` : `🦁 Live Challenge Won! +${rew} EGP`,
+              "#fbbf24",
+              1.18
+            );
+          }
+          if (soundFX) soundFX.playUpgrade();
+          this.liveChallenge = null;
+        }
+      }
+
+      // 1v1 Sabotage charge
+      if (this.versus.active) {
+        this.versus.sabotageCharge = Math.min(5, this.versus.sabotageCharge + 1);
+      }
+    }
+
+    addComment(text) {
+      this.comments.unshift({ text, timer: 5.5 });
+      if (this.comments.length > 3) this.comments.length = 3;
+    }
+
+    update(dt, game, customers, counter, expansion, isArabic, soundFX, particles) {
+      // Timing bar oscillation
+      if (this.timing.active) {
+        this.timing.pos += this.timing.dir * this.timing.speed * dt;
+        if (this.timing.pos >= 1) {
+          this.timing.pos = 1;
+          this.timing.dir = -1;
+        } else if (this.timing.pos <= 0) {
+          this.timing.pos = 0;
+          this.timing.dir = 1;
+        }
+      }
+      if (this.timing.resultTimer > 0) this.timing.resultTimer = Math.max(0, this.timing.resultTimer - dt);
+
+      // Cat timers
+      if (this.cat.purrTimer > 0) this.cat.purrTimer = Math.max(0, this.cat.purrTimer - dt);
+      if (this.cat.buffTimer > 0) this.cat.buffTimer = Math.max(0, this.cat.buffTimer - dt);
+      if (this.cat.cooldown > 0) this.cat.cooldown = Math.max(0, this.cat.cooldown - dt);
+
+      // Live comments & challenges
+      if (this.liveEnabled) {
+        this.commentTimer -= dt;
+        if (this.commentTimer <= 0) {
+          this.commentTimer = 4.0 + Math.random() * 3.5;
+          const pool = isArabic ? LIVE_COMMENTS_AR : LIVE_COMMENTS_EN;
+          this.addComment(pool[Math.floor(Math.random() * pool.length)]);
+        }
+        for (let i = this.comments.length - 1; i >= 0; i--) {
+          this.comments[i].timer -= dt;
+          if (this.comments[i].timer <= 0) this.comments.splice(i, 1);
+        }
+
+        if (this.liveChallenge) {
+          this.liveChallenge.timer -= dt;
+          if (this.liveChallenge.timer <= 0) {
+            this.liveChallenge = null;
+          }
+        } else {
+          this.liveChallengeCooldown -= dt;
+          if (this.liveChallengeCooldown <= 0) {
+            this.liveChallengeCooldown = 28 + Math.random() * 14;
+            const target = 3;
+            const reward = 65;
+            this.liveChallenge = {
+              target,
+              progress: 0,
+              timer: 24,
+              reward,
+              text: isArabic
+                ? `🦁 تحدي اللايف: قدّم ${target} أطباق في 24ث (+${reward} ج.م)`
+                : `🦁 Live Challenge: Serve ${target} bowls in 24s (+${reward} EGP)`,
+            };
+          }
+        }
+      }
+
+      // Chaos Wheel Mode
+      if (this.specialMode === "chaos") {
+        if (this.activeChaos) {
+          this.activeChaos.timer -= dt;
+          if (this.activeChaos.id === "freezePatience" && customers) {
+            for (const c of customers.slots) {
+              if (c && c.mood === "waiting") c.patience = Math.min(c.maxPatience, c.patience + dt * 0.9);
+            }
+          }
+          if (this.activeChaos.timer <= 0) this.activeChaos = null;
+        }
+        this.chaosTimer -= dt;
+        if (this.chaosTimer <= 0) {
+          this.chaosTimer = 32;
+          const pick = CHAOS_EFFECTS[Math.floor(Math.random() * CHAOS_EFFECTS.length)];
+          this.activeChaos = { id: pick.id, timer: 18, text: isArabic ? pick.ar : pick.en };
+          if (pick.id === "freeTakleya" && counter) {
+            counter.hasGoldenTakleya = true;
+          }
+          if (soundFX) soundFX.playUpgrade();
+          if (particles) particles.addReaction(512, 130, `🎲 ${this.activeChaos.text}`, "#a855f7", 1.15);
+        }
+      }
+
+      // 1v1 AI Opponent simulation (when not using live P2P opponent)
+      if (this.versus.active) {
+        this.versus.opponentCash += this.versus.opponentRate * dt;
+        if (this.versus.incomingTimer > 0) this.versus.incomingTimer = Math.max(0, this.versus.incomingTimer - dt);
+      }
+    }
+
+    getEarnedMultiplier() {
+      let mult = 1.0;
+      if (this.legendaryReady) {
+        mult *= 1.85;
+      }
+      if (this.cat.buffTimer > 0) mult *= 1.12;
+      if (this.activeChaos && this.activeChaos.id === "x15Cash") mult *= 1.5;
+      if (this.specialMode === "golden") mult *= 1.4;
+      return mult;
+    }
+
+    consumeLegendary() {
+      const was = this.legendaryReady;
+      this.legendaryReady = false;
+      return was;
+    }
+
+    draw(ctx, game, isPortrait, portraitCounterY, isArabic) {
+      // 1. Draw Basboosa the Alley Cat
+      const cx = isPortrait ? 64 : 88;
+      const cy = isPortrait ? (portraitCounterY || 500) + 52 : 532;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = this.cat.buffTimer > 0 ? "#fbbf24" : "#f59e0b";
+      ctx.strokeStyle = "#1a110d";
+      ctx.lineWidth = 2.5;
+      // Cat body & ears
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 16, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -6, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Ears
+      ctx.beginPath();
+      ctx.moveTo(-9, -13); ctx.lineTo(-11, -22); ctx.lineTo(-3, -15);
+      ctx.moveTo(9, -13); ctx.lineTo(11, -22); ctx.lineTo(3, -15);
+      ctx.fill();
+      ctx.stroke();
+      // Eyes
+      ctx.fillStyle = "#1a110d";
+      ctx.beginPath();
+      ctx.arc(-4, -7, 1.8, 0, Math.PI * 2);
+      ctx.arc(4, -7, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      // Label
+      ctx.font = "900 10px Cairo, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff";
+      ctx.fillText(
+        this.cat.buffTimer > 0 ? "😻 +12%" : this.cat.cooldown > 0 ? "🐈 ..." : "🐈 بسبوسة",
+        0,
+        28
+      );
+      ctx.restore();
+
+      // 2. Draw Legendary Timing Bar (when active)
+      if (this.timing.active) {
+        const bw = 260;
+        const bh = 22;
+        const bx = (isPortrait ? 270 : 512) - bw / 2;
+        const by = isPortrait ? 210 : 240;
+        ctx.save();
+        ctx.fillStyle = "#1a110d";
+        ctx.beginPath();
+        ctx.roundRect(bx - 4, by - 4, bw + 8, bh + 8, 12);
+        ctx.fill();
+        // Track
+        ctx.fillStyle = "#334155";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, bh, 8);
+        ctx.fill();
+        // Good zone (28%..72%)
+        ctx.fillStyle = "#10b981";
+        ctx.fillRect(bx + bw * 0.28, by, bw * 0.44, bh);
+        // Gold sweet spot (41%..59%)
+        ctx.fillStyle = "#fbbf24";
+        ctx.fillRect(bx + bw * 0.41, by, bw * 0.18, bh);
+        // Moving needle
+        const nx = bx + bw * this.timing.pos;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(nx - 3, by - 3, 6, bh + 6);
+        ctx.restore();
+      } else if (this.timing.resultTimer > 0) {
+        ctx.save();
+        ctx.font = "900 15px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = this.timing.resultColor;
+        ctx.fillText(this.timing.resultText, isPortrait ? 270 : 512, isPortrait ? 225 : 252);
+        ctx.restore();
+      }
+
+      // 3. Chaos / Versus / Live HUD overlays on canvas
+      if (this.activeChaos) {
+        ctx.save();
+        ctx.fillStyle = "rgba(168, 85, 247, 0.92)";
+        ctx.beginPath();
+        ctx.roundRect((isPortrait ? 270 : 512) - 150, 12, 300, 26, 13);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.font = "900 12px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${this.activeChaos.text} (${Math.ceil(this.activeChaos.timer)}s)`, isPortrait ? 270 : 512, 29);
+        ctx.restore();
+      }
+
+      if (this.versus.active) {
+        const vx = isPortrait ? 270 : 512;
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.beginPath();
+        ctx.roundRect(vx - 170, 12, 340, 28, 12);
+        ctx.fill();
+        ctx.fillStyle = "#ffca3a";
+        ctx.font = "900 12px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `⚔️ ${isArabic ? "أنت" : "You"}: ${Math.round(game.dayCash)} ج.م  |  ${this.versus.opponentName}: ${Math.round(this.versus.opponentCash)} ج.م`,
+          vx,
+          30
+        );
+        ctx.restore();
+      }
+    }
+  }
+
+  return { SuperManager };
+})();

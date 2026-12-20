@@ -847,7 +847,7 @@ window.KosharyShop.CONFIG = {
       name: "Expand Restaurant Size",
       desc: "Upgrade from Street Cart → Shop → 2-Floor Restaurant → Chain (+15%/+32%/+55% prices)!",
       maxLevel: 3,
-      costs: [280, 650, 1500],
+      costs: [1200, 3500, 8000],
     },
   ],
 

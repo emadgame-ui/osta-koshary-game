@@ -12,23 +12,37 @@ window.KosharyShop.UpgradeShop = class UpgradeShop {
     this.soundFX = soundFX;
   }
 
-  countAffordable(wallet, upgrades) {
+  getMinDayForCost(cost) {
+    if (!cost || cost < 1000) return 1;
+    if (cost < 2500) return 5;
+    if (cost < 6000) return 7;
+    if (cost < 15000) return 10;
+    return 14;
+  }
+
+  countAffordable(wallet, upgrades, currentDay = null) {
+    const day = currentDay ?? window.KosharyShop._currentDay ?? 1;
     let count = 0;
     for (const item of window.KosharyShop.CONFIG.UPGRADES) {
       const level = upgrades[item.id] || 0;
-      if (level < item.maxLevel && wallet >= item.costs[level]) {
-        count++;
+      if (level < item.maxLevel) {
+        const nextCost = item.costs[level];
+        const minDay = this.getMinDayForCost(nextCost);
+        if (day >= minDay && wallet >= nextCost) {
+          count++;
+        }
       }
     }
     return count;
   }
 
-  render(wallet, upgrades, onBuy) {
-    this.renderInto(this.gridEl, this.walletEl, wallet, upgrades, onBuy);
+  render(wallet, upgrades, onBuy, currentDay = null) {
+    this.renderInto(this.gridEl, this.walletEl, wallet, upgrades, onBuy, currentDay);
   }
 
-  renderInto(containerEl, walletEl, wallet, upgrades, onBuy) {
+  renderInto(containerEl, walletEl, wallet, upgrades, onBuy, currentDay = null) {
     if (!containerEl) return;
+    const day = currentDay ?? window.KosharyShop._currentDay ?? 1;
     const I18n = window.KosharyShop.I18n;
     const cfg = window.KosharyShop.CONFIG;
     const curr = I18n.t("currency");
@@ -50,10 +64,12 @@ window.KosharyShop.UpgradeShop = class UpgradeShop {
         const level = upgrades[item.id] || 0;
         const maxed = level >= item.maxLevel;
         const nextCost = maxed ? 0 : item.costs[level];
-        const canAfford = !maxed && wallet >= nextCost;
+        const minDay = maxed ? 1 : this.getMinDayForCost(nextCost);
+        const dayLocked = !maxed && day < minDay;
+        const canAfford = !maxed && !dayLocked && wallet >= nextCost;
 
         const card = document.createElement("div");
-        card.className = `shop-item${canAfford ? " affordable" : ""}`;
+        card.className = `shop-item${canAfford ? " affordable" : ""}${dayLocked ? " day-locked" : ""}`;
 
         const left = document.createElement("div");
         left.className = "shop-item-left";
@@ -76,7 +92,13 @@ window.KosharyShop.UpgradeShop = class UpgradeShop {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "buy-btn";
-        btn.textContent = maxed ? I18n.t("maxedBtn") : I18n.t("buyBtn", { cost: nextCost });
+        if (maxed) {
+          btn.textContent = I18n.t("maxedBtn");
+        } else if (dayLocked) {
+          btn.textContent = I18n.isRTL() ? `🔒 يوم ${minDay}` : `🔒 Day ${minDay}`;
+        } else {
+          btn.textContent = I18n.t("buyBtn", { cost: nextCost });
+        }
         btn.disabled = !canAfford;
 
         btn.addEventListener("click", () => {

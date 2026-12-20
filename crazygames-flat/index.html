@@ -49,6 +49,11 @@
     <div class="play-layout">
       <main id="stageWrapper" class="stage-wrapper">
         <canvas id="gameCanvas" width="1024" height="600" aria-label="Koshary Shop Simulator Canvas"></canvas>
+        <div id="ostaLiveBox" hidden style="position:absolute;top:10px;left:10px;z-index:12;background:rgba(15,23,42,0.82);color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:6px 10px;font-size:11.5px;max-width:255px;pointer-events:none;line-height:1.4;">
+          <div id="ostaLiveHead" style="font-weight:900;color:#f87171;">🔴 LIVE • 👁️ 42</div>
+          <div id="ostaLiveComment" style="opacity:0.9;"></div>
+          <div id="ostaLiveChallenge" style="color:#fbbf24;font-weight:800;margin-top:2px;" hidden></div>
+        </div>
         <button id="stagePauseBtn" class="stage-pause-btn" type="button" hidden title="Pause / Menu">☰</button>
         <button id="stageExitFsBtn" class="stage-exit-fs-btn" type="button" hidden data-i18n="fullscreenExit"
           title="Exit Fullscreen (Esc)">⛶ تصغير</button>
@@ -174,6 +179,9 @@
               <button id="startRushBtn" class="secondary-btn rush-start-btn" type="button" data-i18n="rushMode.btn">⚡ تحدي 3 دقائق</button>
               <button id="startBlindBtn" class="secondary-btn" type="button">🧠 تحدي الشيف الأعمى</button>
               <button id="startEndlessBtn" class="secondary-btn" type="button">♾️ وضع اللا نهاية</button>
+              <button id="startGoldenBtn" class="secondary-btn" type="button">🏆 الساعة الذهبية</button>
+              <button id="startChaosBtn" class="secondary-btn" type="button">🎲 يوم المجانين</button>
+              <button id="startVersusBtn" class="secondary-btn" type="button">⚔️ تحدي 1 ضد 1</button>
               <button id="startCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
               <button id="startLangBtn" class="secondary-btn" type="button" data-i18n="langToggleBtn">English</button>
               <button id="startResetBtn" class="danger-btn" type="button" data-i18n="resetBtn" hidden>إعادة ضبط
@@ -256,6 +264,7 @@
               <button id="openShopBtn" class="secondary-btn" type="button" data-i18n="openShopBtn">متجر
                 التطويرات</button>
             </div>
+            <div id="highlightCardBox" hidden style="margin-top:10px;background:linear-gradient(135deg,rgba(251,191,36,0.22),rgba(249,115,22,0.2));border:1px solid #fbbf24;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6;text-align:right;"></div>
             <div id="dayReportBox" hidden style="margin-top:10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.18);border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.7;text-align:right;"></div>
           </div>
         </section>
@@ -510,6 +519,8 @@
       <button id="takeawayBtn" class="ui-btn" type="button">🥡 تيك أواي (E)</button>
       <button id="mintTeaBtn" class="ui-btn" type="button">🍵 شاي بالنعناع</button>
       <button id="happyHourBtn" class="ui-btn" type="button">🏷️ ساعة السعادة</button>
+      <button id="legendaryHitBtn" class="ui-btn" type="button">🎯 ضربة أسطورية (V)</button>
+      <button id="sabotageBtn" class="ui-btn" type="button" hidden>💣 ابعت مقلب! (0/5)</button>
       <span data-i18n-html="ctrlBowl"><strong>اضغط/اسحب الطبق</strong> ← مكان التحضير</span>
       <span data-i18n-html="ctrlPots"><strong>اضغط القدور</strong> ← إضافة المكونات</span>
       <span data-i18n-html="ctrlServe"><strong>اضغط الزبون</strong> ← تقديم الطلب</span>
@@ -533,6 +544,7 @@
   <script defer src="./events.js?v=20261220i"></script>
   <script defer src="./features.js?v=20261220i"></script>
   <script defer src="./expansion.js?v=20261220j"></script>
+  <script defer src="./super_features.js?v=20261220k"></script>
   <script defer src="./shop.js?v=20261220i"></script>
   <script defer src="./coop.js?v=20261220i"></script>
   <script defer src="./ads.js?v=20261220i"></script>
