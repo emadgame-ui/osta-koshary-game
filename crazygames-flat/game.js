@@ -1613,6 +1613,7 @@ window.KosharyShop = window.KosharyShop || {};
     updateStartScreenActions();
     applyDeviceMode(game.deviceMode);
     syncFullscreenState();
+    syncExtraTranslations();
     renderSidePanel();
     renderSupplyPhone();
     syncRadioLabel();
@@ -2938,7 +2939,7 @@ window.KosharyShop = window.KosharyShop || {};
     soundFX.unlock();
     const { x, y } = getCanvasPos(e.clientX, e.clientY);
 
-    const barHit = superFx.tryHitTimingBar(x, y, view.isPortrait);
+    const barHit = superFx.tryHitTimingBar(x, y, view.isPortrait, I18n.isRTL());
     if (barHit) {
       if (barHit === "legendary") soundFX.playUpgrade();
       else if (barHit === "good") soundFX.playCash();
@@ -3155,11 +3156,12 @@ window.KosharyShop = window.KosharyShop || {};
       const sz = counter.toggleActiveBowlSize();
       if (sz) {
         soundFX.playClick();
+        const rtl = I18n.isRTL();
+        const label = sz === "jumbo" ? (rtl ? "كبير" : "Large") : sz === "small" ? (rtl ? "صغير" : "Small") : (rtl ? "وسط" : "Med");
         const bBtn = document.getElementById("bowlSizeBtn");
-        if (bBtn) {
-          const label = sz === "jumbo" ? "كبير" : sz === "small" ? "صغير" : "وسط";
-          bBtn.textContent = `📏 حجم: ${label} (Q)`;
-        }
+        const mBtn = document.getElementById("mobSizeBtn");
+        if (bBtn) bBtn.textContent = rtl ? `📏 حجم: ${label} (Q)` : `📏 Size: ${label} (Q)`;
+        if (mBtn) mBtn.textContent = `📏 ${label}`;
       }
       return;
     }
@@ -3180,7 +3182,7 @@ window.KosharyShop = window.KosharyShop || {};
       return;
     }
     if (e.code === "KeyV") {
-      const res = superFx.triggerTimingBar();
+      const res = superFx.triggerTimingBar(I18n.isRTL());
       if (res === "legendary") soundFX.playUpgrade();
       else if (res === "good") soundFX.playCash();
       else soundFX.playClick();
@@ -3659,7 +3661,7 @@ window.KosharyShop = window.KosharyShop || {};
   if (legendaryHitBtn) {
     legendaryHitBtn.addEventListener("click", () => {
       if (game.state !== STATE.PLAYING) return;
-      const res = superFx.triggerTimingBar();
+      const res = superFx.triggerTimingBar(I18n.isRTL());
       if (res === "legendary") soundFX.playUpgrade();
       else if (res === "good") soundFX.playCash();
       else soundFX.playClick();
@@ -3747,6 +3749,63 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
+  function syncExtraTranslations() {
+    const rtl = I18n.isRTL();
+    const setTxt = (id, ar, en) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = rtl ? ar : en;
+    };
+    setTxt("questsBtn", "📋 المهام", "📋 Quests");
+    setTxt("expansionHubBtn", "📜 الوصفات والإدارة", "📜 Recipes & Shop");
+    setTxt("startBlindBtn", "🧠 تحدي الشيف الأعمى", "🧠 Blind Chef");
+    setTxt("startEndlessBtn", "♾️ وضع اللا نهاية", "♾️ Endless Mode");
+    setTxt("startGoldenBtn", "🏆 الساعة الذهبية", "🏆 Golden Rush");
+    setTxt("startChaosBtn", "🎲 يوم المجانين", "🎲 Chaos Mode");
+    setTxt("startVersusBtn", "⚔️ تحدي 1 ضد 1", "⚔️ 1v1 Battle");
+    setTxt("takeawayBtn", "🥡 تيك أواي (E)", "🥡 Takeaway (E)");
+    setTxt("mintTeaBtn", "🍵 شاي بالنعناع", "🍵 Mint Tea");
+    setTxt("happyHourBtn", "🏷️ ساعة السعادة", "🏷️ Happy Hour");
+    setTxt("legendaryHitBtn", "🎯 ضربة أسطورية (V)", "🎯 Legendary Hit (V)");
+    setTxt("versusFriendBtn", "🤝 ضد صاحبك (أونلاين لايف)", "🤝 vs Friend (Live P2P)");
+    setTxt("versusAiBtn", "🤖 ضد المعلم أبو طارق (كمبيوتر)", "🤖 vs AI Rival");
+    setTxt("versusCancelBtn", "إلغاء", "Cancel");
+    setTxt("questsCloseBtn", "إغلاق", "Close");
+    setTxt("expansionCloseBtn", "إغلاق", "Close");
+    setTxt("bowlSizeBtn", "📏 حجم: وسط (Q)", "📏 Size: Med (Q)");
+    setTxt("mobSizeBtn", "📏 وسط", "📏 Med");
+
+    const vCard = document.getElementById("versusChoiceOverlay");
+    if (vCard) {
+      const h2 = vCard.querySelector("h2");
+      const p = vCard.querySelector(".subtitle");
+      const tag = vCard.querySelector(".card-tag");
+      if (tag) tag.textContent = rtl ? "⚔️ تحدي 1 ضد 1" : "⚔️ 1v1 Battle";
+      if (h2) h2.textContent = rtl ? "هتلعب ضد مين؟" : "Who will you battle?";
+      if (p) p.textContent = rtl ? "اختار تلعب لايف ضد صاحبك أونلاين أو ضد المعلم أبو طارق!" : "Play live against your friend or challenge the AI Rival!";
+    }
+
+    const qCard = document.getElementById("questsOverlay");
+    if (qCard) {
+      const h2 = qCard.querySelector("h2");
+      const h3s = qCard.querySelectorAll("h3");
+      if (h2) h2.textContent = rtl ? "📋 المهام والجوائز" : "📋 Quests & Rewards";
+      if (h3s[0]) h3s[0].textContent = rtl ? "🏆 مهام الإنجاز (كاش + مفاتيح + RP)" : "🏆 Career Quests (Cash + Keys + RP)";
+      if (h3s[1]) h3s[1].textContent = rtl ? "☀️ مهام اليوم" : "☀️ Daily Missions";
+    }
+
+    const eCard = document.getElementById("expansionOverlay");
+    if (eCard) {
+      const h2 = eCard.querySelector("h2");
+      const h3s = eCard.querySelectorAll("h3");
+      if (h2) h2.textContent = rtl ? "📜 إدارة المحل والوصفات" : "📜 Shop & Recipes Hub";
+      if (h3s[0]) h3s[0].textContent = rtl ? "🍳 ألبوم الوصفات السرية" : "🍳 Secret Recipes Album";
+      if (h3s[1]) h3s[1].textContent = rtl ? "🏆 لوحة الشرف (أعلى 5)" : "🏆 Leaderboard (Top 5)";
+    }
+
+    if (typeof syncRankBadge === "function") syncRankBadge();
+    if (typeof syncChestBtn === "function") syncChestBtn();
+  }
+
   const rankBadgePill = document.getElementById("rankBadgePill");
   function syncRankBadge() {
     if (!rankBadgePill) return;
@@ -3760,7 +3819,8 @@ window.KosharyShop = window.KosharyShop || {};
   function syncChestBtn() {
     if (!openChestBtn) return;
     const k = superFx.keys || 0;
-    openChestBtn.textContent = `🎁 صندوق (${k}/3 🔑)`;
+    const rtl = I18n.isRTL();
+    openChestBtn.textContent = rtl ? `🎁 صندوق (${k}/3 🔑)` : `🎁 Chest (${k}/3 🔑)`;
     openChestBtn.style.background = k >= 3 ? "#fbbf24" : "";
     openChestBtn.style.color = k >= 3 ? "#1a110d" : "";
   }
@@ -3911,8 +3971,9 @@ window.KosharyShop = window.KosharyShop || {};
       const sz = counter.toggleActiveBowlSize();
       if (sz) {
         soundFX.playClick();
-        const label = sz === "jumbo" ? "كبير" : sz === "small" ? "صغير" : "وسط";
-        bowlSizeBtn.textContent = `📏 حجم: ${label} (Q)`;
+        const rtl = I18n.isRTL();
+        const label = sz === "jumbo" ? (rtl ? "كبير" : "Large") : sz === "small" ? (rtl ? "صغير" : "Small") : (rtl ? "وسط" : "Med");
+        bowlSizeBtn.textContent = rtl ? `📏 حجم: ${label} (Q)` : `📏 Size: ${label} (Q)`;
         if (mobSizeBtn) mobSizeBtn.textContent = `📏 ${label}`;
       }
     });
@@ -4480,12 +4541,13 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.font = I18n.getFont(900, 12);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      const rtl = I18n.isRTL();
       const label =
         restLvl >= 3
-          ? "👑 سلسلة مطاعم أسطى كشري"
+          ? (rtl ? "👑 سلسلة مطاعم أسطى كشري" : "👑 Osta Koshary Chain")
           : restLvl === 2
-            ? "🏢 مطعم أسطى كشري (دورين)"
-            : "🏪 دكان أسطى كشري";
+            ? (rtl ? "🏢 مطعم أسطى كشري (دورين)" : "🏢 2-Floor Restaurant")
+            : (rtl ? "🏪 دكان أسطى كشري" : "🏪 Osta Koshary Shop");
       ctx.fillText(label, baseW / 2, signY + 12);
       ctx.restore();
     }

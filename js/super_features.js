@@ -276,9 +276,9 @@ window.KosharyShop.SuperFeatures = (function () {
       this.versus.incomingTimer = 0;
     }
 
-    triggerTimingBar() {
+    triggerTimingBar(isArabic = true) {
       if (this.timing.active) {
-        return this.resolveTimingBar();
+        return this.resolveTimingBar(isArabic);
       }
       this.timing.active = true;
       this.timing.pos = 0.05;
@@ -287,19 +287,19 @@ window.KosharyShop.SuperFeatures = (function () {
       return null;
     }
 
-    tryHitTimingBar(x, y, isPortrait) {
+    tryHitTimingBar(x, y, isPortrait, isArabic = true) {
       if (!this.timing.active) return null;
       const bw = 280;
       const bh = 36;
       const bx = (isPortrait ? 270 : 512) - bw / 2;
       const by = (isPortrait ? 210 : 240) - 8;
       if (x >= bx - 16 && x <= bx + bw + 16 && y >= by - 16 && y <= by + bh + 16) {
-        return this.resolveTimingBar();
+        return this.resolveTimingBar(isArabic);
       }
       return null;
     }
 
-    resolveTimingBar() {
+    resolveTimingBar(isArabic = true) {
       if (!this.timing.active) return null;
       this.timing.active = false;
       const p = this.timing.pos;
@@ -307,20 +307,20 @@ window.KosharyShop.SuperFeatures = (function () {
         this.legendaryReady = true;
         this.legendaryHits += 1;
         this.totalLegendary = (this.totalLegendary || 0) + 1;
-        this.timing.resultText = "🔥 ضربة أسطورية! (×1.85 أرباح)";
+        this.timing.resultText = isArabic ? "🔥 ضربة أسطورية! (×1.85 أرباح)" : "🔥 Legendary Hit! (1.85× Cash)";
         this.timing.resultColor = "#ffca3a";
         this.timing.resultTimer = 1.6;
         this.viewers += 120;
         return "legendary";
       }
       if (p >= 0.22 && p <= 0.78) {
-        this.timing.resultText = "✨ توقيت حلو! (+20%)";
+        this.timing.resultText = isArabic ? "✨ توقيت حلو! (+20%)" : "✨ Nice Timing! (+20%)";
         this.timing.resultColor = "#38d399";
         this.timing.resultTimer = 1.2;
         this.viewers += 35;
         return "good";
       }
-      this.timing.resultText = "😅 راحت عليك!";
+      this.timing.resultText = isArabic ? "😅 راحت عليك!" : "😅 Missed!";
       this.timing.resultColor = "#ff9f1c";
       this.timing.resultTimer = 1.0;
       return "miss";
@@ -539,7 +539,7 @@ window.KosharyShop.SuperFeatures = (function () {
       ctx.textAlign = "center";
       ctx.fillStyle = "#fff";
       ctx.fillText(
-        this.cat.buffTimer > 0 ? "😻 +12%" : this.cat.cooldown > 0 ? "🐈 ..." : "🐈 بسبوسة",
+        this.cat.buffTimer > 0 ? "😻 +12%" : this.cat.cooldown > 0 ? "🐈 ..." : (isArabic ? "🐈 بسبوسة" : "🐈 Basboosa"),
         0,
         28
       );
@@ -606,7 +606,7 @@ window.KosharyShop.SuperFeatures = (function () {
         ctx.font = "900 12px Cairo, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(
-          `⚔️ ${isArabic ? "أنت" : "You"}: ${Math.round(game.dayCash)} ج.م  |  ${this.versus.opponentName}: ${Math.round(this.versus.opponentCash)} ج.م`,
+          `⚔️ ${isArabic ? "أنت" : "You"}: ${Math.round(game.dayCash)} ${isArabic ? "ج.م" : "EGP"}  |  ${this.versus.opponentName}: ${Math.round(this.versus.opponentCash)} ${isArabic ? "ج.م" : "EGP"}`,
           vx,
           30
         );
