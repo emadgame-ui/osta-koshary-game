@@ -110,6 +110,8 @@ window.KosharyShop.CoopManager = class CoopManager {
   static extractCode(input) {
     const raw = String(input || "").trim();
     if (!raw) return "";
+    const peerMatch = raw.match(/osta-koshary-room-([A-Za-z0-9]{4,10})/i);
+    if (peerMatch && peerMatch[1]) return peerMatch[1].toUpperCase();
     const match = raw.match(/(?:^|[?&])room=([A-Za-z0-9]{4,10})/i);
     if (match && match[1]) return match[1].toUpperCase();
     try {

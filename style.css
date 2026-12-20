@@ -464,6 +464,10 @@ body {
   display: flex;
 }
 
+#mockRewardedAdOverlay {
+  z-index: 60;
+}
+
 .card {
   width: min(530px, 100%);
   max-height: 95%;

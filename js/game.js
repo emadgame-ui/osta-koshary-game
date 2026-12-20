@@ -469,20 +469,11 @@ window.KosharyShop = window.KosharyShop || {};
   };
 
   function defaultUpgrades() {
-    return {
-      pourSpeed: 0,
-      extraSlot: 0,
-      patience: 0,
-      bigTips: 0,
-      autoTakleya: 0,
-      supplierSpeed: 0,
-      prepAssistant: 0,
-      cashierHelper: 0,
-      deliveryRider: 0,
-      rozBelLaban: 0,
-      omAli: 0,
-      qashouta: 0,
-    };
+    const map = {};
+    for (const u of CONFIG.UPGRADES || []) {
+      map[u.id] = 0;
+    }
+    return map;
   }
 
   const game = {
@@ -715,7 +706,7 @@ window.KosharyShop = window.KosharyShop || {};
     view.bottom = (vh - view.offsetY) / scale;
 
     counter.setLayout(isPortrait, worldW, worldH);
-    customers.setLayout(isPortrait, worldH);
+    customers.setLayout(isPortrait, worldH, game ? game.upgrades : {});
     helpers.setLayout(isPortrait, worldH);
 
     if (typeof ctx.setTransform === "function") {
@@ -805,6 +796,7 @@ window.KosharyShop = window.KosharyShop || {};
       game.shopTier = CONFIG.getShopTier(game.totalCash).tier;
       game.combo = Math.max(0, Number(data.combo) || 0);
       game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
+      counter.syncUpgradeLevels(game.upgrades);
       if (data.stock && typeof data.stock === "object") {
         counter.applyStockSnapshot(data.stock);
       }
@@ -1081,10 +1073,54 @@ window.KosharyShop = window.KosharyShop || {};
       counter.unlockedDesserts[upgradeId] = game.upgrades[upgradeId];
       if (lvl === 0) counter.restockItemToFull(upgradeId);
       counter.setLayout(view.isPortrait, view.worldW, view.worldH);
-      customers.setLayout(view.isPortrait, view.worldH);
+      customers.setLayout(view.isPortrait, view.worldH, game.upgrades);
       helpers.setLayout(view.isPortrait, view.worldH);
       if (typeof soundFX.playDessert === "function") soundFX.playDessert();
       particles.addReaction(counter.slots[0].x, counter.slots[0].y - 60, I18n.t(`upgrades.${upgradeId}.name`), "#ffca3a", 0.98);
+    } else if (upgradeId === "autoSauces") {
+      counter.restockItemToFull("daa");
+      if (game.upgrades.autoSauces >= 2) counter.restockItemToFull("shatta");
+      particles.addReaction(counter.slots[0].x, counter.slots[0].y - 55, I18n.t("upgrades.autoSauces.name"), "#38d399", 0.98);
+    } else if (upgradeId === "bigStorage") {
+      for (const ing of CONFIG.INGREDIENTS || []) {
+        counter.addStock(ing.id, 4);
+      }
+      particles.addReaction(counter.slots[0].x, counter.slots[0].y - 55, I18n.t("upgrades.bigStorage.name"), "#38bdf8", 0.98);
+    } else if (upgradeId === "thermalPots") {
+      for (const k of Object.keys(counter.potHeat)) counter.potHeat[k] = 100;
+      particles.addReaction(counter.slots[0].x, counter.slots[0].y - 55, I18n.t("upgrades.thermalPots.name"), "#ff9f1c", 0.98);
+    } else if (upgradeId === "streetSeating") {
+      customers.setLayout(view.isPortrait, view.worldH, game.upgrades);
+      particles.addReaction(view.isPortrait ? 270 : 780, 220, I18n.t("upgrades.streetSeating.name"), "#38d399", 1.0);
+    } else if (upgradeId === "foodApp") {
+      features.deliveryCooldown = Math.min(features.deliveryCooldown || 0, 0.1);
+      particles.addReaction(view.isPortrait ? 270 : 512, 165, I18n.t("upgrades.foodApp.name"), "#38d399", 1.0);
+    } else if (upgradeId === "selfServeDrinks") {
+      counter.addStock("pepsi", 6);
+      counter.addStock("asab", 6);
+      particles.addReaction(counter.slots[0].x, counter.slots[0].y - 55, I18n.t("upgrades.selfServeDrinks.name"), "#38bdf8", 1.0);
+    } else if (upgradeId === "goldenEmperor") {
+      for (const ing of CONFIG.INGREDIENTS || []) counter.restockItemToFull(ing.id);
+      const cx = view.isPortrait ? 270 : 512;
+      particles.emitCoins(cx, 200, 25);
+      particles.addReaction(cx, 175, I18n.t("upgrades.goldenEmperor.name"), "#facc15", 1.25);
+    } else if (upgradeId === "aiRoboChef") {
+      const cx = view.isPortrait ? 270 : 512;
+      particles.emitSplash(cx, 195, "#38bdf8", 18);
+      particles.addReaction(cx, 170, I18n.t("upgrades.aiRoboChef.name"), "#38bdf8", 1.25);
+    } else if (upgradeId === "quantumKitchen") {
+      const cx = view.isPortrait ? 270 : 512;
+      particles.emitSplash(cx, 185, "#c084fc", 22);
+      particles.addReaction(cx, 165, I18n.t("upgrades.quantumKitchen.name"), "#c084fc", 1.3);
+    } else if (upgradeId === "cairoMegaCorp") {
+      const cx = view.isPortrait ? 270 : 512;
+      particles.emitCoins(cx, 190, 35);
+      particles.addReaction(cx, 160, I18n.t("upgrades.cairoMegaCorp.name"), "#facc15", 1.35);
+    } else {
+      const fx = view.isPortrait ? 270 : 512;
+      const fy = view.isPortrait ? 230 : 210;
+      particles.emitCoins(fx, fy + 20, 8);
+      particles.addReaction(fx, fy, I18n.t(`upgrades.${upgradeId}.name`), "#ffca3a", 0.98);
     }
 
     if (fromPartner) {
@@ -1236,14 +1272,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.heartRecoveryOffer = snap.heartRecoveryOffer || null;
     game.combo = snap.combo;
     game.upgrades = { ...defaultUpgrades(), ...(snap.upgrades || {}) };
-
-    counter.extraSlotUnlocked = (game.upgrades.extraSlot || 0) > 0;
-    counter.autoRefillTakleya = (game.upgrades.autoTakleya || 0) > 0;
-    counter.unlockedDesserts = {
-      rozBelLaban: game.upgrades.rozBelLaban || 0,
-      omAli: game.upgrades.omAli || 0,
-      qashouta: game.upgrades.qashouta || 0,
-    };
+    counter.syncUpgradeLevels(game.upgrades);
     counter.takleyaStock = snap.takleyaStock;
     if (snap.stock) {
       counter.applyStockSnapshot(snap.stock);
@@ -1264,7 +1293,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     if (prevUpgrades !== JSON.stringify(game.upgrades)) {
       counter.setLayout(view.isPortrait, view.worldW, view.worldH);
-      customers.setLayout(view.isPortrait, view.worldH);
+      customers.setLayout(view.isPortrait, view.worldH, game.upgrades);
       helpers.setLayout(view.isPortrait, view.worldH);
     }
 
@@ -1521,7 +1550,8 @@ window.KosharyShop = window.KosharyShop || {};
     const rCfg = CONFIG.RATING || {};
     const minR = rCfg.MIN ?? 1.0;
     const maxR = rCfg.MAX ?? 5.0;
-    game.rating = Math.max(minR, Math.min(maxR, Number((game.rating + delta).toFixed(2))));
+    const cleanBoost = delta > 0 && (game.upgrades.quickClean || 0) > 0 ? 1.5 : 1.0;
+    game.rating = Math.max(minR, Math.min(maxR, Number((game.rating + delta * cleanBoost).toFixed(2))));
   }
 
   function checkShopEvolution() {
@@ -1758,6 +1788,12 @@ window.KosharyShop = window.KosharyShop || {};
     }
   }
 
+  function updateMuteButton() {
+    if (muteBtn) {
+      muteBtn.textContent = soundFX.muted ? I18n.t("soundOff") : I18n.t("soundOn");
+    }
+  }
+
   function runRewardedWithAudioMute(reason, context) {
     const wasMuted = Boolean(soundFX.muted);
     if (!wasMuted) {
@@ -1781,30 +1817,35 @@ window.KosharyShop = window.KosharyShop || {};
       day: game.day,
       strikes: game.rushStrikes,
       isCoop: Boolean(coop && coop.isActive()),
-    }).then((res) => {
-      if (res && res.rewarded) {
-        const localName =
-          (coop && coop.localProfile && coop.localProfile.name) ||
-          (coop && coop.role === "guest" ? "Guest" : "Host");
-        if (coop && coop.role === "guest") {
-          coop.sendAction({ type: "recover_heart", by: localName });
+    })
+      .then((res) => {
+        if (res && res.rewarded) {
+          const localName =
+            (coop && coop.localProfile && coop.localProfile.name) ||
+            (coop && coop.role === "guest" ? "Guest" : "Host");
+          if (coop && coop.role === "guest") {
+            coop.sendAction({ type: "recover_heart", by: localName });
+            return;
+          }
+          applyHeartRecovery(localName);
           return;
         }
-        applyHeartRecovery(localName);
-        return;
-      }
 
-      const cx = view.isPortrait ? 270 : 512;
-      const cy = view.isPortrait ? 190 : 150;
-      const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
-      particles.addReaction(cx, cy, I18n.t(msgKey), "#ff9f1c", 1.0);
+        const cx = view.isPortrait ? 270 : 512;
+        const cy = view.isPortrait ? 190 : 150;
+        const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
+        particles.addReaction(cx, cy, I18n.t(msgKey), "#ff9f1c", 1.0);
 
-      if (coop && coop.role === "guest") {
-        coop.sendAction({ type: "decline_heart_recovery" });
-        return;
-      }
-      declineHeartRecovery();
-    });
+        if (coop && coop.role === "guest") {
+          coop.sendAction({ type: "decline_heart_recovery" });
+          return;
+        }
+        declineHeartRecovery();
+      })
+      .catch(() => {
+        if (watchAdHeartBtn) watchAdHeartBtn.disabled = false;
+        if (continueNoAdBtn) continueNoAdBtn.disabled = false;
+      });
   }
 
   /** Light, fun penalty on wrong order or impatient customer — Sobey Lv2/3 reduces errors & preserves combo! */
@@ -1946,9 +1987,16 @@ window.KosharyShop = window.KosharyShop || {};
       game.wallet -= actualRent;
       game.lastRentPaid = actualRent;
 
-      // 2nd Branch Passive Income
+      // 2nd Branch & All-Egypt Franchise Passive Income
       const bTable = CONFIG.BRANCH_INCOME || [0, 180, 420, 750];
-      const branchIncome = bTable[Math.min(bTable.length - 1, game.upgrades.secondBranch || 0)] || 0;
+      const fTable = [0, 1200, 2800];
+      const branchIncome =
+        (bTable[Math.min(bTable.length - 1, game.upgrades.secondBranch || 0)] || 0) +
+        (fTable[Math.min(fTable.length - 1, game.upgrades.egyptFranchise || 0)] || 0) +
+        ((game.upgrades.goldenEmperor || 0) > 0 ? 3000 : 0) +
+        ((game.upgrades.aiRoboChef || 0) > 0 ? 2500 : 0) +
+        ((game.upgrades.quantumKitchen || 0) > 0 ? 5000 : 0) +
+        ((game.upgrades.cairoMegaCorp || 0) > 0 ? 10000 : 0);
       if (branchIncome > 0) {
         game.wallet += branchIncome;
         game.totalCash += branchIncome;
@@ -2001,7 +2049,14 @@ window.KosharyShop = window.KosharyShop || {};
 
   function awardSuccessfulServe(baseEarned) {
     game.combo += 1;
-    const comboBonus = Math.min(18, (game.combo - 1) * 3);
+    const baseComboBonus = Math.min(18, (game.combo - 1) * 3);
+    const queueMult =
+      1 +
+      (game.upgrades.digitalQueue || 0) * 0.15 +
+      (game.upgrades.streetBarker || 0) * 0.3 +
+      ((game.upgrades.diamondTrophy || 0) > 0 ? 0.5 : 0) +
+      ((game.upgrades.cairoMegaCorp || 0) > 0 ? 1.0 : 0);
+    const comboBonus = Math.round(baseComboBonus * queueMult);
     const total = baseEarned + comboBonus;
     game.dayCash += total;
     game.wallet += total;
@@ -2559,15 +2614,46 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
   if (hubAddFriendBtn) {
-    hubAddFriendBtn.addEventListener("click", () => {
-      const code = CoopManager.extractCode(hubFriendCodeInput ? hubFriendCodeInput.value : "");
-      if (!code) return;
-      const name = hubFriendNameInput ? hubFriendNameInput.value : code;
+    const addFriendFromHub = () => {
+      const rawCode = hubFriendCodeInput ? hubFriendCodeInput.value : "";
+      const code = CoopManager.extractCode(rawCode) || coop.roomCode || "";
+      if (!code) {
+        if (coopErrorText) {
+          coopErrorText.hidden = false;
+          coopErrorText.textContent = I18n.t("coopFriendCodeRequired");
+        }
+        if (hubFriendCodeInput) hubFriendCodeInput.focus();
+        return;
+      }
+      if (coopErrorText) coopErrorText.hidden = true;
+      const name = hubFriendNameInput && hubFriendNameInput.value.trim() ? hubFriendNameInput.value.trim() : code;
       CoopManager.saveFriend(name, code);
       if (hubFriendNameInput) hubFriendNameInput.value = "";
       if (hubFriendCodeInput) hubFriendCodeInput.value = "";
       renderSavedFriends();
-    });
+      const orig = hubAddFriendBtn.textContent;
+      hubAddFriendBtn.textContent = "✓";
+      setTimeout(() => {
+        hubAddFriendBtn.textContent = I18n.t("coopAddFriendBtn") || orig;
+      }, 1200);
+    };
+    hubAddFriendBtn.addEventListener("click", addFriendFromHub);
+    if (hubFriendCodeInput) {
+      hubFriendCodeInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addFriendFromHub();
+        }
+      });
+    }
+    if (hubFriendNameInput) {
+      hubFriendNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addFriendFromHub();
+        }
+      });
+    }
   }
 
   if (hostRoomBtn) {
@@ -2603,9 +2689,17 @@ window.KosharyShop = window.KosharyShop || {};
 
   if (saveFriendBtn) {
     saveFriendBtn.addEventListener("click", () => {
-      const code = CoopManager.extractCode(joinCodeInput ? joinCodeInput.value : "") || coop.roomCode;
-      if (!code) return;
-      const name = saveFriendNameInput ? saveFriendNameInput.value : code;
+      const code = CoopManager.extractCode(joinCodeInput ? joinCodeInput.value : "") || coop.roomCode || "";
+      if (!code) {
+        if (coopErrorText) {
+          coopErrorText.hidden = false;
+          coopErrorText.textContent = I18n.t("coopFriendCodeRequired");
+        }
+        if (joinCodeInput) joinCodeInput.focus();
+        return;
+      }
+      if (coopErrorText) coopErrorText.hidden = true;
+      const name = saveFriendNameInput && saveFriendNameInput.value.trim() ? saveFriendNameInput.value.trim() : code;
       CoopManager.saveFriend(name, code);
       renderSavedFriends();
       if (saveFriendNameInput) saveFriendNameInput.value = "";
@@ -2782,7 +2876,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     features.update(dt, game, soundFX, particles, view.isPortrait);
     syncQuickChangeBtn();
-    helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles);
+    helpers.update(dt, game.day, game.upgrades, counter, customers, soundFX, particles, (slotIdx, custIdx) =>
+      attemptServe(slotIdx, custIdx)
+    );
     particles.update(dt);
 
     customers.update(
@@ -2980,6 +3076,521 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.fillText(signText, cx, sy);
       ctx.restore();
     }
+
+    drawUpgradeProps(baseW, skyBotY, outline);
+  }
+
+  function drawUpgradeProps(baseW, skyBotY, outline) {
+    const up = game.upgrades || {};
+    const yBase = skyBotY - 12;
+
+    // 1. Shop Air Conditioning (realistic split AC unit with louver, 22°C LED & cool mist)
+    if ((up.shopAc || 0) > 0) {
+      const acX = view.isPortrait ? baseW - 92 : baseW - 128;
+      const acY = view.isPortrait ? 128 : 108;
+      const acW = 80;
+      const acH = 28;
+      ctx.save();
+      const bodyGrad = ctx.createLinearGradient(acX, acY, acX, acY + acH);
+      bodyGrad.addColorStop(0, "#ffffff");
+      bodyGrad.addColorStop(1, "#cbd5e1");
+      ctx.fillStyle = bodyGrad;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(acX, acY, acW, acH, 7);
+      ctx.fill();
+      ctx.stroke();
+      // Top intake grille lines
+      ctx.strokeStyle = "rgba(100,116,139,0.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(acX + 8, acY + 5);
+      ctx.lineTo(acX + acW - 8, acY + 5);
+      ctx.stroke();
+      // LED temp display
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(acX + acW - 24, acY + 8, 18, 9, 2);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "800 7px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(up.shopAc >= 2 ? "18°C" : "22°C", acX + acW - 15, acY + 12.5);
+      // Louver vent
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(acX + 7, acY + 19, acW - 14, 5);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(acX + 9, acY + 21, acW - 18, 2);
+      // Animated cool breeze waves
+      const wave = (game.bgTime * 1.8) % 1;
+      ctx.strokeStyle = `rgba(56, 189, 248, ${0.75 - wave * 0.6})`;
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < 4; i++) {
+        const lx = acX + 12 + i * 18;
+        const ly = acY + acH + 2 + wave * 14;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.quadraticCurveTo(lx - 4, ly + 5, lx + 1, ly + 10);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 2. Digital Queue Screen (sleek wall-mounted LED order & combo display)
+    if ((up.digitalQueue || 0) > 0) {
+      const qx = view.isPortrait ? 14 : 22;
+      const qy = view.isPortrait ? 126 : 106;
+      const qw = 84;
+      const qh = 34;
+      ctx.save();
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(qx, qy, qw, qh, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(qx + 4, qy + 4, qw - 8, qh - 8);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "800 7.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("ORDER / COMBO", qx + qw / 2, qy + 11);
+      ctx.fillStyle = "#22c55e";
+      ctx.font = "900 11px sans-serif";
+      ctx.fillText(`#${customers.nextOrderNum - 1}  🔥x${game.combo}`, qx + qw / 2, qy + 23);
+      ctx.restore();
+    }
+
+    // 3. Best in Egypt Trophy (3D-shaded golden cup with handles, pedestal & glint)
+    if ((up.goldenTrophy || 0) > 0) {
+      const tx = view.isPortrait ? baseW - 34 : baseW - 44;
+      const ty = yBase - 8;
+      ctx.save();
+      // Handles
+      ctx.strokeStyle = "#eab308";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(tx - 9, ty - 14, 5, Math.PI * 0.5, Math.PI * 1.5);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tx + 9, ty - 14, 5, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.stroke();
+      // Cup body
+      const cupGrad = ctx.createLinearGradient(tx - 10, ty - 22, tx + 10, ty);
+      cupGrad.addColorStop(0, "#fef08a");
+      cupGrad.addColorStop(0.5, "#facc15");
+      cupGrad.addColorStop(1, "#ca8a04");
+      ctx.fillStyle = cupGrad;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tx - 10, ty - 22);
+      ctx.lineTo(tx + 10, ty - 22);
+      ctx.quadraticCurveTo(tx + 8, ty - 8, tx + 3, ty - 6);
+      ctx.lineTo(tx - 3, ty - 6);
+      ctx.quadraticCurveTo(tx - 8, ty - 8, tx - 10, ty - 22);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Stem & marble pedestal
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(tx - 3, ty - 6, 6, 5);
+      ctx.fillStyle = "#78350f";
+      ctx.strokeRect(tx - 9, ty - 1, 18, 7);
+      ctx.fillRect(tx - 9, ty - 1, 18, 7);
+      // Glint star
+      const glint = 0.5 + 0.5 * Math.sin(game.bgTime * 4);
+      ctx.fillStyle = `rgba(255,255,255,${0.4 + glint * 0.6})`;
+      ctx.beginPath();
+      ctx.arc(tx - 4, ty - 17, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4. Own the Shop Deed Plaque (framed certificate with gold seal)
+    if ((up.ownPlace || 0) > 0) {
+      const ox = view.isPortrait ? baseW - 142 : baseW - 184;
+      const oy = view.isPortrait ? 128 : 108;
+      ctx.save();
+      ctx.fillStyle = "#78350f";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(ox, oy, 44, 30, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fef3c7";
+      ctx.fillRect(ox + 4, oy + 4, 36, 22);
+      // Deed lines & wax seal
+      ctx.fillStyle = "#92400e";
+      ctx.fillRect(ox + 8, oy + 8, 20, 2);
+      ctx.fillRect(ox + 8, oy + 12, 16, 2);
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(ox + 31, oy + 19, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(ox + 31, oy + 19, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 5. Smart POS terminal (countertop card reader with NFC, keypad & receipt)
+    if ((up.smartPos || 0) > 0) {
+      const px = view.isPortrait ? 22 : 30;
+      const py = yBase - 8;
+      ctx.save();
+      // Receipt sticking out top
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(px + 5, py - 24, 14, 10);
+      ctx.strokeRect(px + 5, py - 24, 14, 10);
+      // Terminal body
+      ctx.fillStyle = "#1e293b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(px, py - 16, 24, 26, 4);
+      ctx.fill();
+      ctx.stroke();
+      // Screen
+      ctx.fillStyle = "#0ea5e9";
+      ctx.fillRect(px + 3, py - 13, 18, 10);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "900 6.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PAY", px + 12, py - 6);
+      // Keypad dots
+      ctx.fillStyle = "#94a3b8";
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 3; c++) {
+          ctx.fillRect(px + 4 + c * 6, py + c * 0 + r * 4, 4, 2.5);
+        }
+      }
+      ctx.restore();
+    }
+
+    // 6. Street Sidewalk Seating (cafe table & stools on widescreen)
+    if ((up.streetSeating || 0) > 0 && !view.isPortrait) {
+      const sx = baseW - 58;
+      const sy = yBase + 6;
+      ctx.save();
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      // Table leg & round bistro top
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(sx - 2, sy - 14, 4, 16);
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - 14, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Side stool
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.ellipse(sx - 22, sy - 6, 8, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 7. Viral Ads / Maps Promo Badge
+    if ((up.viralAds || 0) > 0) {
+      const vx = view.isPortrait ? 104 : 116;
+      const vy = view.isPortrait ? 128 : 108;
+      ctx.save();
+      ctx.fillStyle = "#111827";
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(vx, vy, 58, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fde047";
+      ctx.font = "900 9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`★ 5.0 VIRAL`, vx + 29, vy + 11);
+      ctx.restore();
+    }
+
+    // 8. Second Branch Brass Plaque
+    if ((up.secondBranch || 0) > 0) {
+      const bx = view.isPortrait ? baseW / 2 : baseW / 2 + 165;
+      const by = view.isPortrait ? 128 : 110;
+      ctx.save();
+      ctx.fillStyle = "#92400e";
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - 36, by, 72, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "900 8.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`🏢 +${up.secondBranch} BRANCH`, bx, by + 10);
+      ctx.restore();
+    }
+
+    // 9. Giant Neon Koshary Sign (solarSign)
+    if ((up.solarSign || 0) > 0) {
+      const nx = baseW / 2;
+      const ny = view.isPortrait ? 104 : 88;
+      const pulse = 0.75 + 0.25 * Math.sin(game.bgTime * 5);
+      ctx.save();
+      ctx.fillStyle = "#090d16";
+      ctx.strokeStyle = `rgba(250, 204, 21, ${pulse})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(nx - 66, ny - 11, 132, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = up.solarSign >= 2 ? "#38bdf8" : "#fde047";
+      ctx.font = "900 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("✨ KOSHARY ★ كشري ✨", nx, ny);
+      ctx.restore();
+    }
+
+    // 10. Self-Serve Drinks Cooler (illuminated glass-door beverage fridge)
+    if ((up.selfServeDrinks || 0) > 0 && !view.isPortrait) {
+      const fx = baseW - 30;
+      const fy = yBase - 36;
+      ctx.save();
+      ctx.fillStyle = "#0ea5e9";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(fx - 12, fy, 24, 38, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(fx - 8, fy + 4, 16, 26);
+      // Mini drink cans inside
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(fx - 6, fy + 8, 5, 7);
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(fx + 1, fy + 8, 5, 7);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(fx - 6, fy + 19, 5, 7);
+      ctx.fillStyle = "#3b82f6";
+      ctx.fillRect(fx + 1, fy + 19, 5, 7);
+      ctx.restore();
+    }
+
+    // 11. VIP Photo Corner (velvet rope & VIP star)
+    if ((up.vipLounge || 0) > 0) {
+      const vx = view.isPortrait ? 18 : 112;
+      const vy = yBase - 4;
+      ctx.save();
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(vx, vy - 18, 4, 18);
+      ctx.fillRect(vx + 28, vy - 18, 4, 18);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(vx + 2, vy - 14);
+      ctx.quadraticCurveTo(vx + 16, vy - 6, vx + 30, vy - 14);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 12. Express Takeaway Packing (autoCashierServe stacked takeaway boxes)
+    if ((up.autoCashierServe || 0) > 0) {
+      const bx = view.isPortrait ? 52 : 62;
+      const by = yBase - 8;
+      ctx.save();
+      ctx.fillStyle = "#fef3c7";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.8;
+      ctx.fillRect(bx, by - 10, 18, 10);
+      ctx.strokeRect(bx, by - 10, 18, 10);
+      ctx.fillRect(bx + 2, by - 19, 14, 9);
+      ctx.strokeRect(bx + 2, by - 19, 14, 9);
+      ctx.restore();
+    }
+
+    // 13. Infra-Red Heat Lamps (warm glowing overhead lamps)
+    if ((up.heatLamps || 0) > 0) {
+      const lx1 = view.isPortrait ? 190 : 410;
+      const lx2 = view.isPortrait ? 350 : 614;
+      const ly = view.isPortrait ? 160 : 140;
+      ctx.save();
+      for (const lx of [lx1, lx2]) {
+        const glow = ctx.createRadialGradient(lx, ly + 8, 2, lx, ly + 8, 26);
+        glow.addColorStop(0, "rgba(251, 146, 60, 0.55)");
+        glow.addColorStop(1, "rgba(251, 146, 60, 0)");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(lx, ly + 8, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ea580c";
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(lx - 9, ly + 6);
+        ctx.lineTo(lx + 9, ly + 6);
+        ctx.lineTo(lx + 4, ly - 3);
+        ctx.lineTo(lx - 4, ly - 3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 14. Cairo Street Speaker (musicSpeaker)
+    if ((up.musicSpeaker || 0) > 0) {
+      const sx = view.isPortrait ? 16 : 24;
+      const sy = view.isPortrait ? 166 : 148;
+      const bounce = Math.sin(game.bgTime * 10) * 1.2;
+      ctx.save();
+      ctx.fillStyle = "#111827";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(sx, sy, 22, 28, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(sx + 11, sy + 17, 6 + bounce * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 10px sans-serif";
+      ctx.fillText("🎵", sx + 26, sy + 10 + bounce);
+      ctx.restore();
+    }
+
+    // 15. Festive Street Fairy Lights (nightLights)
+    if ((up.nightLights || 0) > 0) {
+      ctx.save();
+      const colors = ["#fde047", "#fb7185", "#38bdf8", "#34d399"];
+      const step = view.isPortrait ? 54 : 74;
+      for (let x = 36; x < baseW - 24; x += step) {
+        const c = colors[Math.floor(x / step) % colors.length];
+        const glow = 0.55 + 0.45 * Math.sin(game.bgTime * 4 + x);
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.arc(x, 62, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 16. Diamond King of Koshary Crown (diamondTrophy)
+    if ((up.diamondTrophy || 0) > 0) {
+      const dx = view.isPortrait ? baseW - 72 : baseW - 86;
+      const dy = yBase - 14;
+      ctx.save();
+      ctx.fillStyle = "#38bdf8";
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 12);
+      ctx.lineTo(dx + 10, dy - 2);
+      ctx.lineTo(dx, dy + 8);
+      ctx.lineTo(dx - 10, dy - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 17. Golden Koshary Emperor Palace (goldenEmperor)
+    if ((up.goldenEmperor || 0) > 0) {
+      const ex = baseW / 2;
+      const ey = view.isPortrait ? 80 : 66;
+      const glow = 0.7 + 0.3 * Math.sin(game.bgTime * 4);
+      ctx.save();
+      ctx.fillStyle = "rgba(120, 53, 15, 0.92)";
+      ctx.strokeStyle = `rgba(250, 204, 21, ${glow})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(ex - 96, ey - 12, 192, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "900 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("👑 GOLDEN EMPEROR PALACE 👑", ex, ey);
+      ctx.restore();
+    }
+
+    // 18. AI Robo-Chef & Hologram System (aiRoboChef)
+    if ((up.aiRoboChef || 0) > 0) {
+      const rx = view.isPortrait ? 16 : 128;
+      const ry = view.isPortrait ? 196 : 148;
+      const scan = (game.bgTime * 2.5) % 1;
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 47, 73, 0.9)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, 86, 30, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.fillRect(rx + 4, ry + 4 + scan * 20, 78, 3);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "900 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🦾 AI ROBO-CHEF", rx + 43, ry + 15);
+      ctx.restore();
+    }
+
+    // 19. Quantum Drone (quantumKitchen)
+    if ((up.quantumKitchen || 0) > 0) {
+      const dx = (view.isPortrait ? 380 : 790) + Math.sin(game.bgTime * 2.5) * 18;
+      const dy = (view.isPortrait ? 190 : 148) + Math.cos(game.bgTime * 3.5) * 5;
+      ctx.save();
+      ctx.fillStyle = "rgba(88, 28, 135, 0.9)";
+      ctx.strokeStyle = "#c084fc";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(dx - 38, dy - 12, 76, 24, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f3e8ff";
+      ctx.font = "900 9.5px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🛸 DRONE 30K", dx, dy);
+      ctx.restore();
+    }
+
+    // 20. Osta Koshary Global Mega-Corp (cairoMegaCorp)
+    if ((up.cairoMegaCorp || 0) > 0) {
+      const mx = baseW / 2;
+      const my = view.isPortrait ? 52 : 42;
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(mx - 88, my - 11, 176, 22, 11);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🌐 OSTA MEGA-CORP 40K", mx, my);
+      ctx.restore();
+    }
   }
 
   function drawTopHUD() {
@@ -3137,6 +3748,23 @@ window.KosharyShop = window.KosharyShop || {};
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(dLabel, dx + dw / 2, dy + 11.5);
+
+      if (d.customerName && d.itemsText) {
+        const msgLine = I18n.t("delivery.chatBubble", { name: d.customerName, items: d.itemsText });
+        ctx.font = I18n.getFont(800, 9.5);
+        const mw2 = Math.max(160, ctx.measureText(msgLine).width + 18);
+        const mx2 = view.isPortrait ? 526 - mw2 : 1000 - mw2;
+        const my2 = dy + 25;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        ctx.strokeStyle = "#38d399";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(mx2, my2, mw2, 20, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText(msgLine, mx2 + mw2 / 2, my2 + 10.5);
+      }
     }
 
     // Hype Mode / Friday Rush / Cairo Street News Ticker pill
@@ -3272,27 +3900,31 @@ window.KosharyShop = window.KosharyShop || {};
     runRewardedWithAudioMute("double_day_earnings", {
       day: game.day,
       dayCash: game.dayCash,
-    }).then((res) => {
-      if (res && res.rewarded && !game.dayDoubledToday) {
-        const bonus = game.dayCash;
-        game.wallet += bonus;
-        game.totalCash += bonus;
-        game.dayCash += bonus;
-        game.dayDoubledToday = true;
-        if (game.totalCash > game.bestCash) {
-          game.bestCash = game.totalCash;
+    })
+      .then((res) => {
+        if (res && res.rewarded && !game.dayDoubledToday) {
+          const bonus = game.dayCash;
+          game.wallet += bonus;
+          game.totalCash += bonus;
+          game.dayCash += bonus;
+          game.dayDoubledToday = true;
+          if (game.totalCash > game.bestCash) {
+            game.bestCash = game.totalCash;
+          }
+          checkShopEvolution();
+          saveProgress();
+          renderDayCompleteText();
+          renderSidePanel();
+          const cx = view.isPortrait ? 270 : 512;
+          const cy = view.isPortrait ? 190 : 150;
+          particles.addReaction(cx, cy, I18n.t("ads.doubleDayToast", { bonus }), "#ffd166", 1.15);
+          return;
         }
-        checkShopEvolution();
-        saveProgress();
         renderDayCompleteText();
-        renderSidePanel();
-        const cx = view.isPortrait ? 270 : 512;
-        const cy = view.isPortrait ? 190 : 150;
-        particles.addReaction(cx, cy, I18n.t("ads.doubleDayToast", { bonus }), "#ffd166", 1.15);
-        return;
-      }
-      renderDayCompleteText();
-    });
+      })
+      .catch(() => {
+        renderDayCompleteText();
+      });
   }
 
   function handleWatchAdInstantDelivery() {
@@ -3303,22 +3935,29 @@ window.KosharyShop = window.KosharyShop || {};
       game.state = STATE.PAUSED;
     }
 
-    runRewardedWithAudioMute("instant_delivery", { day: game.day }).then((res) => {
-      if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-        game.state = STATE.PLAYING;
-      }
-      if (res && res.rewarded) {
-        supply.completeAllNow(counter);
-        saveProgress();
-        renderSupplyPhone();
-        renderSidePanel();
-        const cx = view.isPortrait ? 270 : 512;
-        const cy = view.isPortrait ? 190 : 150;
-        particles.addReaction(cx, cy, I18n.t("ads.instantDeliveryToast"), "#2ec4b6", 1.1);
-        return;
-      }
-      updateInstantDeliveryAdBtn();
-    });
+    runRewardedWithAudioMute("instant_delivery", { day: game.day })
+      .then((res) => {
+        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+          game.state = STATE.PLAYING;
+        }
+        if (res && res.rewarded) {
+          supply.completeAllNow(counter);
+          saveProgress();
+          renderSupplyPhone();
+          renderSidePanel();
+          const cx = view.isPortrait ? 270 : 512;
+          const cy = view.isPortrait ? 190 : 150;
+          particles.addReaction(cx, cy, I18n.t("ads.instantDeliveryToast"), "#2ec4b6", 1.1);
+          return;
+        }
+        updateInstantDeliveryAdBtn();
+      })
+      .catch(() => {
+        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+          game.state = STATE.PLAYING;
+        }
+        updateInstantDeliveryAdBtn();
+      });
   }
 
   function handleWatchAdSupplyFree() {
@@ -3329,57 +3968,68 @@ window.KosharyShop = window.KosharyShop || {};
       game.state = STATE.PAUSED;
     }
 
-    runRewardedWithAudioMute("supply_refill", { day: game.day }).then((res) => {
-      if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
-        game.state = STATE.PLAYING;
-      }
-      if (res && res.rewarded && !game.supplyAdUsedToday) {
-        const qty = (CONFIG.ADS && CONFIG.ADS.SUPPLY_REFILL_AMOUNT) || 8;
-        Object.keys(CONFIG.STOCK || {}).forEach((id) => {
-          counter.addStock(id, qty);
-        });
-        game.supplyAdUsedToday = true;
-        if (typeof soundFX.playDeliveryArrived === "function") soundFX.playDeliveryArrived();
-        else soundFX.playUpgrade();
-        saveProgress();
-        renderSupplyPhone();
-        renderSidePanel();
-        if (coop && coop.role === "host") {
-          coop.maybeSendSnapshot(buildSnapshot(), true);
+    runRewardedWithAudioMute("supply_refill", { day: game.day })
+      .then((res) => {
+        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+          game.state = STATE.PLAYING;
         }
-        const cx = view.isPortrait ? 270 : 512;
-        const cy = view.isPortrait ? 190 : 150;
-        particles.addReaction(cx, cy, I18n.t("ads.perkSupplyToast"), "#2ec4b6", 1.15);
-        return;
-      }
-      updateSupplyFreeAdBtn();
-    });
+        if (res && res.rewarded && !game.supplyAdUsedToday) {
+          const qty = (CONFIG.ADS && CONFIG.ADS.SUPPLY_REFILL_AMOUNT) || 8;
+          Object.keys(CONFIG.STOCK || {}).forEach((id) => {
+            counter.addStock(id, qty);
+          });
+          game.supplyAdUsedToday = true;
+          if (typeof soundFX.playDeliveryArrived === "function") soundFX.playDeliveryArrived();
+          else soundFX.playUpgrade();
+          saveProgress();
+          renderSupplyPhone();
+          renderSidePanel();
+          if (coop && coop.role === "host") {
+            coop.maybeSendSnapshot(buildSnapshot(), true);
+          }
+          const cx = view.isPortrait ? 270 : 512;
+          const cy = view.isPortrait ? 190 : 150;
+          particles.addReaction(cx, cy, I18n.t("ads.perkSupplyToast"), "#2ec4b6", 1.15);
+          return;
+        }
+        updateSupplyFreeAdBtn();
+      })
+      .catch(() => {
+        if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
+          game.state = STATE.PLAYING;
+        }
+        updateSupplyFreeAdBtn();
+      });
   }
 
   function handleWatchAdPauseFever() {
     if (!Ads || game.feverAdUsedToday || (coop && coop.role === "guest")) return;
     if (pauseFeverAdBtn) pauseFeverAdBtn.disabled = true;
 
-    runRewardedWithAudioMute("fever_boost", { day: game.day }).then((res) => {
-      if (res && res.rewarded && !game.feverAdUsedToday) {
-        const dur = (CONFIG.ADS && CONFIG.ADS.FEVER_DURATION) || 20;
-        game.feverTimer = Math.max(game.feverTimer || 0, dur);
-        counter.feverActive = true;
-        game.feverAdUsedToday = true;
-        game.state = STATE.PLAYING;
-        showOverlay(null);
-        soundFX.playUpgrade();
-        saveProgress();
-        if (coop && coop.role === "host") {
-          coop.maybeSendSnapshot(buildSnapshot(), true);
+    runRewardedWithAudioMute("fever_boost", { day: game.day })
+      .then((res) => {
+        if (res && res.rewarded && !game.feverAdUsedToday) {
+          const dur = (CONFIG.ADS && CONFIG.ADS.FEVER_DURATION) || 20;
+          game.feverTimer = Math.max(game.feverTimer || 0, dur);
+          counter.feverActive = true;
+          game.feverAdUsedToday = true;
+          game.state = STATE.PLAYING;
+          showOverlay(null);
+          soundFX.playUpgrade();
+          saveProgress();
+          if (coop && coop.role === "host") {
+            coop.maybeSendSnapshot(buildSnapshot(), true);
+          }
+          const cx = view.isPortrait ? 270 : 512;
+          const cy = view.isPortrait ? 190 : 150;
+          particles.addReaction(cx, cy, I18n.t("ads.perkFeverToast"), "#ffca3a", 1.2);
+          return;
         }
-        const cx = view.isPortrait ? 270 : 512;
-        const cy = view.isPortrait ? 190 : 150;
-        particles.addReaction(cx, cy, I18n.t("ads.perkFeverToast"), "#ffca3a", 1.2);
-        return;
-      }
-      updatePauseFeverAdBtn();
-    });
+        updatePauseFeverAdBtn();
+      })
+      .catch(() => {
+        updatePauseFeverAdBtn();
+      });
   }
 
   if (watchAdHeartBtn) {

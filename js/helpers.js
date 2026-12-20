@@ -145,39 +145,102 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return tickets.slice(-4);
   }
 
-  /** Sobey picks a compatible waiting order for an active prep bowl and adds 1 missing item. */
-  _runSobeyAssist(prepLvl, upgrades, counter, customers, soundFX, particles) {
+  /** Sobey picks a compatible waiting order for an active prep bowl and adds 1 missing item
+   *  (including extra shatta/salsa counts), refills low Takleya, places bowls & auto-serves at Lv2+. */
+  _runSobeyAssist(prepLvl, upgrades, counter, customers, soundFX, particles, onAutoServe = null) {
+    // Refill low Takleya stock automatically when Sobey is hired
+    if (!counter.autoRefillTakleya && counter.getStock("takleya") <= counter.getLowThreshold("takleya")) {
+      counter.addStock("takleya", prepLvl >= 2 ? 3 : 2);
+      this.prepActionAnim = 1;
+      const I18n = window.KosharyShop.I18n;
+      const px = this.isPortrait ? 450 : 910;
+      const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
+      particles.addReaction(
+        px,
+        py,
+        I18n.t("helpers.prepAssist", { item: I18n.t("ingredients.takleya.short") }),
+        "#ffca3a",
+        0.9
+      );
+      return true;
+    }
+
+    const countMap = (arr) => {
+      const m = {};
+      for (const id of arr) m[id] = (m[id] || 0) + 1;
+      return m;
+    };
+
     const targets = [];
-    for (const c of customers.slots) {
-      if (c && c.mood === "waiting") targets.push(c.order);
+    for (let i = 0; i < customers.slots.length; i++) {
+      const c = customers.slots[i];
+      if (c && c.mood === "waiting") targets.push({ order: c.order, custIdx: i });
     }
     if (this.riderOrder && this.riderOrder.mood === "waiting") {
-      targets.push(this.riderOrder.order);
+      targets.push({ order: this.riderOrder.order, custIdx: -1 });
     }
     if (targets.length === 0) return false;
 
     const slotsToCheck =
       prepLvl >= 2 ? counter.getUnlockedSlots() : [counter.getActiveSlot()];
 
+    // At Lv2+, if any finished bowl exactly matches a waiting customer, Sobey serves it!
+    if (prepLvl >= 2 && typeof onAutoServe === "function") {
+      for (const slot of slotsToCheck) {
+        if (!slot || !slot.hasBowl || slot.pouring || slot.ingredients.length === 0) continue;
+        const gotCounts = countMap(slot.ingredients);
+        const gotKeys = Object.keys(gotCounts);
+        for (const t of targets) {
+          if (t.custIdx < 0) continue;
+          const reqCounts = countMap(t.order);
+          const reqKeys = Object.keys(reqCounts);
+          if (
+            reqKeys.length === gotKeys.length &&
+            reqKeys.every((id) => reqCounts[id] === gotCounts[id])
+          ) {
+            if (onAutoServe(slot.index, t.custIdx)) {
+              this.prepActionAnim = 1;
+              const I18n = window.KosharyShop.I18n;
+              const px = this.isPortrait ? 450 : 910;
+              const py = this.isPortrait ? this.portraitCounterY - 82 : 205;
+              particles.addReaction(px, py, I18n.t("helpers.prepServe"), "#38d399", 0.92);
+              return true;
+            }
+          }
+        }
+      }
+    }
+
+    // At Lv2+, if no unlocked slot has a bowl yet, Sobey places an empty bowl to start prepping
+    if (prepLvl >= 2 && slotsToCheck.every((s) => s && !s.hasBowl)) {
+      const emptySlot = slotsToCheck.find((s) => s && !s.hasBowl);
+      if (emptySlot && counter.grabEmptyBowl(soundFX, emptySlot.index)) {
+        this.prepActionAnim = 1;
+        return true;
+      }
+    }
+
     for (const slot of slotsToCheck) {
       if (!slot || !slot.hasBowl || slot.pouring) continue;
-      const got = slot.ingredients;
+      const gotCounts = countMap(slot.ingredients);
 
-      // Find an order that contains everything already in the bowl (no wrong items!)
-      const matchingOrder = targets.find((order) => {
-        if (!got.every((id) => order.includes(id))) return false;
-        return order.some((id) => !got.includes(id));
+      // Find an order that has >= count of everything already in the bowl (supports extra shatta/salsa!)
+      const matchTarget = targets.find(({ order }) => {
+        const reqCounts = countMap(order);
+        const noWrong = Object.keys(gotCounts).every((id) => (reqCounts[id] || 0) >= gotCounts[id]);
+        const hasMissing = Object.keys(reqCounts).some((id) => reqCounts[id] > (gotCounts[id] || 0));
+        return noWrong && hasMissing;
       });
-      if (!matchingOrder) continue;
+      if (!matchTarget) continue;
 
-      const missing = matchingOrder.filter((id) => {
-        if (got.includes(id)) return false;
-        // Skip any ingredient/dessert currently out of stock
-        if (!counter.isAvailable(id, upgrades)) {
-          return false;
+      const reqCounts = countMap(matchTarget.order);
+      const missing = [];
+      for (const id of matchTarget.order) {
+        const need = reqCounts[id] - (gotCounts[id] || 0);
+        if (need > 0 && counter.isAvailable(id, upgrades) && !missing.includes(id)) {
+          missing.push(id);
         }
-        return true;
-      });
+      }
       if (missing.length === 0) continue;
 
       const nextItem = missing[0];
@@ -200,9 +263,28 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     return false;
   }
 
-  update(dt, day, upgrades, counter, customers, soundFX, particles) {
+  update(dt, day, upgrades, counter, customers, soundFX, particles, onAutoServe = null) {
     this.time += dt;
     const I18n = window.KosharyShop.I18n;
+
+    // Self-Serve Drinks Cooler: periodically chills & tops up Pepsi & Asab
+    if ((upgrades.selfServeDrinks || 0) > 0) {
+      if (counter.getStock("pepsi") <= counter.getLowThreshold("pepsi")) {
+        counter.addStock("pepsi", 4);
+      }
+      if (counter.getStock("asab") <= counter.getLowThreshold("asab")) {
+        counter.addStock("asab", 4);
+      }
+    }
+
+    // Auto-Refilling Magic Pots: keeps base ingredients stocked automatically
+    if ((upgrades.infinitePot || 0) > 0) {
+      for (const id of ["rice", "pasta", "hommos", "salsa"]) {
+        if (counter.getStock(id) <= counter.getLowThreshold(id)) {
+          counter.restockItemToFull(id);
+        }
+      }
+    }
 
     // Fade paid checkout tickets
     for (let i = this.paidTickets.length - 1; i >= 0; i--) {
@@ -212,10 +294,12 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Prep Assistant (Sobey) & Master Chef: actively preps bowls (respects stock depletion!)
+    // 1. Prep Assistant (Sobey), Master Chef & AI Robo-Chef: actively preps & serves bowls
     const prepLvl = upgrades.prepAssistant || 0;
     const chefLvl = upgrades.masterChef || 0;
-    const effectivePrep = Math.max(prepLvl, chefLvl);
+    const hasQuantum = (upgrades.quantumKitchen || 0) > 0;
+    const hasRobo = (upgrades.aiRoboChef || 0) > 0 || hasQuantum;
+    const effectivePrep = hasRobo ? 3 : Math.max(prepLvl, chefLvl);
     if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
 
@@ -223,14 +307,19 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       this.prepAssistTimer -= dt;
       if (this.prepAssistTimer <= 0) {
         const baseInterval = [3.6, 3.4, 2.3, 1.5][Math.min(3, effectivePrep)];
-        const interval = Math.max(0.7, baseInterval / (1 + chefLvl * 0.25));
+        const interval = hasQuantum
+          ? 0.2
+          : hasRobo
+            ? 0.35
+            : Math.max(0.45, baseInterval / (1 + chefLvl * 0.25 + (upgrades.masterKitchen || 0) * 0.6));
         const assisted = this._runSobeyAssist(
           effectivePrep,
           upgrades,
           counter,
           customers,
           soundFX,
-          particles
+          particles,
+          onAutoServe
         );
         this.prepAssistTimer = assisted ? interval : 0.7;
       }

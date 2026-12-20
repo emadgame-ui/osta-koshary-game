@@ -103,12 +103,12 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     return num;
   }
 
-  setLayout(isPortrait, worldH = 600) {
+  setLayout(isPortrait, worldH = 600, upgrades = {}) {
     this.isPortrait = Boolean(isPortrait);
     const hasDesserts =
       window.KosharyShop._hasDessertsUnlocked && window.KosharyShop._hasDessertsUnlocked();
     this.portraitCustY = Math.round(Math.max(308, worldH * (hasDesserts ? 0.32 : 0.35))) - 6;
-    const positions = this._getSlotPositions(2);
+    const positions = this._getSlotPositions(2, upgrades);
     for (const p of positions) {
       const c = this.slots[p.slotIdx];
       if (c) {
@@ -255,16 +255,22 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       this.paceState = "restockWait";
       return null;
     }
-    const { order, modifier } = gen;
+    let { order, modifier } = gen;
 
     const chosenPos = open[Math.floor(Math.random() * open.length)];
     let arch = this.archetypes[Math.floor(Math.random() * this.archetypes.length)];
-    if ((upgrades.viralAds || 0) > 0 && Math.random() < 0.18 * (upgrades.viralAds || 0)) {
+    const vipRollChance = 0.18 * (upgrades.viralAds || 0) + 0.22 * (upgrades.tvCommercial || 0);
+    if (vipRollChance > 0 && Math.random() < vipRollChance) {
       const vips = this.archetypes.filter((a) => a.vipType === "blogger" || a.vipType === "teacher");
       if (vips.length > 0) arch = vips[Math.floor(Math.random() * vips.length)];
     }
 
-    const patienceMult = 1 + (upgrades.patience || 0) * 0.2 + (upgrades.heavySalsa || 0) * 0.12;
+    const patienceMult =
+      1 +
+      (upgrades.patience || 0) * 0.2 +
+      (upgrades.heavySalsa || 0) * 0.12 +
+      (upgrades.teaMaker || 0) * 0.25 +
+      (upgrades.musicSpeaker || 0) * 0.22;
     const vipPatience = arch.patienceScale || 1.0;
     const basePatience = (Math.max(17, 25 - (day - 1) * 1.4) + order.length * 1.7) * vipPatience;
     const maxPatience = basePatience * patienceMult;
@@ -272,7 +278,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const sizeRoll = Math.random();
     const size = day >= 2 && sizeRoll < 0.16 ? "XL" : sizeRoll < 0.38 ? "L" : "M";
     const isMysteryCritic = !arch.vipType && Math.random() < 0.1;
-    const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < 0.18;
+    const regularChance = 0.18 + (upgrades.loyaltyCards || 0) * 0.22;
+    const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < regularChance;
     const isTakeaway = Math.random() < 0.22;
 
     // Tourists prefer mild Koshary (no shatta)
@@ -339,7 +346,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     }
 
     const activeCount = this.slots.filter((c) => c !== null).length;
-    const baseMax = this.isPortrait || day === 1 ? 2 : (upgrades.streetSeating || 0) > 0 ? 4 : 3;
+    const baseMax = this.isPortrait ? 2 : (upgrades.streetSeating || 0) > 0 ? 4 : day === 1 ? 2 : 3;
     // During opening calm phase on Day 2+, stage arrival cap gradually before opening 3rd slot
     const maxCustomers = prog < 0.22 && !extra.matchRush && !extra.isRushMode ? Math.min(baseMax, 2) : baseMax;
     const isInRushWindow = prog >= rushStart && prog <= rushEnd;
@@ -380,7 +387,13 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           maxCustomers,
           isRushNow || this.hypeTimer > 0
         );
-        this.spawnTimer = Math.max(minInt, rawNext * (this.hypeTimer > 0 ? 0.72 : 1));
+        const signMult =
+          1 /
+          (1 +
+            (upgrades.solarSign || 0) * 0.18 +
+            (upgrades.streetBarker || 0) * 0.25 +
+            (upgrades.tvCommercial || 0) * 0.4);
+        this.spawnTimer = Math.max(1.8, Math.max(minInt, rawNext * (this.hypeTimer > 0 ? 0.72 : 1)) * signMult);
       } else {
         // Retry gently while waiting for supplies to arrive
         this.spawnTimer = 1.6;
@@ -402,8 +415,16 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       }
 
       const acScale = Math.max(0.55, 1 - (upgrades.shopAc || 0) * 0.18);
+      const shadeScale = Math.max(
+        0.35,
+        1 -
+          (upgrades.umbrellaAwning || 0) * 0.22 -
+          (upgrades.crispyLentils || 0) * 0.12 -
+          (upgrades.vipSecurity || 0) * 0.25
+      );
+      const empScale = (upgrades.cairoMegaCorp || 0) > 0 ? 0.05 : (upgrades.goldenEmperor || 0) > 0 ? 0.2 : 1.0;
       const drainScale =
-        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain * acScale;
+        Math.max(0.55, 1 - (upgrades.cashierHelper || 0) * 0.14) * eventPatienceDrain * acScale * shadeScale * empScale;
       c.patience -= dt * drainScale;
       const frac = c.patience / c.maxPatience;
 
@@ -470,15 +491,24 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       }
 
       let sideBonus = 0;
-      const sideSpiceMult = 1 + (upgrades.specialTagine || 0) * 0.25;
+      const sideSpiceMult = 1 + (upgrades.specialTagine || 0) * 0.25 + (upgrades.butterGhee || 0) * 0.35;
+      const drinkCoolerMult = (upgrades.selfServeDrinks || 0) > 0 ? 1.25 : 1.0;
       for (const s of window.KosharyShop.CONFIG.SIDES || []) {
         if (reqCounts[s.id]) {
-          sideBonus += Math.round(s.basePrice * sideSpiceMult);
+          const isColdDrink = s.id === "pepsi" || s.id === "asab";
+          sideBonus += Math.round(s.basePrice * sideSpiceMult * (isColdDrink ? drinkCoolerMult : 1));
         }
       }
 
-      const vipCashBonus = (c.arch && c.arch.cashBonus) || 0;
-      const recipeMult = 1 + (upgrades.secretDaa || 0) * 0.18 + (upgrades.viralAds || 0) * 0.15;
+      const vipLoungeMult = 1 + (upgrades.vipLounge || 0) * 0.35 + (upgrades.tvCommercial || 0) * 0.4;
+      const vipCashBonus = Math.round(((c.arch && c.arch.cashBonus) || 0) * vipLoungeMult);
+      const recipeMult =
+        1 +
+        (upgrades.secretDaa || 0) * 0.18 +
+        (upgrades.viralAds || 0) * 0.15 +
+        (upgrades.garlicVinegar || 0) * 0.3 +
+        (upgrades.butterGhee || 0) * 0.35 +
+        (upgrades.truffleTakleya || 0) * 0.45;
       const sizeMult = c.size === "XL" ? 1.85 : c.size === "L" ? 1.4 : 1.0;
       const specialMult =
         multipliers.dailySpecial && reqCounts[multipliers.dailySpecial] ? 1.35 : 1.0;
@@ -495,15 +525,32 @@ window.KosharyShop.CustomerManager = class CustomerManager {
           (upgrades.bigTips || 0) * 0.25 +
           (upgrades.cashierHelper || 0) * 0.18 +
           (upgrades.heavySalsa || 0) * 0.12 +
-          (upgrades.smartPos || 0) * 0.3) *
+          (upgrades.smartPos || 0) * 0.3 +
+          (upgrades.freshLemon || 0) * 0.35 +
+          (upgrades.musicSpeaker || 0) * 0.25 +
+          (upgrades.nightLights || 0) * 0.35 +
+          (upgrades.vipSecurity || 0) * 0.4 +
+          (upgrades.secretChili || 0) * 0.45 +
+          ((upgrades.aiRoboChef || 0) > 0 ? 0.6 : 0)) *
         (multipliers.eventTipMult || 1.0) *
         hypeMult *
         blessingMult *
         queueMult;
-      const trophyMult = (upgrades.goldenTrophy || 0) > 0 ? 1.2 : 1.0;
+      const trophyMult =
+        ((upgrades.goldenTrophy || 0) > 0 ? 1.2 : 1.0) *
+        ((upgrades.diamondTrophy || 0) > 0 ? 1.5 : 1.0) *
+        ((upgrades.goldenEmperor || 0) > 0 ? 2.0 : 1.0) *
+        ((upgrades.aiRoboChef || 0) > 0 ? 1.75 : 1.0) *
+        ((upgrades.quantumKitchen || 0) > 0 ? 3.0 : 1.0) *
+        ((upgrades.cairoMegaCorp || 0) > 0 ? 5.0 : 1.0);
       const feverMult = multipliers.feverActive ? 2.0 : 1.0;
       const revMult =
-        (1 + (upgrades.bigTips || 0) * 0.12 + (upgrades.cashierHelper || 0) * 0.08) *
+        (1 +
+          (upgrades.bigTips || 0) * 0.12 +
+          (upgrades.cashierHelper || 0) * 0.08 +
+          (upgrades.goldPlating || 0) * 0.3 +
+          (upgrades.nightLights || 0) * 0.25 +
+          (upgrades.vipSkyline || 0) * 0.4) *
         (multipliers.ratingMult || 1.0) *
         (multipliers.tierMult || 1.0) *
         (multipliers.districtMult || 1.0) *
@@ -515,8 +562,14 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       if (multipliers.goldenTakleya) total += 12;
       if (multipliers.freshPotBonus) total += 5;
       if (c.isMysteryCritic) total += 60;
-      if (c.isRegular) total += 20;
-      if (c.isTakeaway) total += 10;
+      if (c.isRegular) total += 20 + (upgrades.loyaltyCards || 0) * 55;
+      if (c.isTakeaway) total += (upgrades.autoCashierServe || 0) > 0 ? 30 : 10;
+      total +=
+        (upgrades.teaMaker || 0) * 25 +
+        (upgrades.crispyLentils || 0) * 22 +
+        (upgrades.heatLamps || 0) * 25 +
+        (upgrades.masterKitchen || 0) * 35 +
+        (reqCounts.shatta ? (upgrades.secretChili || 0) * 40 : 0);
 
       c.mood = "happy";
       c.exitTimer = 0.65;

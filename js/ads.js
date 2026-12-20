@@ -265,6 +265,24 @@ window.KosharyShop.Ads = (function () {
     return (cfg && cfg.ADSENSE) || { PUBLISHER_ID: "", BANNER_SLOT_ID: "", TEST_MODE: true };
   }
 
+  function isLocalTestingEnvironment() {
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        return true;
+      }
+      if (typeof window !== "undefined" && window.location) {
+        const proto = window.location.protocol || "";
+        const host = window.location.hostname || "";
+        if (proto === "file:" || host === "localhost" || host === "127.0.0.1" || host === "") {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Ignore
+    }
+    return false;
+  }
+
   /**
    * Google AdSense + H5 Games Ads (Ad Placement API: adConfig / adBreak) provider.
    * Automatically loads adsbygoogle.js when PUBLISHER_ID is configured,
@@ -277,10 +295,22 @@ window.KosharyShop.Ads = (function () {
 
     function ensureScript(pubId, testMode) {
       if (sdkLoaded) return Promise.resolve(true);
-      if (sdkFailed || !pubId) return Promise.resolve(false);
+      if (sdkFailed || !pubId || isLocalTestingEnvironment()) return Promise.resolve(false);
       if (loadPromise) return loadPromise;
 
       loadPromise = new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(loadTimer);
+          resolve(ok);
+        };
+        const loadTimer = setTimeout(() => {
+          sdkFailed = true;
+          done(false);
+        }, 5000);
+
         try {
           window.adsbygoogle = window.adsbygoogle || [];
           window.adBreak = window.adBreak || function (o) { window.adsbygoogle.push(o); };
@@ -298,16 +328,16 @@ window.KosharyShop.Ads = (function () {
             try {
               window.adConfig({ preloadAdBreaks: "on", sound: "on" });
             } catch (_) {}
-            resolve(true);
+            done(true);
           };
           script.onerror = () => {
             sdkFailed = true;
-            resolve(false);
+            done(false);
           };
           document.head.appendChild(script);
         } catch (_) {
           sdkFailed = true;
-          resolve(false);
+          done(false);
         }
       });
       return loadPromise;
@@ -349,21 +379,27 @@ window.KosharyShop.Ads = (function () {
       },
       showRewarded(reason) {
         const { PUBLISHER_ID, TEST_MODE } = getAdSenseConfig();
-        if (!PUBLISHER_ID || detectLikelyAdBlocker()) {
+        if (!PUBLISHER_ID || detectLikelyAdBlocker() || isLocalTestingEnvironment()) {
           return MockAdProvider.showRewarded(reason);
         }
         return ensureScript(PUBLISHER_ID, TEST_MODE).then((ok) => {
           if (!ok || typeof window.adBreak !== "function") {
-            return Promise.resolve({ ok: false, rewarded: false, reason: "blocked" });
+            return MockAdProvider.showRewarded(reason);
           }
           return new Promise((resolve) => {
             let settled = false;
+            let guardTimer = null;
             const finish = (rewarded, outReason) => {
               if (settled) return;
               settled = true;
+              clearTimeout(guardTimer);
+              if (!rewarded && TEST_MODE && outReason !== "cancelled") {
+                MockAdProvider.showRewarded(reason).then(resolve);
+                return;
+              }
               resolve({ ok: rewarded, rewarded, reason: outReason });
             };
-            const guardTimer = setTimeout(() => finish(false, "timeout"), 8000);
+            guardTimer = setTimeout(() => finish(false, "timeout"), 5000);
             try {
               window.adBreak({
                 type: "reward",
@@ -371,21 +407,19 @@ window.KosharyShop.Ads = (function () {
                 beforeReward(showAdFn) {
                   clearTimeout(guardTimer);
                   if (typeof showAdFn === "function") {
+                    guardTimer = setTimeout(() => finish(false, "timeout"), 35000);
                     showAdFn();
                   } else {
                     finish(false, "unavailable");
                   }
                 },
                 adDismissed() {
-                  clearTimeout(guardTimer);
                   finish(false, "cancelled");
                 },
                 adViewed() {
-                  clearTimeout(guardTimer);
                   finish(true, reason);
                 },
                 adBreakDone(info) {
-                  clearTimeout(guardTimer);
                   if (!settled) {
                     const status = info && info.breakStatus;
                     const viewed = status === "viewed";
@@ -394,7 +428,6 @@ window.KosharyShop.Ads = (function () {
                 },
               });
             } catch (_) {
-              clearTimeout(guardTimer);
               finish(false, "failed");
             }
           });
@@ -450,19 +483,37 @@ window.KosharyShop.Ads = (function () {
       }
 
       loadPromise = new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(loadTimer);
+          resolve(ok);
+        };
+        const loadTimer = setTimeout(() => {
+          sdkFailed = true;
+          done(false);
+        }, 5000);
+
+        if (isLocalTestingEnvironment()) {
+          sdkFailed = true;
+          done(false);
+          return;
+        }
+
         try {
           const script = document.createElement("script");
           script.async = true;
           script.src = "https://sdk.crazygames.com/crazygames-sdk-v3.js";
-          script.onload = () => initSdk().then(resolve);
+          script.onload = () => initSdk().then(done);
           script.onerror = () => {
             sdkFailed = true;
-            resolve(false);
+            done(false);
           };
           document.head.appendChild(script);
         } catch (_) {
           sdkFailed = true;
-          resolve(false);
+          done(false);
         }
       });
       return loadPromise;
@@ -479,18 +530,24 @@ window.KosharyShop.Ads = (function () {
       },
       hideBanner() {},
       showRewarded(reason) {
+        if (isLocalTestingEnvironment()) {
+          return MockAdProvider.showRewarded(reason);
+        }
         return ensureSdk().then((ok) => {
           const sdk = window.CrazyGames && window.CrazyGames.SDK;
-          if (!ok || !sdk || !sdk.ad || typeof sdk.ad.requestAd !== "function") {
+          if (!ok || !sdk || sdk.environment === "disabled" || !sdk.ad || typeof sdk.ad.requestAd !== "function") {
             return MockAdProvider.showRewarded(reason);
           }
           return new Promise((resolve) => {
             let settled = false;
+            let guardTimer = null;
             const finish = (rewarded, outReason) => {
               if (settled) return;
               settled = true;
+              clearTimeout(guardTimer);
               resolve({ ok: rewarded, rewarded, reason: outReason });
             };
+            guardTimer = setTimeout(() => finish(false, "timeout"), 35000);
             try {
               sdk.ad.requestAd("rewarded", {
                 adStarted() {},
@@ -643,12 +700,16 @@ window.KosharyShop.Ads = (function () {
 
     const provider = activeProvider || MockAdProvider;
     try {
-      const res =
+      const providerPromise =
         typeof provider.showRewarded === "function"
-          ? provider.showRewarded(reason, context)
+          ? Promise.resolve(provider.showRewarded(reason, context))
           : Promise.resolve({ ok: false, rewarded: false, reason: "unsupported" });
 
-      return Promise.resolve(res)
+      const safetyTimeoutPromise = new Promise((resolve) => {
+        setTimeout(() => resolve({ ok: false, rewarded: false, reason: "timeout" }), 45000);
+      });
+
+      return Promise.race([providerPromise, safetyTimeoutPromise])
         .then((result) => {
           rewardedInFlight = false;
           const rewarded = Boolean(result && result.rewarded);

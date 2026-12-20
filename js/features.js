@@ -37,6 +37,7 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
     this.quickChange = null; // { paid, change, bonus, timer }
     this.deliveryOrder = null; // { total, done, timer, maxTimer, reward }
     this.deliveryCooldown = 22;
+    this.appNotification = null; // { title, body, timer, maxTimer }
     this.dailySpecial = "salsa";
     this.cartName = "";
     this.catCameo = { active: false, x: 92, y: 288, timer: 0, cooldown: 20 };
@@ -246,11 +247,17 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
 
     // Periodic Delivery Rider bulk order
     if (game && game.mode === "playing") {
+      if (this.appNotification) {
+        this.appNotification.timer -= dt;
+        if (this.appNotification.timer <= 0) {
+          this.appNotification = null;
+        }
+      }
       if (this.deliveryOrder) {
         this.deliveryOrder.timer -= dt;
         if (this.deliveryOrder.timer <= 0) {
           this.deliveryOrder = null;
-          this.deliveryCooldown = 26;
+          this.deliveryCooldown = (game.upgrades && (game.upgrades.foodApp || 0) > 0) ? 16 : 26;
           if (particles) {
             const cx = isPortrait ? 270 : 512;
             const cy = isPortrait ? 210 : 165;
@@ -262,11 +269,24 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
         if (this.deliveryCooldown <= 0) {
           const riderLv = (game.upgrades && game.upgrades.deliveryRider) || 0;
           const appLv = (game.upgrades && game.upgrades.foodApp) || 0;
+          const vanLv = (game.upgrades && game.upgrades.cateringVan) || 0;
+          const expressLv = (game.upgrades && game.upgrades.autoCashierServe) || 0;
           const isCatering = (game.day || 1) >= 3 && Math.random() < 0.25;
           const totalBowls = isCatering ? 5 : riderLv >= 2 ? 3 : 2;
-          const maxTimer = isCatering ? 68 : riderLv >= 1 ? 42 : 35;
-          const baseReward = isCatering ? 300 : totalBowls * 25 + riderLv * 18;
-          const reward = Math.round(baseReward * (1 + appLv * 0.4));
+          const maxTimer = (isCatering ? 68 : riderLv >= 1 ? 42 : 35) + (expressLv > 0 ? 10 : 0);
+          const baseReward = (isCatering ? 300 : totalBowls * 25 + riderLv * 18) + (expressLv > 0 ? 20 : 0);
+          const qMult = (game.upgrades && (game.upgrades.quantumKitchen || 0) > 0) ? 1.0 : 0;
+          const reward = Math.round(baseReward * (1 + appLv * 0.4 + vanLv * 0.65 + qMult));
+          const I18n = window.KosharyShop.I18n;
+          const senders = I18n.t("delivery.senders");
+          const customerName = Array.isArray(senders)
+            ? senders[Math.floor(Math.random() * senders.length)]
+            : "Karim";
+          const order = ["rice", "pasta", "salsa"];
+          const extras = ["hommos", "daa", "shatta", "takleya", "pepsi"].sort(() => Math.random() - 0.5);
+          for (let k = 0; k < 2; k++) order.push(extras[k]);
+          const itemsText = order.map((id) => I18n.t(`ingredients.${id}.short`)).join(" + ");
+
           this.deliveryOrder = {
             total: totalBowls,
             done: 0,
@@ -274,6 +294,15 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
             maxTimer,
             reward,
             isCatering,
+            customerName,
+            order,
+            itemsText,
+          };
+          this.appNotification = {
+            title: appLv > 0 ? I18n.t("delivery.appNotifTitle") : I18n.t("delivery.msgTitle", { name: customerName }),
+            body: I18n.t("delivery.msgBody", { total: totalBowls, items: itemsText, reward }),
+            timer: 6.0,
+            maxTimer: 6.0,
           };
           if (soundFX && typeof soundFX.playImpatientBell === "function") soundFX.playImpatientBell();
         }
@@ -354,6 +383,37 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
 
   drawCameos(ctx) {
     const I18n = window.KosharyShop.I18n;
+    if (this.appNotification && this.appNotification.timer > 0) {
+      const n = this.appNotification;
+      const alpha = Math.min(1, n.timer * 1.6);
+      const nw = 280;
+      const nh = 52;
+      const nx = ctx.canvas && ctx.canvas.width < 700 ? 130 : 372;
+      const ny = 68;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
+      ctx.strokeStyle = "#38d399";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(nx, ny, nw, nh, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#38d399";
+      ctx.font = I18n.getFont(900, 12);
+      ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(n.title, nx + nw / 2, ny + 16);
+      ctx.fillStyle = "#fef08a";
+      ctx.font = I18n.getFont(800, 11);
+      ctx.fillText(n.body, nx + nw / 2, ny + 35);
+      // Timer bar at bottom
+      const frac = Math.max(0, Math.min(1, n.timer / (n.maxTimer || 5)));
+      ctx.fillStyle = "#22c55e";
+      ctx.fillRect(nx + 10, ny + nh - 4, (nw - 20) * frac, 2.5);
+      ctx.restore();
+    }
     if (this.catCameo.active) {
       ctx.save();
       ctx.translate(this.catCameo.x, this.catCameo.y);

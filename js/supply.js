@@ -19,6 +19,7 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
   }
 
   getDeliveryDuration(upgrades = {}) {
+    if ((upgrades.aiRoboChef || 0) > 0) return 0.5;
     const cfg = window.KosharyShop.CONFIG.SUPPLY_PHONE || {};
     const base = cfg.BASE_DELIVERY_TIME ?? 8.5;
     const step = cfg.SPEED_STEP ?? 0.22;

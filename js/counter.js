@@ -454,6 +454,8 @@ window.KosharyShop.CounterStation = class CounterStation {
   }
 
   isInfinite(id, upgrades = null) {
+    const emp = upgrades ? (upgrades.goldenEmperor || 0) > 0 : this.goldenEmperorUnlocked;
+    if (emp) return true;
     const autoTak = upgrades ? (upgrades.autoTakleya || 0) > 0 : this.autoRefillTakleya;
     if (id === "takleya" && autoTak) return true;
     const autoSauces = upgrades ? (upgrades.autoSauces || 0) : (this.autoSaucesLevel || 0);
@@ -548,7 +550,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     const cfgStock = window.KosharyShop.CONFIG.STOCK || {};
     for (const id of Object.keys(cfgStock)) {
       if (typeof snapStock[id] === "number" && Number.isFinite(snapStock[id])) {
-        this.stock[id] = Math.max(0, Math.min(cfgStock[id].max, Math.floor(snapStock[id])));
+        this.stock[id] = Math.max(0, Math.min(this.getMaxStock(id), Math.floor(snapStock[id])));
       }
     }
     this.takleyaStock = Math.min(this.takleyaMax, this.stock.takleya ?? this.takleyaMax);
@@ -562,6 +564,9 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.bigStorageLevel = upgrades.bigStorage || 0;
     this.thermalPotsLevel = upgrades.thermalPots || 0;
     this.quickBaseUnlocked = (upgrades.quickBase || 0) > 0;
+    this.quickCleanUnlocked = (upgrades.quickClean || 0) > 0;
+    this.goldenEmperorUnlocked = (upgrades.goldenEmperor || 0) > 0;
+    if (this.quickCleanUnlocked) this.cartBroken = false;
     this.unlockedDesserts = {
       rozBelLaban: upgrades.rozBelLaban || 0,
       omAli: upgrades.omAli || 0,
@@ -801,9 +806,13 @@ window.KosharyShop.CounterStation = class CounterStation {
       const speedMult =
         1 +
         (upgrades.pourSpeed || 0) * 0.35 +
+        (upgrades.steelLadles || 0) * 0.5 +
+        (upgrades.hyperPour || 0) * 0.85 +
         (upgrades.prepAssistant || 0) * 0.25 +
         (upgrades.masterChef || 0) * 0.35;
-      const dur = this.feverActive ? 0.08 : pot.pourTime / speedMult;
+      const dur = this.feverActive || this.goldenEmperorUnlocked || (upgrades.goldenEmperor || 0) > 0
+        ? 0.05
+        : pot.pourTime / speedMult;
       slot.pouring = {
         id: pot.id,
         timer: dur,
@@ -899,7 +908,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
     if (this.tipJar.bounce > 0) this.tipJar.bounce = Math.max(0, this.tipJar.bounce - dt * 5);
 
-    if (!this.cartBroken) {
+    if (!this.cartBroken && !this.quickCleanUnlocked) {
       this.cartFixTimer -= dt;
       if (this.cartFixTimer <= 0) {
         this.cartBroken = true;
@@ -1181,15 +1190,25 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.8;
 
-    // Pan handle
-    ctx.fillStyle = "#1f2937";
+    // Pan handle (commercial dual-grip when Double Fryer is owned)
+    const fryerLv = this.doubleFryerLevel || 0;
+    ctx.fillStyle = fryerLv >= 1 ? "#b45309" : "#1f2937";
     ctx.beginPath();
     ctx.roundRect(pan.r * 0.6, -4, 24, 9, 4);
     ctx.fill();
     ctx.stroke();
 
+    if (fryerLv >= 1) {
+      // Commercial stainless fryer base & heat glow
+      ctx.fillStyle = fryerLv >= 2 ? "#facc15" : "#cbd5e1";
+      ctx.beginPath();
+      ctx.roundRect(-pan.r * 0.96, -pan.r * 0.96, pan.r * 1.92, pan.r * 1.92, 12);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // Pan body
-    ctx.fillStyle = "#374151";
+    ctx.fillStyle = fryerLv >= 2 ? "#94a3b8" : fryerLv === 1 ? "#64748b" : "#374151";
     ctx.beginPath();
     ctx.arc(0, 0, pan.r * 0.85, 0, Math.PI * 2);
     ctx.fill();
@@ -1564,18 +1583,28 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.lineWidth = 3;
     if (isOut) ctx.globalAlpha = 0.78;
 
-    // 2.5D Pot / Container cylinder base
-    ctx.fillStyle = isOut ? "#5a4942" : pot.potColor;
+    // 2.5D Pot / Container cylinder base (deeper & thermal-banded when upgraded)
+    const isHotPot = typeof this.potHeat[pot.id] === "number";
+    const hasThermal = isHotPot && (this.thermalPotsLevel || 0) > 0;
+    const hasBig = (this.bigStorageLevel || 0) > 0;
+    const potDepth = hasBig ? 23 : 18;
+    ctx.fillStyle = isOut ? "#5a4942" : hasThermal ? "#cbd5e1" : pot.potColor;
     ctx.beginPath();
-    ctx.ellipse(0, 18, pot.r * 0.92, pot.r * 0.42, 0, 0, Math.PI);
+    ctx.ellipse(0, potDepth, pot.r * 0.92, pot.r * 0.42, 0, 0, Math.PI);
     ctx.lineTo(-pot.r * 0.92, -4);
     ctx.lineTo(pot.r * 0.92, -4);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
+    // Thermal copper/gold heat band
+    if (hasThermal && !isOut) {
+      ctx.fillStyle = this.thermalPotsLevel >= 2 ? "#f59e0b" : "#d97706";
+      ctx.fillRect(-pot.r * 0.88, 5, pot.r * 1.76, 5);
+    }
+
     // Metallic rim
-    ctx.fillStyle = "#e8edf5";
+    ctx.fillStyle = hasThermal ? "#f8fafc" : "#e8edf5";
     ctx.beginPath();
     ctx.ellipse(0, -4, pot.r, pot.r * 0.54, 0, 0, Math.PI * 2);
     ctx.fill();

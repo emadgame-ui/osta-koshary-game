@@ -105,6 +105,8 @@ window.KosharyShop.I18n = (function () {
       coopNoSavedFriends: "لا يوجد أصدقاء محفوظون بعد — احفظ صديقاً من قائمة الانضمام!",
       coopFriendNamePlaceholder: "اسم الصديق",
       coopSaveFriendBtn: "حفظ الصديق",
+      coopFriendCodeRequired: "أدخل كود غرفة صديقك (4–10 حروف/أرقام) أو الصق رابط الدعوة أولاً.",
+      coopFriendAdded: "✓ تم حفظ الصديق في القائمة!",
       coopAddFriendBtn: "إضافة",
       coopRenameFriend: "تعديل الاسم",
       coopFavoriteToggle: "مفضلة",
@@ -467,6 +469,12 @@ window.KosharyShop.I18n = (function () {
         progress: "{done}/{total} أطباق",
         completed: "🛵 تم الدليفري! +{bonus} ج.م",
         missed: "🛵 فات أوردر الدليفري!",
+        appNotifTitle: "📲 إشعار تطبيق كشري أونلاين",
+        appNotifBody: "طلب جديد! جهّز {total} أطباق دليفري (+{reward} ج.م)",
+        msgTitle: "📩 رسالة طلب دليفري من {name}",
+        msgBody: "عايز {total}× ({items}) • +{reward} ج.م",
+        chatBubble: "💬 {name}: عايز {items}",
+        senders: ["كريم", "نور", "طنط نادية", "عم سمير", "سلمى", "ميدو", "الأسطى حسن"],
       },
 
       fridayRush: {
@@ -648,11 +656,144 @@ window.KosharyShop.I18n = (function () {
           name: "كراسي وتوسعة الرصيف",
           desc: "يفتح مكان لزبون رابع (4 زباين في وقت واحد)!",
         },
+        autoCashierServe: {
+          name: "تغليف وتوصيل أوتوماتيك",
+          desc: "يجهز أوردرات التيك أواي والدليفري أسرع ويدي +20 ج.م بونص!",
+        },
+        solarSign: {
+          name: "لافتة نيون عملاقة",
+          desc: "تجذب الزباين أسرع بنسبة +18% لكل مستوى بإضاءة نيون!",
+        },
+        selfServeDrinks: {
+          name: "ثلاجة مشروبات سلف سيرفس",
+          desc: "تزود البيبسي والقصب أوتوماتيكياً وترفع أرباح المشروبات +25%!",
+        },
+        vipLounge: {
+          name: "ركن الـ VIP والتصوير",
+          desc: "البلوجرز والسياح والـ VIP يدفعوا بونص أكبر +35% لكل مستوى!",
+        },
+        teaMaker: {
+          name: "كبير صانعي الشاي والنعناع",
+          desc: "يزود صبر الزباين +25% ويدي +25 ج.م بقشيش ضيافة لكل طلب!",
+        },
+        streetBarker: {
+          name: "المنادي المحترف",
+          desc: "يجذب الزباين أسرع +25% ويرفع بونص الكومبو +30% لكل مستوى!",
+        },
+        garlicVinegar: {
+          name: "خلطة الخل والثوم الملكية",
+          desc: "يرفع سعر طبق الكشري الأساسي +30% لكل مستوى!",
+        },
+        crispyLentils: {
+          name: "عدس بجبة مقرمش فاخر",
+          desc: "يضيف +22 ج.م لكل طبق ويبطّئ نفاذ الصبر -12% لكل مستوى!",
+        },
+        butterGhee: {
+          name: "سمنة بلدي صافي",
+          desc: "يرفع أسعار الكشري والطواجن +35% لكل مستوى!",
+        },
+        freshLemon: {
+          name: "ليمون أورجانيك طازة",
+          desc: "يرفع بقشيش السرعة +35% لكل مستوى!",
+        },
+        steelLadles: {
+          name: "مغارف تيتانيوم تيربو",
+          desc: "يسرّع صب الصلصة والدقة بنسبة +50% لكل مستوى!",
+        },
+        heatLamps: {
+          name: "لمبات تسخين احترافية",
+          desc: "يضيف +25 ج.م بونص سخونة لكل طلب (+50 في المستوى 2)!",
+        },
+        umbrellaAwning: {
+          name: "مظلة شارع فاخرة",
+          desc: "تحمي الزباين وتبطئ نفاذ صبرهم بنسبة 22% لكل مستوى!",
+        },
+        musicSpeaker: {
+          name: "سيستم صوت القاهري",
+          desc: "يزود انتظار الزباين +22% وبقشيشهم +25% لكل مستوى!",
+        },
+        quickClean: {
+          name: "نظام تعقيم وتلميع آلي",
+          desc: "يمنع أعطال العربية للأبد ويرفع زيادة تقييم المحل +50%!",
+        },
+        loyaltyCards: {
+          name: "نادي كروت الولاء VIP",
+          desc: "يزود الزباين الدائمين ويدي +55 ج.م بونص ولاء لكل مستوى!",
+        },
+        cateringVan: {
+          name: "أسطول فان الحفلات والمناسبات",
+          desc: "يرفع مكافآت أوردرات الدليفري والحفلات +65% لكل مستوى!",
+        },
+        goldPlating: {
+          name: "أطباق تقديم ذهب عيار 24",
+          desc: "يرفع أرباح كل الطلبات بنسبة +30% لكل مستوى!",
+        },
+        nightLights: {
+          name: "مهرجان إضاءة القاهرة",
+          desc: "يزود البقشيش +35% والأرباح +25% لكل مستوى!",
+        },
+        masterKitchen: {
+          name: "مطبخ مركزي آلي",
+          desc: "يسرّع الصبي +60% ويضيف +35 ج.م بونص مطبخ لكل طلب!",
+        },
+        vipSecurity: {
+          name: "تنظيم الصف وحماية VIP",
+          desc: "يبطّئ نفاذ الصبر 25% ويرفع البقشيش +40% لكل مستوى!",
+        },
+        truffleTakleya: {
+          name: "تقلية بالكمأة والزعفران",
+          desc: "يرفع سعر طبق الكشري الأساسي +45% لكل مستوى!",
+        },
+        secretChili: {
+          name: "شطة أسوان الملكية الحارة",
+          desc: "يرفع البقشيش +45% ويضيف +40 ج.م على طلبات الشطة!",
+        },
+        infinitePot: {
+          name: "حلل تعبئة سحرية لا تنتهي",
+          desc: "الأرز والمكرونة والحمص والصلصة بيتملوا أوتوماتيك لما يقلوا!",
+        },
+        hyperPour: {
+          name: "رشاشات ضغط هيدروليك",
+          desc: "تصب الصلصة والدقة أسرع بنسبة +85% لكل مستوى!",
+        },
+        vipSkyline: {
+          name: "تراس VIP مطل على النيل",
+          desc: "يرفع كل أرباح المحل بنسبة +40% لكل مستوى!",
+        },
+        egyptFranchise: {
+          name: "سلسلة فروع الجمهورية",
+          desc: "تدر دخل ثابت +1,200 / +2,800 ج.م كل شيفت!",
+        },
+        tvCommercial: {
+          name: "إعلان تلفزيوني في رمضان",
+          desc: "يجذب الزباين +40% أسرع، VIP أكتر وبونص VIP +40%!",
+        },
+        diamondTrophy: {
+          name: "تاج ملك الكشري الماسي",
+          desc: "زيادة دائمة +50% لكل الأرباح و+50% لبونص الكومبو!",
+        },
+        goldenEmperor: {
+          name: "قصر إمبراطور الكشري الذهبي",
+          desc: "أرباح ×2 دائماً، كل المكونات لا نهائية، صب فوري و+3,000 ج.م كل شيفت!",
+        },
+        aiRoboChef: {
+          name: "منظومة الذكاء الاصطناعي والروبوت الشيف",
+          desc: "روبوت يجهز ويقدم بسرعة صاروخية، توصيل بضاعة 0.5ث، +75% أرباح و+2,500 ج.م/شيفت!",
+        },
+        quantumKitchen: {
+          name: "مطبخ الكوانتم والتوصيل بالدرون",
+          desc: "أرباح ×3، مكافآت الدليفري ×2، تحضير 0.2ث و+5,000 ج.م كل شيفت!",
+        },
+        cairoMegaCorp: {
+          name: "شركة أسطى كشري العالمية القابضة",
+          desc: "أرباح ×5، كومبو ×2، صبر زباين لا ينفد و+10,000 ج.م كل شيفت!",
+        },
       },
 
       helpers: {
         prepRefill: "تقلية طازة!",
         prepAssist: "صبي جهّز {item}!",
+        prepServe: "صبي قدّم الطلب!",
         cashierCollect: "تحصيل #{num}! +{cash} ج.م",
         deliveryBadge: "طلب دليفري",
         deliveryReward: "دليفري ممتاز! +{cash} ج.م",
@@ -767,6 +908,8 @@ window.KosharyShop.I18n = (function () {
       coopNoSavedFriends: "No saved friends yet — save a friend when joining!",
       coopFriendNamePlaceholder: "Friend's name",
       coopSaveFriendBtn: "Save Friend",
+      coopFriendCodeRequired: "Enter your friend's room code (4–10 chars) or paste their invite link first.",
+      coopFriendAdded: "✓ Friend saved to your list!",
       coopAddFriendBtn: "Add",
       coopRenameFriend: "Rename",
       coopFavoriteToggle: "Favorite",
@@ -1121,6 +1264,12 @@ window.KosharyShop.I18n = (function () {
         progress: "{done}/{total} bowls",
         completed: "🛵 Delivery Done! +{bonus} EGP",
         missed: "🛵 Delivery Missed!",
+        appNotifTitle: "📲 Koshary Online App Alert",
+        appNotifBody: "New order! Make {total} delivery bowls (+{reward} EGP)",
+        msgTitle: "📩 Delivery Message from {name}",
+        msgBody: "Wants {total}× ({items}) • +{reward} EGP",
+        chatBubble: "💬 {name}: Wants {items}",
+        senders: ["Karim", "Nour", "Tanta Nadia", "Uncle Samir", "Salma", "Mido", "Osta Hassan"],
       },
 
       fridayRush: {
@@ -1301,11 +1450,144 @@ window.KosharyShop.I18n = (function () {
           name: "Street Sidewalk Seating",
           desc: "Opens a 4th customer slot on widescreen for bigger rushes!",
         },
+        autoCashierServe: {
+          name: "Express Takeaway Packing",
+          desc: "Takeaway & Delivery orders pack faster & earn +20 EGP bonus!",
+        },
+        solarSign: {
+          name: "Giant Neon Koshary Sign",
+          desc: "Attracts customers +18% faster per level with a glowing street sign!",
+        },
+        selfServeDrinks: {
+          name: "Self-Serve Drinks Cooler",
+          desc: "Auto-chills Pepsi & Asab stock periodically & boosts drink tips +25%!",
+        },
+        vipLounge: {
+          name: "VIP Photo & Seating Corner",
+          desc: "VIPs, Bloggers & Tourists leave +35% bigger cash bonuses per level!",
+        },
+        teaMaker: {
+          name: "Master Mint Tea Boy",
+          desc: "Boosts customer patience +25% & adds +25 EGP hospitality tip per level!",
+        },
+        streetBarker: {
+          name: "Pro Street Hype Caller",
+          desc: "Draws customers +25% faster & boosts combo bonus +30% per level!",
+        },
+        garlicVinegar: {
+          name: "Royal Garlic-Vinegar Blend",
+          desc: "Boosts base Koshary bowl price by +30% per level!",
+        },
+        crispyLentils: {
+          name: "Gourmet Crispy Lentils",
+          desc: "Adds +22 EGP per bowl & slows patience drain -12% per level!",
+        },
+        butterGhee: {
+          name: "Pure Baladi Ghee",
+          desc: "Boosts all Koshary & Tagine prices by +35% per level!",
+        },
+        freshLemon: {
+          name: "Organic Pressed Lemon",
+          desc: "Boosts speed tips by +35% per level!",
+        },
+        steelLadles: {
+          name: "Turbo Titanium Ladles",
+          desc: "Boosts sauce pouring speed by +50% per level!",
+        },
+        heatLamps: {
+          name: "Pro Infra-Red Heat Lamps",
+          desc: "Adds +25 EGP hot-bowl bonus per served order (+50 at Lv2)!",
+        },
+        umbrellaAwning: {
+          name: "Luxury Street Canopy",
+          desc: "Slows customer patience drain by 22% per level!",
+        },
+        musicSpeaker: {
+          name: "Cairo Sound System",
+          desc: "Customers wait +22% longer & tip +25% more per level!",
+        },
+        quickClean: {
+          name: "Auto-Sanitize Pro System",
+          desc: "Prevents cart breakdowns forever & boosts rating gain +50%!",
+        },
+        loyaltyCards: {
+          name: "VIP Regulars Loyalty Club",
+          desc: "More Regular customers & +55 EGP loyalty bonus per level!",
+        },
+        cateringVan: {
+          name: "Fleet Catering & Events Van",
+          desc: "Boosts Delivery & Catering rewards by +65% per level!",
+        },
+        goldPlating: {
+          name: "24K Gold-Rim Serving Bowls",
+          desc: "Boosts all order earnings by +30% per level!",
+        },
+        nightLights: {
+          name: "Grand Cairo Festival Lights",
+          desc: "Boosts tips +35% & all earnings +25% per level!",
+        },
+        masterKitchen: {
+          name: "Automated Central Kitchen",
+          desc: "Supercharges Sobey speed +60% & adds +35 EGP kitchen bonus per order!",
+        },
+        vipSecurity: {
+          name: "VIP Crowd & Queue Control",
+          desc: "Slows patience drain 25% & boosts tips +40% per level!",
+        },
+        truffleTakleya: {
+          name: "Saffron & Truffle Takleya",
+          desc: "Boosts base Koshary bowl price by +45% per level!",
+        },
+        secretChili: {
+          name: "Royal Aswan Chili Reserve",
+          desc: "Boosts tips +45% per level & adds +40 EGP on Shatta orders!",
+        },
+        infinitePot: {
+          name: "Auto-Refilling Magic Pots",
+          desc: "Rice, Pasta, Hommos & Salsa auto-refill whenever low!",
+        },
+        hyperPour: {
+          name: "Hyper-Jet Sauce Dispensers",
+          desc: "Pours Salsa & Da'a +85% faster per level!",
+        },
+        vipSkyline: {
+          name: "Rooftop Nile VIP Terrace",
+          desc: "Boosts ALL shop earnings by +40% per level!",
+        },
+        egyptFranchise: {
+          name: "All-Egypt Franchise Chain",
+          desc: "Generates +1,200 / +2,800 EGP passive income every shift!",
+        },
+        tvCommercial: {
+          name: "Prime-Time TV Commercial",
+          desc: "Draws customers +40% faster, more VIPs & +40% VIP cash per level!",
+        },
+        diamondTrophy: {
+          name: "Diamond King of Koshary Crown",
+          desc: "Permanent +50% to ALL earnings & +50% combo streak bonus!",
+        },
+        goldenEmperor: {
+          name: "Golden Koshary Emperor Palace",
+          desc: "2x ALL earnings, infinite everything, instant pour & +3,000 EGP/shift!",
+        },
+        aiRoboChef: {
+          name: "AI Robo-Chef & Hologram System",
+          desc: "Ultra-fast AI auto-prep & serve, 0.5s supply, +75% earnings & +2,500/shift!",
+        },
+        quantumKitchen: {
+          name: "Quantum Drone & Cyber Kitchen",
+          desc: "3x ALL earnings, 2x delivery rewards, 0.2s drone prep & +5,000 EGP/shift!",
+        },
+        cairoMegaCorp: {
+          name: "Osta Koshary Global Mega-Corp",
+          desc: "5x ALL earnings, +100% combo, near-infinite patience & +10,000 EGP/shift!",
+        },
       },
 
       helpers: {
         prepRefill: "Fresh Takleya!",
         prepAssist: "Sobey + {item}!",
+        prepServe: "Sobey served order!",
         cashierCollect: "Paid #{num}! +{cash} EGP",
         deliveryBadge: "PHONE ORDER",
         deliveryReward: "VIP Delivery! +{cash} EGP",
