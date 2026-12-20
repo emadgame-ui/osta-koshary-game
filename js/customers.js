@@ -786,9 +786,9 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const I18n = window.KosharyShop.I18n;
 
     const bw = this.isPortrait ? 236 : 256;
-    const bh = 104;
+    const bh = 114;
     const bx = c.x - bw / 2;
-    const by = c.y - 214;
+    const by = c.y - 222;
 
     ctx.save();
     ctx.fillStyle = "#fff9ec";
@@ -826,10 +826,21 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = c.size === "L" || c.size === "XL" ? "#fff" : "#1a110d";
-    ctx.direction = "ltr";
+    ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(numTxt, bx + 8 + numW / 2, by - 1);
+
+    // Clear Size Banner inside the top of the bubble so it's always visible
+    const insideSizeTxt =
+      c.size === "S"
+        ? (I18n.isRTL() ? "🥣 الحجم المطلوب: صغير" : "🥣 Size: Small")
+        : c.size === "L" || c.size === "XL"
+          ? (I18n.isRTL() ? "🥣 الحجم المطلوب: كبير" : "🥣 Size: Large")
+          : (I18n.isRTL() ? "🥣 الحجم المطلوب: وسط" : "🥣 Size: Medium");
+    ctx.fillStyle = c.size === "L" || c.size === "XL" ? "#ea580c" : c.size === "S" ? "#2563eb" : "#b45309";
+    ctx.font = I18n.getFont(900, 10.5);
+    ctx.fillText(insideSizeTxt, c.x, by + 16);
 
     // Optional VIP / Special archetype / Group / Regular / Takeaway / Modifier pill on top-right corner of bubble
     const badgeLabel = c.groupId
@@ -908,7 +919,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const itemsInRow = row === 0 ? Math.min(4, count) : count - 4;
       const rowStartX = c.x - ((itemsInRow - 1) * cellW) / 2;
       const ix = rowStartX + col * cellW;
-      const iy = count > 4 ? by + 24 + row * 35 : by + 37;
+      const iy = count > 4 ? by + 35 + row * 34 : by + 48;
 
       const hasIt = (gotCounts[id] || 0) >= reqCounts[id];
       if (hasIt) {
