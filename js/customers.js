@@ -161,7 +161,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
   }
 
   _generateOrder(day, upgrades = {}, counter = null) {
-    const canUse = (id) => (!counter ? true : counter.isAvailable(id, upgrades));
+    // Customers can still request any Koshary/unlocked item even if out of stock
+    const canUse = () => true;
     const order = [];
 
     // Core base items (include only if in stock)
