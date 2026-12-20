@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261220e" />
+  <link rel="stylesheet" href="./style.css?v=20261220f" />
   <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 
@@ -425,6 +425,10 @@
             <div class="saved-friends-box">
               <div class="hub-add-friend-row">
                 <input id="newCartNameInput" class="coop-input small-input" type="text" maxlength="22" data-i18n-placeholder="carts.namePlaceholder" placeholder="اسم العربية الجديدة (اختياري)" />
+                <select id="newCartModeSelect" class="coop-select">
+                  <option value="solo" data-i18n="carts.modeSolo">👤 لوحدك</option>
+                  <option value="coop" data-i18n="carts.modeCoop">🤝 مع أصدقاء</option>
+                </select>
                 <button id="createNewCartBtn" class="primary-btn" type="button" data-i18n="carts.createBtn">➕ عربية جديدة (اليوم 1)</button>
               </div>
               <div id="cartsListEl" class="saved-friends-list"></div>
@@ -485,20 +489,20 @@
   </div>
 
   <!-- Relative modular scripts -->
-  <script defer src="./i18n.js?v=20261220e"></script>
-  <script defer src="./config.js?v=20261220e"></script>
-  <script defer src="./audio.js?v=20261220e"></script>
-  <script defer src="./particles.js?v=20261220e"></script>
-  <script defer src="./counter.js?v=20261220e"></script>
-  <script defer src="./customers.js?v=20261220e"></script>
-  <script defer src="./helpers.js?v=20261220e"></script>
-  <script defer src="./supply.js?v=20261220e"></script>
-  <script defer src="./events.js?v=20261220e"></script>
-  <script defer src="./features.js?v=20261220e"></script>
-  <script defer src="./shop.js?v=20261220e"></script>
-  <script defer src="./coop.js?v=20261220e"></script>
-  <script defer src="./ads.js?v=20261220e"></script>
-  <script defer src="./game.js?v=20261220e"></script>
+  <script defer src="./i18n.js?v=20261220f"></script>
+  <script defer src="./config.js?v=20261220f"></script>
+  <script defer src="./audio.js?v=20261220f"></script>
+  <script defer src="./particles.js?v=20261220f"></script>
+  <script defer src="./counter.js?v=20261220f"></script>
+  <script defer src="./customers.js?v=20261220f"></script>
+  <script defer src="./helpers.js?v=20261220f"></script>
+  <script defer src="./supply.js?v=20261220f"></script>
+  <script defer src="./events.js?v=20261220f"></script>
+  <script defer src="./features.js?v=20261220f"></script>
+  <script defer src="./shop.js?v=20261220f"></script>
+  <script defer src="./coop.js?v=20261220f"></script>
+  <script defer src="./ads.js?v=20261220f"></script>
+  <script defer src="./game.js?v=20261220f"></script>
 </body>
 
 </html>

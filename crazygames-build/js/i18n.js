@@ -145,6 +145,11 @@ window.KosharyShop.I18n = (function () {
         deleteBtn: "حذف",
         closeBtn: "إغلاق",
         coopNewBtn: "عربية تعاوني جديدة (اليوم 1)",
+        modeSolo: "👤 لوحدك",
+        modeCoop: "🤝 مع أصدقاء",
+        coopPlayBtn: "استضافة",
+        addPartnerBtn: "➕ إضافة كصديق",
+        partnerAddedBadge: "✓ في الأصدقاء",
       },
       coopStatus: {
         off: "فردي",
@@ -816,6 +821,11 @@ window.KosharyShop.I18n = (function () {
         deleteBtn: "Delete",
         closeBtn: "Close",
         coopNewBtn: "New Co-op Cart (Day 1)",
+        modeSolo: "👤 Solo",
+        modeCoop: "🤝 With Friends",
+        coopPlayBtn: "Host",
+        addPartnerBtn: "➕ Add Friend",
+        partnerAddedBadge: "✓ Added",
       },
       coopStatus: {
         off: "Solo",
