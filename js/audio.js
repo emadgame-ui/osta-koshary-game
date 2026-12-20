@@ -220,14 +220,14 @@ window.KosharyShop.SoundFX = class SoundFX {
 
   /** Cycles Cairo Street Radio: off -> oud (Hijaz melody) -> street (warm ambience). */
   cycleRadio() {
-    const modes = ["off", "oud", "street"];
+    const modes = ["off", "oud", "street", "einSehreya"];
     const next = modes[(modes.indexOf(this.radioMode) + 1) % modes.length];
     this.setRadioMode(next);
     return next;
   }
 
   setRadioMode(mode) {
-    this.radioMode = ["off", "oud", "street"].includes(mode) ? mode : "off";
+    this.radioMode = ["off", "oud", "street", "einSehreya"].includes(mode) ? mode : "off";
     if (this._radioTimer) {
       clearInterval(this._radioTimer);
       this._radioTimer = null;

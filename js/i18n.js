@@ -400,6 +400,7 @@ window.KosharyShop.I18n = (function () {
         off: "📻 صامت",
         oud: "🎶 عود شرقي",
         street: "🏙️ شارع القاهرة",
+        einSehreya: "📻 عين سحرية",
       },
 
       weather: {
@@ -1217,6 +1218,7 @@ window.KosharyShop.I18n = (function () {
         off: "📻 Off",
         oud: "🎶 Oud Vibes",
         street: "🏙️ Cairo Street",
+        einSehreya: "📻 Ein Sehreya",
       },
 
       weather: {

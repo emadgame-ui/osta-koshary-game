@@ -3355,12 +3355,12 @@ window.KosharyShop = window.KosharyShop || {};
   bgMusic.volume = 0.55;
   if (radioBtn) {
     radioBtn.addEventListener("click", () => {
-      if (bgMusic.paused) {
+      soundFX.cycleRadio();
+      syncRadioLabel();
+      if (soundFX.radioMode === "einSehreya") {
         bgMusic.play().catch(() => {});
-        radioBtn.textContent = "📻 شغال";
       } else {
         bgMusic.pause();
-        radioBtn.textContent = "📻 صامت";
       }
     });
   }
