@@ -37,7 +37,7 @@ window.KosharyShop.CoopManager = class CoopManager {
   static FRIENDS_KEY = "ostaKosharySavedFriends";
   static PLAYER_ID_KEY = "ostaKosharyPlayerId";
   static PROFILE_KEY_PREFIX = "ostaKosharyCoopProfile_";
-  static CONNECT_TIMEOUT_MS = 12000;
+  static CONNECT_TIMEOUT_MS = 22000;
   static DEBUG = true;
 
   static log(...args) {
@@ -82,16 +82,30 @@ window.KosharyShop.CoopManager = class CoopManager {
   }
 
   static getIceServers() {
-    const baseStun = [
+    const baseServers = [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
       { urls: "stun:stun.cloudflare.com:3478" },
+      {
+        urls: "turn:openrelay.metered.ca:80",
+        username: "openrelayproject",
+        credential: "openrelayproject",
+      },
+      {
+        urls: "turn:openrelay.metered.ca:443",
+        username: "openrelayproject",
+        credential: "openrelayproject",
+      },
+      {
+        urls: "turn:openrelay.metered.ca:443?transport=tcp",
+        username: "openrelayproject",
+        credential: "openrelayproject",
+      },
     ];
     if (typeof window !== "undefined" && Array.isArray(window.KOSHARY_ICE_SERVERS)) {
-      return [...baseStun, ...window.KOSHARY_ICE_SERVERS];
+      return [...baseServers, ...window.KOSHARY_ICE_SERVERS];
     }
-    return baseStun;
+    return baseServers;
   }
 
   static generateCode() {
@@ -312,6 +326,8 @@ window.KosharyShop.CoopManager = class CoopManager {
       secure: true,
       config: {
         iceServers: CoopManager.getIceServers(),
+        iceCandidatePoolSize: 4,
+        iceTransportPolicy: "all",
       },
     };
   }
@@ -458,6 +474,7 @@ window.KosharyShop.CoopManager = class CoopManager {
     try {
       const conn = this.peer.connect(hostId, {
         reliable: true,
+        serialization: "json",
         metadata: { playerId: this.playerId, name: this.localProfile.name },
       });
       if (!conn) {
