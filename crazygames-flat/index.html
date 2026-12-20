@@ -4,12 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="google-adsense-account" content="ca-pub-1709614080678027" />
-  <title>أسطى كشري! — محاكي عربة الكشري</title>
+    <title>أسطى كشري! — محاكي عربة الكشري</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css?v=20261220i" />
+  <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 
 <body>
@@ -26,6 +26,10 @@
         <button id="sideShopToggleBtn" class="ui-btn upgrade-toggle-btn" type="button">
           <span data-i18n="sidePanelBtn">التطويرات</span>
           <span id="affordableCountBadge" class="badge-dot" hidden>0</span>
+        </button>
+        <button id="adRewardsBtn" class="ui-btn rewards-hub-btn" type="button">
+          <span data-i18n="ads.rewardsBtn">🎁 مكافآت</span>
+          <span id="adRewardsBadge" class="badge-dot rewards-badge-dot" hidden>0</span>
         </button>
         <button id="coopTopBtn" class="ui-btn coop-btn" type="button" data-i18n="coopTopBtn">🤝 تعاوني</button>
         <span id="coopStatusChip" class="coop-status-chip" hidden></span>
@@ -44,13 +48,6 @@
     <div class="play-layout">
       <main id="stageWrapper" class="stage-wrapper">
         <canvas id="gameCanvas" width="1024" height="600" aria-label="Koshary Shop Simulator Canvas"></canvas>
-        <div id="mobileAppWidget" class="mobile-app-widget" hidden>
-          <div class="mobile-app-header">
-            <span>📲 أبلكيشن الكشري</span>
-            <span id="mobileAppStatus" class="mobile-app-status">متاح</span>
-          </div>
-          <div id="mobileAppBody" class="mobile-app-body">في انتظار أوردرات...</div>
-        </div>
         <button id="stagePauseBtn" class="stage-pause-btn" type="button" hidden title="Pause / Menu">☰</button>
         <button id="stageExitFsBtn" class="stage-exit-fs-btn" type="button" hidden data-i18n="fullscreenExit"
           title="Exit Fullscreen (Esc)">⛶ تصغير</button>
@@ -94,6 +91,13 @@
 
         <!-- QUICK CHANGE BONUS PILL (non-blocking optional tip mini-game) -->
         <button id="quickChangeBtn" class="quick-change-btn" type="button" hidden></button>
+
+        <!-- SMART NON-INTRUSIVE OPTIONAL AD OFFER PILL -->
+        <div id="luckyAdOfferPill" class="lucky-ad-offer-pill" hidden>
+          <span id="luckyAdOfferText" class="lucky-ad-offer-text"></span>
+          <button id="luckyAdOfferClaimBtn" class="lucky-ad-offer-claim" type="button" data-i18n="ads.offerPillClaim">📺 مجاني</button>
+          <button id="luckyAdOfferCloseBtn" class="lucky-ad-offer-close" type="button" aria-label="Close">✕</button>
+        </div>
 
         <!-- THEMES & DAILY MISSIONS OVERLAY -->
         <section id="featuresOverlay" class="overlay" aria-modal="true">
@@ -165,6 +169,7 @@
 
             <div class="card-actions">
               <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">افتح العربة!</button>
+              <button id="startBoostAdBtn" class="secondary-btn ad-reward-btn" type="button" data-i18n="ads.startBoostBtn">📺 إعلان: ابدأ ببونص (+100 ج.م) 🚀</button>
               <button id="startRushBtn" class="secondary-btn rush-start-btn" type="button" data-i18n="rushMode.btn">⚡ تحدي 3 دقائق</button>
               <button id="startCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
               <button id="startLangBtn" class="secondary-btn" type="button" data-i18n="langToggleBtn">English</button>
@@ -182,7 +187,7 @@
             <p class="subtitle" data-i18n="pauseDesc">لا تدع الصلصة تبرد — الزبائن الجائعون في انتظارك!</p>
             <div class="card-actions">
               <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resumeBtn">استئناف العمل</button>
-              <button id="pauseFeverAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.feverBoostBtn">📺 إعلان: 20ث نار ذهبية (بقشيش مضاعف)</button>
+              <button id="pauseFeverAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
               <button id="pauseUpgradesBtn" class="secondary-btn" type="button"
                 data-i18n="sidePanelBtn">التطويرات</button>
               <button id="pauseCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
@@ -217,7 +222,9 @@
               <button id="quickNextDayBtn" class="primary-btn" type="button" data-i18n="quickNextDayBtn">اليوم التالي
                 ←</button>
               <button id="doubleDayEarningsBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.doubleDayBtn">📺 ضاعف أرباح اليوم (×2)</button>
+              <button id="rentRefundAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.rentRefundBtn">📺 استرداد إيجار اليوم</button>
               <button id="luckyWheelBtn" class="secondary-btn" type="button" data-i18n="gameplayPlus.wheelBtn">🎡 لف عجلة الحظ!</button>
+              <button id="wheelExtraAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.wheelExtraBtn">📺 إعلان: لفة حظ إضافية!</button>
               <button id="charityBtn" class="secondary-btn" type="button" data-i18n="rent.charityBtn">🍲 وجبات الخير (150 ج.م)</button>
               <button id="openShopBtn" class="secondary-btn" type="button" data-i18n="openShopBtn">متجر
                 التطويرات</button>
@@ -239,6 +246,7 @@
             </div>
             <div id="shopGrid" class="shop-grid"></div>
             <div class="card-actions">
+              <button id="shopBonusAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.shopBonusBtn">📺 إعلان: مكافأة كاش (+75 ج.م)</button>
               <button id="nextDayBtn" class="primary-btn" type="button" data-i18n="nextDayBtn">ابدأ اليوم التالي
                 ←</button>
             </div>
@@ -382,6 +390,29 @@
           </div>
         </section>
 
+        <!-- OPTIONAL VIP REWARDS HUB OVERLAY -->
+        <section id="adRewardsOverlay" class="overlay" aria-modal="true">
+          <div class="card ad-rewards-card">
+            <div class="ad-rewards-head">
+              <div>
+                <div class="card-tag" data-i18n="ads.hubTag">عروض اختيارية 100%</div>
+                <h2 data-i18n="ads.hubTitle">🎁 مكافآت الأسطى الاختيارية</h2>
+                <p class="subtitle" data-i18n="ads.hubSubtitle">
+                  شاهد إعلاناً اختيارياً وقت ما تحب واحصل على دفعة قوية لعربيتك — بدون أي إجبار!
+                </p>
+              </div>
+              <div class="ad-rewards-meta">
+                <span id="adRewardsDailyPill" class="ad-rewards-daily-pill">المتبقي اليوم: 10/10</span>
+                <button id="adRewardsCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+              </div>
+            </div>
+            <div id="adRewardsGuestNotice" class="heart-prompt-coop" hidden data-i18n="ads.hubGuestNotice">
+              في الوضع التعاوني، المضيف فقط يمكنه تفعيل مكافآت الإعلانات للغرفة.
+            </div>
+            <div id="adRewardsGrid" class="ad-rewards-grid"></div>
+          </div>
+        </section>
+
         <!-- MULTI-CART SAVE SLOTS OVERLAY -->
         <section id="cartsOverlay" class="overlay" aria-modal="true">
           <div class="card coop-card">
@@ -426,6 +457,16 @@
           <button id="sideShopCloseBtn" class="ui-btn close-btn" type="button" data-i18n="sidePanelClose">إغلاق</button>
         </div>
 
+        <div id="sideAdBoostsBox" class="side-ad-boosts" hidden>
+          <div class="side-ad-boosts-title" data-i18n="ads.boostsTitle">📺 مكافآت اختيارية (إعلان)</div>
+          <div class="side-ad-boosts-grid">
+            <button id="sidePatienceFreezeAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.patienceFreezeBtn">📺 تجميد صبر الزبائن (25ث)</button>
+            <button id="sideTipBoostAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.tipBoostBtn">📺 بقشيش مضاعف ×2 (30ث)</button>
+            <button id="sideFeverAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
+            <button id="sideVipWaveAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.vipWaveBtn">📺 استدعاء زبائن VIP 👑</button>
+          </div>
+        </div>
+
         <div id="sideShopList" class="side-shop-list"></div>
 
         <div class="side-panel-footer">
@@ -449,20 +490,20 @@
   </div>
 
   <!-- Relative modular scripts -->
-  <script defer src="./js/i18n.js?v=20261220i"></script>
-  <script defer src="./js/config.js?v=20261220i"></script>
-  <script defer src="./js/audio.js?v=20261220i"></script>
-  <script defer src="./js/particles.js?v=20261220i"></script>
-  <script defer src="./js/counter.js?v=20261220i"></script>
-  <script defer src="./js/customers.js?v=20261220i"></script>
-  <script defer src="./js/helpers.js?v=20261220i"></script>
-  <script defer src="./js/supply.js?v=20261220i"></script>
-  <script defer src="./js/events.js?v=20261220i"></script>
-  <script defer src="./js/features.js?v=20261220i"></script>
-  <script defer src="./js/shop.js?v=20261220i"></script>
-  <script defer src="./js/coop.js?v=20261220i"></script>
-  <script defer src="./js/ads.js?v=20261220i"></script>
-  <script defer src="./js/game.js?v=20261220i"></script>
+  <script defer src="./i18n.js?v=20261220i"></script>
+  <script defer src="./config.js?v=20261220i"></script>
+  <script defer src="./audio.js?v=20261220i"></script>
+  <script defer src="./particles.js?v=20261220i"></script>
+  <script defer src="./counter.js?v=20261220i"></script>
+  <script defer src="./customers.js?v=20261220i"></script>
+  <script defer src="./helpers.js?v=20261220i"></script>
+  <script defer src="./supply.js?v=20261220i"></script>
+  <script defer src="./events.js?v=20261220i"></script>
+  <script defer src="./features.js?v=20261220i"></script>
+  <script defer src="./shop.js?v=20261220i"></script>
+  <script defer src="./coop.js?v=20261220i"></script>
+  <script defer src="./ads.js?v=20261220i"></script>
+  <script defer src="./game.js?v=20261220i"></script>
 </body>
 
 </html>
