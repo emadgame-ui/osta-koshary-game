@@ -4437,46 +4437,64 @@ window.KosharyShop = window.KosharyShop || {};
 
   // --- Render Scene ---
   function render() {
+    if (!view.scale || !Number.isFinite(view.scale) || view.scale <= 0) {
+      resizeCanvas();
+    }
     ctx.save();
-    if (typeof ctx.setTransform === "function") {
-      ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0);
-    }
-    ctx.translate(view.offsetX, view.offsetY);
-    ctx.scale(view.scale, view.scale);
-
-    if (game.shakeTimer > 0) {
-      ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
-    }
-
-    const bounds = { left: view.left, right: view.right, top: view.top, bottom: view.bottom };
-    drawEgyptianStreetBackdrop(bounds);
-    const activeSlot = counter.getActiveSlot();
-    const activeIngs = activeSlot && activeSlot.hasBowl ? activeSlot.ingredients : [];
-
-    helpers.draw(ctx, game.upgrades, activeIngs, { isChallenge: expansion.isChallengeActive(game) });
-    expansion.draw(ctx, game, I18n.isRTL());
-    superFx.draw(ctx, game, view.isPortrait, counter.portraitCounterY, I18n.isRTL());
-    customers.draw(ctx, activeIngs);
-    features.drawCameos(ctx);
-    counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds);
-    features.drawWeather(ctx, bounds, game.bgTime);
-    events.drawAtmosphere(ctx, bounds);
-    particles.draw(ctx);
-
-    if (drag.active) {
-      if (drag.kind === "empty_bowl") {
-        counter.drawKosharyBowl(ctx, drag.x, drag.y, 40, []);
-      } else if (drag.kind === "prep_bowl") {
-        const s = counter.slots[drag.slotIndex];
-        if (s) counter.drawKosharyBowl(ctx, drag.x, drag.y, 44, s.ingredients);
+    try {
+      if (typeof ctx.setTransform === "function") {
+        ctx.setTransform(view.dpr || 1, 0, 0, view.dpr || 1, 0, 0);
       }
-    }
+      ctx.translate(view.offsetX || 0, view.offsetY || 0);
+      ctx.scale(view.scale || 1, view.scale || 1);
 
-    if (game.state !== STATE.MENU) {
-      drawTopHUD();
-    }
+      if (game.shakeTimer > 0) {
+        ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+      }
 
-    ctx.restore();
+      const bounds = { left: view.left, right: view.right, top: view.top, bottom: view.bottom };
+      const safeDraw = (fn) => {
+        ctx.save();
+        try {
+          fn();
+        } catch (err) {
+          console.error("Draw step error:", err);
+        } finally {
+          ctx.restore();
+        }
+      };
+
+      safeDraw(() => drawEgyptianStreetBackdrop(bounds));
+      const activeSlot = counter.getActiveSlot();
+      const activeIngs = activeSlot && activeSlot.hasBowl ? activeSlot.ingredients : [];
+
+      safeDraw(() => helpers.draw(ctx, game.upgrades, activeIngs, { isChallenge: expansion.isChallengeActive(game) }));
+      safeDraw(() => expansion.draw(ctx, game, I18n.isRTL()));
+      safeDraw(() => superFx.draw(ctx, game, view.isPortrait, counter.portraitCounterY, I18n.isRTL()));
+      safeDraw(() => customers.draw(ctx, activeIngs));
+      safeDraw(() => features.drawCameos(ctx));
+      safeDraw(() => counter.draw(ctx, drag.active && drag.kind === "prep_bowl" ? drag.slotIndex : -1, bounds));
+      safeDraw(() => features.drawWeather(ctx, bounds, game.bgTime));
+      safeDraw(() => events.drawAtmosphere(ctx, bounds));
+      safeDraw(() => particles.draw(ctx));
+
+      if (drag.active) {
+        safeDraw(() => {
+          if (drag.kind === "empty_bowl") {
+            counter.drawKosharyBowl(ctx, drag.x, drag.y, 40, []);
+          } else if (drag.kind === "prep_bowl") {
+            const s = counter.slots[drag.slotIndex];
+            if (s) counter.drawKosharyBowl(ctx, drag.x, drag.y, 44, s.ingredients);
+          }
+        });
+      }
+
+      if (game.state !== STATE.MENU) {
+        safeDraw(() => drawTopHUD());
+      }
+    } finally {
+      ctx.restore();
+    }
   }
 
   function drawEgyptianStreetBackdrop(bounds) {
@@ -5669,10 +5687,18 @@ window.KosharyShop = window.KosharyShop || {};
 
   let last = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
-    update(dt);
-    render();
+    try {
+      update(dt);
+    } catch (err) {
+      console.error("Update error:", err);
+    }
+    try {
+      render();
+    } catch (err) {
+      console.error("Render error:", err);
+    }
     requestAnimationFrame(loop);
   }
 
