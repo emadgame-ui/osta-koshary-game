@@ -2782,6 +2782,7 @@ window.KosharyShop = window.KosharyShop || {};
       }
       const earned = awardSuccessfulServe(adjustedEarned);
       superFx.onServe(I18n.isRTL(), game, particles, soundFX);
+      syncChestBtn();
       if (servedCust && earned > 0) {
         particles.addReaction(
           servedCust.x,
@@ -3652,6 +3653,40 @@ window.KosharyShop = window.KosharyShop || {};
         superFx.versus.opponentCash = Math.max(0, superFx.versus.opponentCash - 35);
         soundFX.playUpgrade();
         particles.addReaction(512, 140, I18n.isRTL() ? "💣 مقلب ناجح! المنافس خسر 35 ج.م" : "💣 Sabotage! Rival -35 EGP", "#ef4444", 1.12);
+      }
+    });
+  }
+
+  const openChestBtn = document.getElementById("openChestBtn");
+  function syncChestBtn() {
+    if (!openChestBtn) return;
+    const k = superFx.keys || 0;
+    openChestBtn.textContent = `🎁 صندوق (${k}/3 🔑)`;
+    openChestBtn.style.background = k >= 3 ? "#fbbf24" : "";
+    openChestBtn.style.color = k >= 3 ? "#1a110d" : "";
+  }
+  syncChestBtn();
+
+  if (openChestBtn) {
+    openChestBtn.addEventListener("click", () => {
+      if (superFx.keys < 3) {
+        particles.addReaction(
+          512,
+          140,
+          I18n.isRTL() ? `🔑 محتاج 3 مفاتيح (معاك ${superFx.keys}/3) — اعمل كومبو ×5!` : `🔑 Need 3 Keys (${superFx.keys}/3) — Hit 5x Combo!`,
+          "#ffca3a",
+          1.0
+        );
+        return;
+      }
+      const rewardMsg = superFx.openKeyChest(game, features, expansion, I18n.isRTL());
+      if (rewardMsg) {
+        soundFX.playUpgrade();
+        saveProgress();
+        updateSummaryChip();
+        renderSidePanel();
+        syncChestBtn();
+        particles.addReaction(512, 140, rewardMsg, "#38d399", 1.22);
       }
     });
   }

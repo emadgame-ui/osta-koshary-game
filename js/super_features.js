@@ -13,6 +13,7 @@ window.KosharyShop = window.KosharyShop || {};
 
 window.KosharyShop.SuperFeatures = (function () {
   const GOLDEN_BEST_KEY = "ostaKosharyGoldenRushBest_v1";
+  const KEYS_STORAGE_KEY = "ostaKosharyKeys_v1";
 
   const CHAOS_EFFECTS = [
     { id: "x15Cash", icon: "💰", ar: "💰 أرباح ×1.5 لمدة 20ث!", en: "💰 1.5× Cash for 20s!" },
@@ -62,6 +63,7 @@ window.KosharyShop.SuperFeatures = (function () {
       this.chaosTimer = 30;
       this.activeChaos = null; // { id, timer, text }
       this.goldenBest = this._loadGoldenBest();
+      this.keys = this._loadKeys();
 
       // 5. 1v1 Battle
       this.versus = {
@@ -88,6 +90,68 @@ window.KosharyShop.SuperFeatures = (function () {
       try {
         localStorage.setItem(GOLDEN_BEST_KEY, String(Math.round(val)));
       } catch (_) {}
+    }
+
+    _loadKeys() {
+      try {
+        return parseInt(localStorage.getItem(KEYS_STORAGE_KEY) || "0", 10) || 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveKeys() {
+      try {
+        localStorage.setItem(KEYS_STORAGE_KEY, String(this.keys));
+      } catch (_) {}
+    }
+
+    awardKey(amount = 1) {
+      this.keys += amount;
+      this._saveKeys();
+      return this.keys;
+    }
+
+    openKeyChest(game, features, expansion, isArabic) {
+      if (this.keys < 3) return null;
+      this.keys -= 3;
+      this._saveKeys();
+
+      const roll = Math.random();
+      if (roll < 0.35) {
+        game.wallet += 200;
+        game.totalCash += 200;
+        return isArabic ? "💰 صندوق أسطوري: كسبت +200 ج.م كاش!" : "💰 Mystery Chest: Won +200 EGP!";
+      }
+      if (roll < 0.68 && features && Array.isArray(features.ownedSkins)) {
+        const locked = ["ramadan", "neon"].filter((s) => !features.ownedSkins.includes(s));
+        if (locked.length > 0) {
+          const picked = locked[Math.floor(Math.random() * locked.length)];
+          features.ownedSkins.push(picked);
+          features.activeSkin = picked;
+          game.wallet += 100;
+          return isArabic
+            ? `🎨 مبروك! فتحت سكين "${picked}" + 100 ج.م!`
+            : `🎨 Unlocked "${picked}" skin + 100 EGP!`;
+        }
+      }
+      if (roll < 0.9 && expansion && window.KosharyShop.Expansion) {
+        const lockedRecs = window.KosharyShop.Expansion.SECRET_RECIPES.filter(
+          (r) => !expansion.unlockedRecipes.includes(r.id)
+        );
+        if (lockedRecs.length > 0) {
+          const rec = lockedRecs[Math.floor(Math.random() * lockedRecs.length)];
+          expansion.unlockedRecipes.push(rec.id);
+          expansion._saveRecipes();
+          game.wallet += 80;
+          return isArabic
+            ? `📜 فتحت وصفة سرية: ${rec.nameAr} + 80 ج.م!`
+            : `📜 Unlocked Recipe: ${rec.nameEn} + 80 EGP!`;
+        }
+      }
+      game.wallet += 150;
+      game.totalCash += 150;
+      return isArabic ? "🔥 جائزة الصندوق: +150 ج.م!" : "🔥 Chest Reward: +150 EGP!";
     }
 
     resetForShift(specialMode = "none", opponentName = null, isP2P = false) {
@@ -188,6 +252,20 @@ window.KosharyShop.SuperFeatures = (function () {
       // Live viewers boost
       this.viewers += 25 + Math.min(150, (game.combo || 0) * 12);
       if (this.viewers > this.peakViewers) this.peakViewers = this.viewers;
+
+      // Key Chests: every 5-combo streak grants +1 Key!
+      if ((game.combo || 0) > 0 && game.combo % 5 === 0) {
+        this.awardKey(1);
+        if (particles) {
+          particles.addReaction(
+            512,
+            180,
+            isArabic ? `🔑 مفتاح جديد! (${this.keys}/3)` : `🔑 +1 Key! (${this.keys}/3)`,
+            "#fbbf24",
+            1.08
+          );
+        }
+      }
 
       // Live Challenge progress
       if (this.liveChallenge) {
