@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=20261220d" />
+  <link rel="stylesheet" href="./style.css?v=20261220e" />
   <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
 </head>
 
@@ -156,6 +156,14 @@
                 <button type="button" class="device-pill" data-device-choice="mobile" data-i18n="deviceMobile">📲
                   موبايل</button>
               </div>
+            </div>
+
+            <div id="activeCartStrip" class="active-cart-strip">
+              <div class="active-cart-info">
+                <span data-i18n="carts.stripLabel">العربية النشطة:</span>
+                <strong id="activeCartLabel">عربية #1 • اليوم 1</strong>
+              </div>
+              <button id="cartsManageBtn" class="ui-btn" type="button" data-i18n="carts.manageBtn">🚐 عربياتي / عربية جديدة</button>
             </div>
 
             <div class="card-actions">
@@ -311,6 +319,7 @@
                 </div>
                 <div class="card-actions">
                   <button id="hostRoomBtn" class="secondary-btn" type="button" data-i18n="coopNewCodeBtn">توليد كود جديد</button>
+                  <button id="coopNewCartBtn" class="ui-btn" type="button" hidden data-i18n="carts.coopNewBtn">عربية تعاوني جديدة (اليوم 1)</button>
                   <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ الوردية معاً!</button>
                 </div>
               </div>
@@ -403,6 +412,29 @@
           </div>
         </section>
 
+        <!-- MULTI-CART SAVE SLOTS OVERLAY -->
+        <section id="cartsOverlay" class="overlay" aria-modal="true">
+          <div class="card coop-card">
+            <div class="coop-top-row">
+              <div class="card-tag mint-tag" data-i18n="carts.tag">ملفات الحفظ والعربيات</div>
+            </div>
+            <h2 data-i18n="carts.title">إدارة عربيات الكشري</h2>
+            <p class="subtitle compact-sub" data-i18n="carts.desc">
+              ابدأ عربية جديدة من الصفر في أي وقت مع الاحتفاظ بتقدم عربياتك القديمة! التعاوني مع أصدقائك محفوظ لوحده.
+            </p>
+            <div class="saved-friends-box">
+              <div class="hub-add-friend-row">
+                <input id="newCartNameInput" class="coop-input small-input" type="text" maxlength="22" data-i18n-placeholder="carts.namePlaceholder" placeholder="اسم العربية الجديدة (اختياري)" />
+                <button id="createNewCartBtn" class="primary-btn" type="button" data-i18n="carts.createBtn">➕ عربية جديدة (اليوم 1)</button>
+              </div>
+              <div id="cartsListEl" class="saved-friends-list"></div>
+            </div>
+            <div class="card-actions coop-footer-actions">
+              <button id="cartsCloseBtn" class="secondary-btn" type="button" data-i18n="carts.closeBtn">إغلاق</button>
+            </div>
+          </div>
+        </section>
+
         <!-- FALLBACK MOCK REWARDED AD OVERLAY (used when no external Ad SDK is registered) -->
         <section id="mockRewardedAdOverlay" class="overlay" aria-modal="true"></section>
       </main>
@@ -453,20 +485,20 @@
   </div>
 
   <!-- Relative modular scripts -->
-  <script defer src="./i18n.js?v=20261220d"></script>
-  <script defer src="./config.js?v=20261220d"></script>
-  <script defer src="./audio.js?v=20261220d"></script>
-  <script defer src="./particles.js?v=20261220d"></script>
-  <script defer src="./counter.js?v=20261220d"></script>
-  <script defer src="./customers.js?v=20261220d"></script>
-  <script defer src="./helpers.js?v=20261220d"></script>
-  <script defer src="./supply.js?v=20261220d"></script>
-  <script defer src="./events.js?v=20261220d"></script>
-  <script defer src="./features.js?v=20261220d"></script>
-  <script defer src="./shop.js?v=20261220d"></script>
-  <script defer src="./coop.js?v=20261220d"></script>
-  <script defer src="./ads.js?v=20261220d"></script>
-  <script defer src="./game.js?v=20261220d"></script>
+  <script defer src="./i18n.js?v=20261220e"></script>
+  <script defer src="./config.js?v=20261220e"></script>
+  <script defer src="./audio.js?v=20261220e"></script>
+  <script defer src="./particles.js?v=20261220e"></script>
+  <script defer src="./counter.js?v=20261220e"></script>
+  <script defer src="./customers.js?v=20261220e"></script>
+  <script defer src="./helpers.js?v=20261220e"></script>
+  <script defer src="./supply.js?v=20261220e"></script>
+  <script defer src="./events.js?v=20261220e"></script>
+  <script defer src="./features.js?v=20261220e"></script>
+  <script defer src="./shop.js?v=20261220e"></script>
+  <script defer src="./coop.js?v=20261220e"></script>
+  <script defer src="./ads.js?v=20261220e"></script>
+  <script defer src="./game.js?v=20261220e"></script>
 </body>
 
 </html>

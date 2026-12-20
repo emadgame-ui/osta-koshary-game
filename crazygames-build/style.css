@@ -731,6 +731,27 @@ body {
   padding: 9px 10px;
 }
 
+.active-cart-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  background: #f5e6cc;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.active-cart-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
 .coop-field {
   display: flex;
   flex-direction: column;

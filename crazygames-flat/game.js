@@ -12,6 +12,8 @@ window.KosharyShop = window.KosharyShop || {};
 
   const PLAYER_ID = CoopManager.getOrCreatePlayerId();
   const SAVE_KEY = `ostaKosharySave_${PLAYER_ID}`;
+  const CARTS_KEY = `ostaKosharyCarts_${PLAYER_ID}`;
+  const COOP_SAVE_KEY = `ostaKosharyCoopSave_${PLAYER_ID}`;
   const BEST_KEY = `ostaKosharyBestCash_${PLAYER_ID}`;
   const DEVICE_KEY = "ostaKosharyDeviceMode";
   const shopShell = document.getElementById("shopShell");
@@ -29,6 +31,7 @@ window.KosharyShop = window.KosharyShop || {};
   const coopOverlay = document.getElementById("coopOverlay");
   const supplyPhoneOverlay = document.getElementById("supplyPhoneOverlay");
   const featuresOverlay = document.getElementById("featuresOverlay");
+  const cartsOverlay = document.getElementById("cartsOverlay");
   const heartRecoveryOverlay = document.getElementById("heartRecoveryOverlay");
   const heartPromptHearts = document.getElementById("heartPromptHearts");
   const heartPromptDesc = document.getElementById("heartPromptDesc");
@@ -123,7 +126,14 @@ window.KosharyShop = window.KosharyShop || {};
   const inGameRosterList = document.getElementById("inGameRosterList");
 
   const coopStartShiftBtn = document.getElementById("coopStartShiftBtn");
+  const coopNewCartBtn = document.getElementById("coopNewCartBtn");
   const coopResumeBtn = document.getElementById("coopResumeBtn");
+  const activeCartLabel = document.getElementById("activeCartLabel");
+  const cartsManageBtn = document.getElementById("cartsManageBtn");
+  const newCartNameInput = document.getElementById("newCartNameInput");
+  const createNewCartBtn = document.getElementById("createNewCartBtn");
+  const cartsListEl = document.getElementById("cartsListEl");
+  const cartsCloseBtn = document.getElementById("cartsCloseBtn");
   const coopReconnectBtn = document.getElementById("coopReconnectBtn");
   const coopLeaveBtn = document.getElementById("coopLeaveBtn");
   const coopBackBtn = document.getElementById("coopBackBtn");
@@ -434,7 +444,43 @@ window.KosharyShop = window.KosharyShop || {};
     if (coopRoomCodeText && code) {
       coopRoomCodeText.textContent = code;
     }
-    if (coopStartShiftBtn) {
+    if (coopNewCartBtn) {
+    coopNewCartBtn.addEventListener("click", () => {
+      initCoopRoomState(true);
+      if (coop && coop.role === "host" && coop.isConnected()) {
+        coop.maybeSendSnapshot(buildSnapshot(), true);
+      }
+    });
+  }
+
+  if (cartsManageBtn) {
+    cartsManageBtn.addEventListener("click", () => {
+      renderCartsUI();
+      showOverlay(cartsOverlay);
+    });
+  }
+  if (cartsCloseBtn) {
+    cartsCloseBtn.addEventListener("click", () => showOverlay(startOverlay));
+  }
+  if (createNewCartBtn) {
+    const triggerNewCart = () => {
+      const name = newCartNameInput ? newCartNameInput.value : "";
+      createNewSoloCart(name);
+      if (newCartNameInput) newCartNameInput.value = "";
+      showOverlay(startOverlay);
+    };
+    createNewCartBtn.addEventListener("click", triggerNewCart);
+    if (newCartNameInput) {
+      newCartNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          triggerNewCart();
+        }
+      });
+    }
+  }
+
+  if (coopStartShiftBtn) {
       coopStartShiftBtn.hidden = !(role === "host" && (status === "connected" || status === "waiting"));
     }
     if (coopResumeBtn) {
@@ -732,27 +778,265 @@ window.KosharyShop = window.KosharyShop || {};
     }
   }
 
-  // --- Safe Auto-Save & Persistence (Strictly Solo-only & namespaced by playerId) ---
-  function saveProgress() {
-    // Never overwrite or merge personal solo save data while inside an online Co-op session
-    if (coop && coop.isActive()) return;
+  // --- Safe Auto-Save & Multi-Cart Persistence (Solo carts & Co-op cart strictly isolated) ---
+  function buildSavePayload() {
+    return {
+      playerId: PLAYER_ID,
+      day: game.day,
+      wallet: game.wallet,
+      totalCash: game.totalCash,
+      bestCash: game.bestCash,
+      bestRushScore: game.bestRushScore,
+      rating: Number(game.rating.toFixed(2)),
+      combo: game.combo,
+      upgrades: { ...game.upgrades },
+      muted: soundFX.muted,
+      stock: counter.getStockSnapshot(),
+      deliveries: supply.serialize(),
+      features: features.serializeSave(),
+      ads: Ads ? Ads.serialize() : undefined,
+    };
+  }
+
+  function applySavePayload(data) {
+    game.day = Math.max(1, Number(data.day) || 1);
+    game.wallet = Math.max(0, Number(data.wallet) || 0);
+    game.totalCash = Math.max(0, Number(data.totalCash) || 0);
+    game.bestCash = Math.max(game.bestCash, Number(data.bestCash) || 0);
+    game.bestRushScore = Math.max(0, Number(data.bestRushScore) || 0);
+    game.rating = Math.max(
+      1.0,
+      Math.min(5.0, Number(data.rating) || ((CONFIG.RATING && CONFIG.RATING.START) || 3.0))
+    );
+    game.shopTier = CONFIG.getShopTier(game.totalCash).tier;
+    game.combo = Math.max(0, Number(data.combo) || 0);
+    game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
+    counter.syncUpgradeLevels(game.upgrades);
+    if (data.stock && typeof data.stock === "object") {
+      counter.applyStockSnapshot(data.stock);
+    }
+    if (Array.isArray(data.deliveries)) {
+      supply.hydrate(data.deliveries);
+    }
+    if (data.features) {
+      features.hydrateSave(data.features);
+    }
+    if (data.ads && Ads) {
+      Ads.hydrate(data.ads);
+    }
+    if (data.muted) {
+      soundFX.muted = true;
+    }
+    game.dayGoal = CONFIG.getDayGoal(game.day);
+    game.hasSavedRun =
+      game.day > 1 ||
+      game.wallet > 0 ||
+      game.totalCash > 0 ||
+      Object.values(game.upgrades).some((v) => v > 0);
+  }
+
+  function loadCartStore() {
     try {
-      const payload = {
-        playerId: PLAYER_ID,
+      const raw = localStorage.getItem(CARTS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.carts) && parsed.carts.length > 0) {
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    let legacyData = null;
+    try {
+      const rawSave = localStorage.getItem(SAVE_KEY) || localStorage.getItem("ostaKosharySaveV1");
+      if (rawSave) legacyData = JSON.parse(rawSave);
+    } catch (_) {}
+    const initialCart = {
+      id: "cart_1",
+      name: (legacyData && legacyData.features && legacyData.features.cartName) || "",
+      day: (legacyData && Number(legacyData.day)) || 1,
+      wallet: (legacyData && Number(legacyData.wallet)) || 0,
+      updatedAt: Date.now(),
+      data: legacyData || null,
+    };
+    const store = { activeId: initialCart.id, carts: [initialCart] };
+    try {
+      localStorage.setItem(CARTS_KEY, JSON.stringify(store));
+    } catch (_) {}
+    return store;
+  }
+
+  function saveCartStore(store) {
+    try {
+      localStorage.setItem(CARTS_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  function getActiveCartMeta(store) {
+    return store.carts.find((c) => c.id === store.activeId) || store.carts[0];
+  }
+
+  function hasSavedCoopCart() {
+    try {
+      const raw = localStorage.getItem(COOP_SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      return Boolean(d && (d.day > 1 || d.wallet > 0 || d.totalCash > 0));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function renderCartsUI() {
+    const store = loadCartStore();
+    const active = getActiveCartMeta(store);
+    const activeIdx = Math.max(0, store.carts.indexOf(active)) + 1;
+    const activeName =
+      (features.cartName && features.cartName.trim()) ||
+      (active && active.name) ||
+      I18n.t("carts.defaultName", { n: activeIdx });
+    if (activeCartLabel) {
+      activeCartLabel.textContent = `${activeName} • ${I18n.t("carts.meta", {
         day: game.day,
         wallet: game.wallet,
-        totalCash: game.totalCash,
+      })}`;
+    }
+    if (coopNewCartBtn) {
+      coopNewCartBtn.hidden = !(coop && coop.role === "host" && hasSavedCoopCart());
+    }
+    if (!cartsListEl) return;
+    cartsListEl.innerHTML = "";
+    store.carts.forEach((cart, idx) => {
+      const isCurrent = cart.id === store.activeId;
+      const row = document.createElement("div");
+      row.className = "saved-friend-row";
+
+      const meta = document.createElement("div");
+      meta.className = "saved-friend-meta";
+      const cName =
+        (isCurrent && features.cartName && features.cartName.trim()) ||
+        (cart.data && cart.data.features && cart.data.features.cartName && cart.data.features.cartName.trim()) ||
+        cart.name ||
+        I18n.t("carts.defaultName", { n: idx + 1 });
+      const cDay = isCurrent ? game.day : (cart.data && cart.data.day) || cart.day || 1;
+      const cWallet = isCurrent ? game.wallet : (cart.data && cart.data.wallet) || cart.wallet || 0;
+      const strong = document.createElement("strong");
+      strong.textContent = cName;
+      const sub = document.createElement("span");
+      sub.className = "saved-friend-code";
+      sub.textContent = I18n.t("carts.meta", { day: cDay, wallet: cWallet });
+      meta.appendChild(strong);
+      meta.appendChild(sub);
+
+      const btns = document.createElement("div");
+      btns.className = "saved-friend-btns";
+      const selBtn = document.createElement("button");
+      selBtn.type = "button";
+      selBtn.className = isCurrent ? "primary-btn" : "ui-btn";
+      selBtn.textContent = isCurrent ? I18n.t("carts.activeBadge") : I18n.t("carts.selectBtn");
+      selBtn.disabled = isCurrent;
+      selBtn.addEventListener("click", () => switchSoloCart(cart.id));
+      btns.appendChild(selBtn);
+
+      if (store.carts.length > 1) {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "danger-btn small-btn";
+        delBtn.textContent = I18n.t("carts.deleteBtn");
+        delBtn.addEventListener("click", () => deleteSoloCart(cart.id));
+        btns.appendChild(delBtn);
+      }
+
+      row.appendChild(meta);
+      row.appendChild(btns);
+      cartsListEl.appendChild(row);
+    });
+  }
+
+  function switchSoloCart(cartId) {
+    if (coop && coop.isActive()) return;
+    saveProgress();
+    const store = loadCartStore();
+    if (!store.carts.some((c) => c.id === cartId)) return;
+    store.activeId = cartId;
+    saveCartStore(store);
+    loadProgress();
+    counter.resetDay(game.upgrades, true);
+    counter.setLayout(view.isPortrait, view.worldW, view.worldH);
+    refreshAllTexts();
+    renderCartsUI();
+  }
+
+  function createNewSoloCart(customName = "") {
+    if (coop && coop.isActive()) return;
+    saveProgress();
+    const store = loadCartStore();
+    const cleanName = String(customName || "").trim().slice(0, 22);
+    const newId = `cart_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
+    const newCart = {
+      id: newId,
+      name: cleanName,
+      day: 1,
+      wallet: 0,
+      updatedAt: Date.now(),
+      data: {
+        playerId: PLAYER_ID,
+        day: 1,
+        wallet: 0,
+        totalCash: 0,
         bestCash: game.bestCash,
         bestRushScore: game.bestRushScore,
-        rating: Number(game.rating.toFixed(2)),
-        combo: game.combo,
-        upgrades: game.upgrades,
+        rating: (CONFIG.RATING && CONFIG.RATING.START) || 3.0,
+        combo: 0,
+        upgrades: defaultUpgrades(),
         muted: soundFX.muted,
-        stock: counter.getStockSnapshot(),
-        deliveries: supply.serialize(),
-        features: features.serializeSave(),
-        ads: Ads ? Ads.serialize() : undefined,
-      };
+        features: { cartName: cleanName },
+      },
+    };
+    store.carts.push(newCart);
+    if (store.carts.length > 8) store.carts.shift();
+    store.activeId = newId;
+    saveCartStore(store);
+    loadProgress();
+    counter.resetDay(game.upgrades, false);
+    counter.setLayout(view.isPortrait, view.worldW, view.worldH);
+    refreshAllTexts();
+    renderCartsUI();
+  }
+
+  function deleteSoloCart(cartId) {
+    if (coop && coop.isActive()) return;
+    const store = loadCartStore();
+    if (store.carts.length <= 1) return;
+    store.carts = store.carts.filter((c) => c.id !== cartId);
+    if (store.activeId === cartId) {
+      store.activeId = store.carts[0].id;
+    }
+    saveCartStore(store);
+    loadProgress();
+    counter.resetDay(game.upgrades, true);
+    counter.setLayout(view.isPortrait, view.worldW, view.worldH);
+    refreshAllTexts();
+    renderCartsUI();
+  }
+
+  function saveProgress() {
+    if (coop && coop.role === "guest") return;
+    try {
+      const payload = buildSavePayload();
+      if (coop && coop.role === "host") {
+        localStorage.setItem(COOP_SAVE_KEY, JSON.stringify(payload));
+        return;
+      }
+      const store = loadCartStore();
+      const active = getActiveCartMeta(store);
+      if (active) {
+        active.name = (features.cartName && features.cartName.trim()) || active.name || "";
+        active.day = game.day;
+        active.wallet = game.wallet;
+        active.updatedAt = Date.now();
+        active.data = payload;
+      }
+      saveCartStore(store);
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       localStorage.setItem(BEST_KEY, String(game.bestCash));
       game.hasSavedRun =
@@ -766,7 +1050,6 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function loadProgress() {
-    // Reset in-memory solo defaults before hydrating this playerId's save
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -780,69 +1063,29 @@ window.KosharyShop = window.KosharyShop || {};
     counter.feverActive = false;
     game.upgrades = defaultUpgrades();
     game.hasSavedRun = false;
+    supply.reset();
+    features.cartName = "";
 
     try {
       const scopedBest = Number(localStorage.getItem(BEST_KEY) || 0);
-      let raw = localStorage.getItem(SAVE_KEY);
-
-      // One-time migration if this browser has legacy solo data without a playerId namespace
-      if (!raw) {
-        const legacyRaw = localStorage.getItem("ostaKosharySaveV1");
-        if (legacyRaw) {
-          raw = legacyRaw;
-          localStorage.setItem(SAVE_KEY, legacyRaw);
-        }
-      }
-
       const legacyBest = Number(localStorage.getItem("ostaKosharyBestCash") || 0);
-      if (!raw) {
-        game.bestCash = Math.max(scopedBest, legacyBest);
+      game.bestCash = Math.max(scopedBest, legacyBest);
+
+      const store = loadCartStore();
+      const active = getActiveCartMeta(store);
+      const data = active && active.data;
+      if (!data || typeof data !== "object") {
+        counter.syncUpgradeLevels(game.upgrades);
         return;
       }
-      const data = JSON.parse(raw);
-      if (!data || typeof data !== "object") return;
-
-      game.day = Math.max(1, Number(data.day) || 1);
-      game.wallet = Math.max(0, Number(data.wallet) || 0);
-      game.totalCash = Math.max(0, Number(data.totalCash) || 0);
-      game.bestCash = Math.max(scopedBest, legacyBest, Number(data.bestCash) || 0);
-      game.bestRushScore = Math.max(0, Number(data.bestRushScore) || 0);
-      game.rating = Math.max(
-        1.0,
-        Math.min(5.0, Number(data.rating) || ((CONFIG.RATING && CONFIG.RATING.START) || 3.0))
-      );
-      game.shopTier = CONFIG.getShopTier(game.totalCash).tier;
-      game.combo = Math.max(0, Number(data.combo) || 0);
-      game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
-      counter.syncUpgradeLevels(game.upgrades);
-      if (data.stock && typeof data.stock === "object") {
-        counter.applyStockSnapshot(data.stock);
-      }
-      if (Array.isArray(data.deliveries)) {
-        supply.hydrate(data.deliveries);
-      }
-      if (data.features) {
-        features.hydrateSave(data.features);
-      }
-      if (data.ads && Ads) {
-        Ads.hydrate(data.ads);
-      }
-      if (data.muted) {
-        soundFX.muted = true;
-      }
-      game.dayGoal = CONFIG.getDayGoal(game.day);
-      game.hasSavedRun =
-        game.day > 1 ||
-        game.wallet > 0 ||
-        game.totalCash > 0 ||
-        Object.values(game.upgrades).some((v) => v > 0);
+      applySavePayload(data);
     } catch (_) {
       // Corrupt save fallback
     }
   }
 
-  /** Initializes a clean Co-op room session without touching either player's Solo save. */
-  function initCoopRoomState() {
+  /** Initializes a Co-op room session (loads separate Co-op save or starts fresh) without touching Solo carts. */
+  function initCoopRoomState(forceFresh = false) {
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -862,16 +1105,39 @@ window.KosharyShop = window.KosharyShop || {};
     counter.feverActive = false;
     game.goalBonusClaimed = false;
     game.upgrades = defaultUpgrades();
-    game.upgrades.extraSlot = 1; // Co-op starts with 2 prep bowls (upgradeable to 3)
-    counter.resetDay(game.upgrades, false);
+    supply.reset();
+
+    let loadedCoop = false;
+    if (!forceFresh) {
+      try {
+        const rawCoop = localStorage.getItem(COOP_SAVE_KEY);
+        if (rawCoop) {
+          const data = JSON.parse(rawCoop);
+          if (data && typeof data === "object") {
+            applySavePayload(data);
+            loadedCoop = true;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if ((game.upgrades.extraSlot || 0) < 1) {
+      game.upgrades.extraSlot = 1; // Co-op always has at least 2 prep bowls (upgradeable to 3)
+    }
+    counter.resetDay(game.upgrades, loadedCoop);
     counter.setLayout(view.isPortrait, view.worldW, view.worldH);
     customers.resetDay();
     helpers.resetDay();
-    supply.reset();
     events.reset(false);
     particles.clear();
+    if (forceFresh) {
+      try {
+        localStorage.setItem(COOP_SAVE_KEY, JSON.stringify(buildSavePayload()));
+      } catch (_) {}
+    }
     updateSummaryChip();
     renderSidePanel();
+    renderCartsUI();
   }
 
   function resetAllProgress(stayInMenu = false) {
@@ -900,7 +1166,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
-    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay, adRewardsOverlay].forEach(
+    [startOverlay, pauseOverlay, dayCompleteOverlay, shopOverlay, coopOverlay, supplyPhoneOverlay, featuresOverlay, heartRecoveryOverlay, adRewardsOverlay, cartsOverlay].forEach(
       (ov) => ov && ov.classList.toggle("active", ov === target)
     );
     if (target) hideLuckyOfferPill();
@@ -1234,6 +1500,7 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (Ads) Ads.refreshTranslations();
     if (game.heartRecoveryOffer) renderHeartRecoveryPrompt();
+    renderCartsUI();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     if (game.state === STATE.SHOP) renderShopOverlay();
@@ -2834,6 +3101,42 @@ window.KosharyShop = window.KosharyShop || {};
       if (saveFriendNameInput) saveFriendNameInput.value = "";
       setCoopTab("hub");
     });
+  }
+
+  if (coopNewCartBtn) {
+    coopNewCartBtn.addEventListener("click", () => {
+      initCoopRoomState(true);
+      if (coop && coop.role === "host" && coop.isConnected()) {
+        coop.maybeSendSnapshot(buildSnapshot(), true);
+      }
+    });
+  }
+
+  if (cartsManageBtn) {
+    cartsManageBtn.addEventListener("click", () => {
+      renderCartsUI();
+      showOverlay(cartsOverlay);
+    });
+  }
+  if (cartsCloseBtn) {
+    cartsCloseBtn.addEventListener("click", () => showOverlay(startOverlay));
+  }
+  if (createNewCartBtn) {
+    const triggerNewCart = () => {
+      const name = newCartNameInput ? newCartNameInput.value : "";
+      createNewSoloCart(name);
+      if (newCartNameInput) newCartNameInput.value = "";
+      showOverlay(startOverlay);
+    };
+    createNewCartBtn.addEventListener("click", triggerNewCart);
+    if (newCartNameInput) {
+      newCartNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          triggerNewCart();
+        }
+      });
+    }
   }
 
   if (coopStartShiftBtn) {
