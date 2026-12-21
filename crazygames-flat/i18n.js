@@ -394,21 +394,6 @@ window.KosharyShop.I18n = (function () {
         perkSupplyToast: "📦 تم تزويد المخزون مجاناً!",
         perkFeverToast: "🔥 20 ثانية نار ذهبية!",
         perkCoopToast: "🎁 {name} فعّل مكافأة إعلان للفريق!",
-        rewardsBtn: "🎁 مكافآت",
-        boostsTitle: "📺 مكافآت اختيارية (إعلان)",
-        hubTag: "عروض اختيارية 100%",
-        hubTitle: "🎁 مكافآت الأسطى الاختيارية",
-        hubSubtitle: "شاهد إعلاناً اختيارياً وقت ما تحب واحصل على دفعة قوية لعربيتك — بدون أي إجبار!",
-        hubGuestNotice: "في الوضع التعاوني، المضيف فقط يمكنه تفعيل مكافآت الإعلانات للغرفة.",
-        offerPillClaim: "📺 مجاني",
-        startBoostBtn: "📺 إعلان: ابدأ ببونص (+100 ج.م) 🚀",
-        pauseFeverBtn: "📺 إعلان: حمّى الزبائن مجاناً (20ث)",
-        rentRefundBtn: "📺 استرداد إيجار اليوم",
-        wheelExtraBtn: "📺 إعلان: لفة حظ إضافية!",
-        shopBonusBtn: "📺 إعلان: مكافأة كاش (+75 ج.م)",
-        patienceFreezeBtn: "📺 تجميد صبر الزبائن (25ث)",
-        tipBoostBtn: "📺 بقشيش مضاعف ×2 (30ث)",
-        vipWaveBtn: "📺 استدعاء زبائن VIP 👑",
       },
 
       radio: {
@@ -815,7 +800,7 @@ window.KosharyShop.I18n = (function () {
         },
         aiRoboChef: {
           name: "منظومة الذكاء الاصطناعي والروبوت الشيف",
-          desc: "روبوت يجهز ويقدم بسرعة صاروخية، توصيل بضاعة 0.5ث، +75% أرباح و+2,500 ج.م/شيفت!",
+          desc: "روبوت ذكي يظهر في المحل فور شرائه، يأخذ المكونات ويجهز الأطباق أوتوماتيكياً ويسلّم الزباين وطيار الدليفري، مع توصيل بضاعة في 0.5ث و+75% أرباح و+2,500 ج.م/شيفت!",
         },
         quantumKitchen: {
           name: "مطبخ الكوانتم والتوصيل بالدرون",
@@ -1255,21 +1240,6 @@ window.KosharyShop.I18n = (function () {
         perkSupplyToast: "📦 Free Instant Restock Delivered!",
         perkFeverToast: "🔥 20s Golden Fever Active!",
         perkCoopToast: "🎁 {name} activated an ad perk for the team!",
-        rewardsBtn: "🎁 Rewards",
-        boostsTitle: "📺 Optional Boosts (Ad)",
-        hubTag: "100% Optional Offers",
-        hubTitle: "🎁 Optional Osta Rewards",
-        hubSubtitle: "Watch an optional ad anytime for a big boost to your cart — never forced!",
-        hubGuestNotice: "In co-op mode, only the host can activate ad rewards for the room.",
-        offerPillClaim: "📺 Free",
-        startBoostBtn: "📺 Watch Ad: Start Bonus (+100 EGP) 🚀",
-        pauseFeverBtn: "📺 Watch Ad: Free Customer Fever (20s)",
-        rentRefundBtn: "📺 Refund Today's Rent",
-        wheelExtraBtn: "📺 Watch Ad: Extra Lucky Spin!",
-        shopBonusBtn: "📺 Watch Ad: Cash Bonus (+75 EGP)",
-        patienceFreezeBtn: "📺 Freeze Patience (25s)",
-        tipBoostBtn: "📺 Double Tips 2× (30s)",
-        vipWaveBtn: "📺 Call VIP Customers 👑",
       },
 
       radio: {
@@ -1674,7 +1644,7 @@ window.KosharyShop.I18n = (function () {
         },
         aiRoboChef: {
           name: "AI Robo-Chef & Hologram System",
-          desc: "Ultra-fast AI auto-prep & serve, 0.5s supply, +75% earnings & +2,500/shift!",
+          desc: "Smart AI Robo-Chef appears in your shop immediately, grabs ingredients, builds bowls & serves customers and delivery riders automatically, plus 0.5s restock, +75% earnings & +2,500/shift!",
         },
         quantumKitchen: {
           name: "Quantum Drone & Cyber Kitchen",

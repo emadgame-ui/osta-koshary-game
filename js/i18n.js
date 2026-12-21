@@ -800,7 +800,7 @@ window.KosharyShop.I18n = (function () {
         },
         aiRoboChef: {
           name: "منظومة الذكاء الاصطناعي والروبوت الشيف",
-          desc: "روبوت يجهز ويقدم بسرعة صاروخية، توصيل بضاعة 0.5ث، +75% أرباح و+2,500 ج.م/شيفت!",
+          desc: "روبوت ذكي يظهر في المحل فور شرائه، يأخذ المكونات ويجهز الأطباق أوتوماتيكياً ويسلّم الزباين وطيار الدليفري، مع توصيل بضاعة في 0.5ث و+75% أرباح و+2,500 ج.م/شيفت!",
         },
         quantumKitchen: {
           name: "مطبخ الكوانتم والتوصيل بالدرون",
@@ -1644,7 +1644,7 @@ window.KosharyShop.I18n = (function () {
         },
         aiRoboChef: {
           name: "AI Robo-Chef & Hologram System",
-          desc: "Ultra-fast AI auto-prep & serve, 0.5s supply, +75% earnings & +2,500/shift!",
+          desc: "Smart AI Robo-Chef appears in your shop immediately, grabs ingredients, builds bowls & serves customers and delivery riders automatically, plus 0.5s restock, +75% earnings & +2,500/shift!",
         },
         quantumKitchen: {
           name: "Quantum Drone & Cyber Kitchen",

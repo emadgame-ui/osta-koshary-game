@@ -5276,22 +5276,75 @@ window.KosharyShop = window.KosharyShop || {};
     if ((up.aiRoboChef || 0) > 0) {
       const rx = view.isPortrait ? 16 : 128;
       const ry = view.isPortrait ? 196 : 148;
-      const scan = (game.bgTime * 2.5) % 1;
+      const bob = Math.sin(game.bgTime * 4) * 2.5;
+      const act = helpers.prepActionAnim || 0;
+      const armSwing = act > 0 ? Math.sin(act * Math.PI * 3) * 8 : Math.sin(game.bgTime * 3) * 2;
       ctx.save();
+      // Hologram label badge
       ctx.fillStyle = "rgba(8, 47, 73, 0.9)";
       ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(rx, ry, 86, 30, 8);
+      ctx.roundRect(rx, ry, 86, 22, 7);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = "rgba(56, 189, 248, 0.35)";
-      ctx.fillRect(rx + 4, ry + 4 + scan * 20, 78, 3);
       ctx.fillStyle = "#e0f2fe";
-      ctx.font = "900 9.5px sans-serif";
+      ctx.font = "900 8.5px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("🦾 AI ROBO-CHEF", rx + 43, ry + 15);
+      ctx.fillText("🤖 AI ROBO-CHEF", rx + 43, ry + 11);
+
+      // Animated Robot Chef body below badge
+      const cx = rx + 43;
+      const cy = ry + 48 + bob;
+      // Mechanical arms
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, cy + 4);
+      ctx.lineTo(cx - 24, cy + 12 + armSwing);
+      ctx.moveTo(cx + 14, cy + 4);
+      ctx.lineTo(cx + 24, cy + 12 - armSwing);
+      ctx.stroke();
+      // Torso
+      ctx.fillStyle = "#e2e8f0";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 14, cy - 2, 28, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Glowing core
+      ctx.fillStyle = act > 0 ? "#34d399" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(cx, cy + 10, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Head
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.roundRect(cx - 13, cy - 22, 26, 18, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Visor + glowing eyes
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.roundRect(cx - 10, cy - 17, 20, 8, 3);
+      ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(cx - 7, cy - 15, 5, 4);
+      ctx.fillRect(cx + 2, cy - 15, 5, 4);
+      // Antenna
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 22);
+      ctx.lineTo(cx, cy - 28);
+      ctx.stroke();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(cx, cy - 29, 2.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
