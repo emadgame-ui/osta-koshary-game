@@ -43,6 +43,7 @@
         <button id="radioBtn" class="ui-btn radio-btn" type="button" title="Cairo Street Radio">📻 صامت</button>
         <button id="themesBtn" class="ui-btn themes-btn" type="button" data-i18n="skins.btn">🎨 الثيمات</button>
         <button id="achievementsBtn" class="ui-btn" type="button" data-i18n="achievements.btn">🏅 الإنجازات</button>
+        <button id="accountBtn" class="ui-btn" type="button">👤 حسابي</button>
         <button id="questsBtn" class="ui-btn" type="button">📋 المهام</button>
         <button id="dailyLoginBtn" class="ui-btn" type="button">📅 يومية</button>
         <button id="openChestBtn" class="ui-btn" type="button">🎁 صندوق (0/3 🔑)</button>
@@ -158,6 +159,57 @@
                 data-i18n="supply.closeBtn">إغلاق</button>
             </div>
             <div id="achievementsListEl" class="supply-phone-list"></div>
+          </div>
+        </section>
+
+        <!-- CLOUD ACCOUNT, FRIEND ID & CLOUD SAVE OVERLAY -->
+        <section id="accountOverlay" class="overlay" aria-modal="true">
+          <div class="card phone-device-card">
+            <div class="phone-header">
+              <h3>👤 الحساب والحفظ السحابي</h3>
+              <button id="accountCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+            </div>
+            <div id="accountStatusLine" style="font-size:0.78rem;font-weight:800;padding:6px 10px;border-radius:10px;background:#f5e6cc;border:2px solid var(--ink);"></div>
+            <div id="accountAuthBox" class="supply-phone-list">
+              <div class="coop-profile-strip">
+                <label class="coop-field">
+                  <span>اسم المستخدم:</span>
+                  <input id="accUsernameInput" class="coop-input small-input" type="text" maxlength="24" placeholder="مثلاً: osta_karim" />
+                </label>
+                <label class="coop-field">
+                  <span>كلمة السر:</span>
+                  <input id="accPasswordInput" class="coop-input small-input" type="password" maxlength="32" placeholder="••••••" />
+                </label>
+              </div>
+              <div class="card-actions" style="margin-top:8px;">
+                <button id="accLoginBtn" class="primary-btn" type="button">🔑 تسجيل دخول</button>
+                <button id="accRegisterBtn" class="secondary-btn" type="button">✨ حساب جديد</button>
+              </div>
+            </div>
+            <div id="accountProfileBox" class="supply-phone-list" hidden>
+              <div class="supply-card needs-restock">
+                <div class="supply-card-info">
+                  <strong id="accDisplayUsername">👤 أسطى</strong>
+                  <span>الـ ID الخاص بك: <strong id="accFriendIdText" style="direction:ltr;display:inline-block;">OK-000000</strong></span>
+                </div>
+                <button id="accCopyIdBtn" class="buy-btn supply-order-btn" type="button">📋 نسخ ID</button>
+              </div>
+              <div class="card-actions" style="margin:4px 0;">
+                <button id="accCloudSaveBtn" class="primary-btn" type="button">☁️ حفظ على السحابة</button>
+                <button id="accCloudLoadBtn" class="secondary-btn" type="button">📥 استرجاع التقدم</button>
+              </div>
+              <div class="coop-profile-strip">
+                <label class="coop-field">
+                  <span>أضف صديق بالـ ID (مثال: OK-482910):</span>
+                  <div style="display:flex;gap:6px;">
+                    <input id="accAddFriendInput" class="coop-input small-input" type="text" maxlength="12" placeholder="OK-123456" style="direction:ltr;" />
+                    <button id="accAddFriendBtn" class="ui-btn" type="button">➕ إضافة</button>
+                  </div>
+                </label>
+              </div>
+              <div id="accFriendsList" style="display:flex;flex-direction:column;gap:6px;"></div>
+              <button id="accLogoutBtn" class="danger-btn" type="button" style="margin-top:6px;">🚪 تسجيل خروج</button>
+            </div>
           </div>
         </section>
 
@@ -722,7 +774,7 @@
 
   <!-- Relative modular scripts -->
   <script defer src="./i18n.js?v=20261221r"></script>
-  <script defer src="./config.js?v=20261221r"></script>
+  <script defer src="./config.js?v=20261221x"></script>
   <script defer src="./audio.js?v=20261221i"></script>
   <script defer src="./particles.js?v=20261220i"></script>
   <script defer src="./counter.js?v=20261221u"></script>
@@ -737,7 +789,8 @@
   <script defer src="./shop.js?v=20261220i"></script>
   <script defer src="./coop.js?v=20261220i"></script>
   <script defer src="./ads.js?v=20261220i"></script>
-  <script defer src="./game.js?v=20261221w"></script>
+  <script defer src="./cloud_accounts.js?v=20261221x"></script>
+  <script defer src="./game.js?v=20261221x"></script>
 </body>
 
 </html>

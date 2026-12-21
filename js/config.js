@@ -26,6 +26,10 @@ if (
 window.KosharyShop.CONFIG = {
   CANVAS_WIDTH: 1024,
   CANVAS_HEIGHT: 600,
+  CLOUD: {
+    SUPABASE_URL: "",
+    SUPABASE_ANON_KEY: "",
+  },
   OUTLINE: "#1a110d",
 
   DAY_DURATION: 150, // seconds per shift (allows calm 30s gaps + fast rush waves!)

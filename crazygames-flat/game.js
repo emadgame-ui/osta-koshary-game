@@ -165,6 +165,9 @@ window.KosharyShop = window.KosharyShop || {};
   const features = new ShopFeatures();
   const expansion = new window.KosharyShop.Expansion.ExpansionManager();
   const superFx = new window.KosharyShop.SuperFeatures.SuperManager();
+  const cloudAccounts = window.KosharyShop.CloudAccounts
+    ? new window.KosharyShop.CloudAccounts()
+    : null;
   window.KosharyShop._hasDessertsUnlocked = () => counter.hasAnyDessertUnlocked();
   const shop = new UpgradeShop(
     document.getElementById("shopGrid"),
@@ -1153,6 +1156,9 @@ window.KosharyShop = window.KosharyShop || {};
       saveCartStore(store);
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       localStorage.setItem(BEST_KEY, String(game.bestCash));
+      if (cloudAccounts && cloudAccounts.user) {
+        cloudAccounts.saveToCloud(payload).catch(() => {});
+      }
       game.hasSavedRun =
         game.day > 1 ||
         game.wallet > 0 ||
@@ -4583,6 +4589,192 @@ window.KosharyShop = window.KosharyShop || {};
   if (achievementsCloseBtn) {
     achievementsCloseBtn.addEventListener("click", closeModalToCurrentState);
   }
+
+  // --- Cloud Account, Friend ID & Cloud Save UI ---
+  const accountBtn = document.getElementById("accountBtn");
+  const accountOverlay = document.getElementById("accountOverlay");
+  const accountCloseBtn = document.getElementById("accountCloseBtn");
+  const accountStatusLine = document.getElementById("accountStatusLine");
+  const accountAuthBox = document.getElementById("accountAuthBox");
+  const accountProfileBox = document.getElementById("accountProfileBox");
+  const accUsernameInput = document.getElementById("accUsernameInput");
+  const accPasswordInput = document.getElementById("accPasswordInput");
+  const accLoginBtn = document.getElementById("accLoginBtn");
+  const accRegisterBtn = document.getElementById("accRegisterBtn");
+  const accDisplayUsername = document.getElementById("accDisplayUsername");
+  const accFriendIdText = document.getElementById("accFriendIdText");
+  const accCopyIdBtn = document.getElementById("accCopyIdBtn");
+  const accCloudSaveBtn = document.getElementById("accCloudSaveBtn");
+  const accCloudLoadBtn = document.getElementById("accCloudLoadBtn");
+  const accAddFriendInput = document.getElementById("accAddFriendInput");
+  const accAddFriendBtn = document.getElementById("accAddFriendBtn");
+  const accFriendsList = document.getElementById("accFriendsList");
+  const accLogoutBtn = document.getElementById("accLogoutBtn");
+
+  function setAccountStatus(msg, isErr = false) {
+    if (!accountStatusLine) return;
+    accountStatusLine.textContent = msg;
+    accountStatusLine.style.color = isErr ? "#b91c1c" : "#047857";
+  }
+
+  function renderAccountModal() {
+    if (!cloudAccounts) return;
+    const u = cloudAccounts.user;
+    const cloudLive = cloudAccounts.isCloudConfigured();
+    if (accountBtn) {
+      accountBtn.textContent = u ? `👤 ${u.username}` : (I18n.isRTL() ? "👤 حسابي" : "👤 Account");
+    }
+    if (accountAuthBox) accountAuthBox.hidden = Boolean(u);
+    if (accountProfileBox) accountProfileBox.hidden = !Boolean(u);
+    if (!u) {
+      setAccountStatus(
+        cloudLive
+          ? "☁️ السحابة متصلة — سجل دخول أو اعمل حساب جديد"
+          : "📱 وضع الحساب المحلي (أضف مفاتيح Supabase في config.js للمزامنة بين الأجهزة)",
+        false
+      );
+      return;
+    }
+    if (accDisplayUsername) accDisplayUsername.textContent = `👤 ${u.username}`;
+    if (accFriendIdText) accFriendIdText.textContent = u.friendId;
+    setAccountStatus(
+      cloudLive ? `☁️ متصل بالسحابة (${u.friendId})` : `✅ مسجل (${u.friendId}) — الحفظ جاهز`,
+      false
+    );
+    if (accFriendsList) {
+      const friends = Array.isArray(u.friends) ? u.friends : [];
+      accFriendsList.innerHTML = friends.length === 0
+        ? `<div style="font-size:0.78rem;color:#5b3a22;text-align:center;">لا يوجد أصدقاء مضافون بعد.</div>`
+        : friends.map((f) => `
+            <div class="supply-card">
+              <div class="supply-card-info">
+                <strong>🤝 ${f.username}</strong>
+                <span style="direction:ltr;">ID: ${f.friendId}</span>
+              </div>
+              <button type="button" class="ui-btn" data-invite-friend="${f.friendId}">🎮 تعاوني</button>
+            </div>
+          `).join("");
+      accFriendsList.querySelectorAll("[data-invite-friend]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          openCoopModal("hub");
+        });
+      });
+    }
+  }
+
+  if (accountBtn && accountOverlay) {
+    accountBtn.addEventListener("click", () => {
+      renderAccountModal();
+      showOverlay(accountOverlay);
+    });
+  }
+  if (accountCloseBtn) {
+    accountCloseBtn.addEventListener("click", closeModalToCurrentState);
+  }
+  if (accRegisterBtn) {
+    accRegisterBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        await cloudAccounts.register(
+          accUsernameInput ? accUsernameInput.value : "",
+          accPasswordInput ? accPasswordInput.value : "",
+          buildSavePayload()
+        );
+        soundFX.playUpgrade();
+        renderAccountModal();
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
+  if (accLoginBtn) {
+    accLoginBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        const res = await cloudAccounts.login(
+          accUsernameInput ? accUsernameInput.value : "",
+          accPasswordInput ? accPasswordInput.value : ""
+        );
+        if (res && res.saveData && Object.keys(res.saveData).length > 0) {
+          applySavePayload(res.saveData);
+          saveProgress();
+          updateSummaryChip();
+          renderSidePanel();
+          syncRankBadge();
+          syncXpPill();
+          syncChestBtn();
+        }
+        soundFX.playUpgrade();
+        renderAccountModal();
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
+  if (accCopyIdBtn) {
+    accCopyIdBtn.addEventListener("click", () => {
+      const id = cloudAccounts && cloudAccounts.user ? cloudAccounts.user.friendId : "";
+      if (!id) return;
+      navigator.clipboard?.writeText(id).catch(() => {});
+      setAccountStatus(`📋 تم نسخ الـ ID: ${id}`, false);
+    });
+  }
+  if (accCloudSaveBtn) {
+    accCloudSaveBtn.addEventListener("click", async () => {
+      if (!cloudAccounts || !cloudAccounts.user) return;
+      try {
+        await cloudAccounts.saveToCloud(buildSavePayload(), true);
+        soundFX.playUpgrade();
+        setAccountStatus("☁️ تم حفظ تقدمك على السحابة بنجاح!", false);
+      } catch (err) {
+        setAccountStatus(`❌ فشل الحفظ: ${err.message}`, true);
+      }
+    });
+  }
+  if (accCloudLoadBtn) {
+    accCloudLoadBtn.addEventListener("click", async () => {
+      if (!cloudAccounts || !cloudAccounts.user) return;
+      try {
+        const data = await cloudAccounts.loadFromCloud();
+        if (!data || Object.keys(data).length === 0) {
+          setAccountStatus("ℹ️ لا يوجد حفظ سحابي أحدث حالياً.", false);
+          return;
+        }
+        applySavePayload(data);
+        saveProgress();
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        soundFX.playUpgrade();
+        setAccountStatus("📥 تم استرجاع تقدمك من السحابة!", false);
+      } catch (err) {
+        setAccountStatus(`❌ فشل الاسترجاع: ${err.message}`, true);
+      }
+    });
+  }
+  if (accAddFriendBtn) {
+    accAddFriendBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        await cloudAccounts.addFriendById(accAddFriendInput ? accAddFriendInput.value : "");
+        if (accAddFriendInput) accAddFriendInput.value = "";
+        soundFX.playUpgrade();
+        renderAccountModal();
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
+  if (accLogoutBtn) {
+    accLogoutBtn.addEventListener("click", () => {
+      if (!cloudAccounts) return;
+      cloudAccounts.logout();
+      renderAccountModal();
+    });
+  }
+  renderAccountModal();
   if (quickChangeBtn) {
     quickChangeBtn.addEventListener("click", () => {
       if (features.claimQuickChange(game, soundFX, particles, view.isPortrait)) {
