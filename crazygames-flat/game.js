@@ -2592,19 +2592,22 @@ window.KosharyShop = window.KosharyShop || {};
       game.wallet -= actualRent;
       game.lastRentPaid = actualRent;
 
-      // 2nd Branch & All-Egypt Franchise Passive Income
-      const bTable = CONFIG.BRANCH_INCOME || [0, 180, 420, 750];
-      const fTable = [0, 1200, 2800];
-      const branchIncome =
+      // 2nd Branch & All-Egypt Franchise Passive Income (capped at 1,000 EGP/day)
+      const bTable = [0, 150, 300, 450];
+      const fTable = [0, 250, 500];
+      const rawBranchIncome =
         (bTable[Math.min(bTable.length - 1, game.upgrades.secondBranch || 0)] || 0) +
         (fTable[Math.min(fTable.length - 1, game.upgrades.egyptFranchise || 0)] || 0) +
-        ((game.upgrades.goldenEmperor || 0) > 0 ? 3000 : 0) +
-        ((game.upgrades.aiRoboChef || 0) > 0 ? 2500 : 0) +
-        ((game.upgrades.quantumKitchen || 0) > 0 ? 5000 : 0) +
-        ((game.upgrades.cairoMegaCorp || 0) > 0 ? 10000 : 0);
+        ((game.upgrades.goldenEmperor || 0) > 0 ? 150 : 0) +
+        ((game.upgrades.aiRoboChef || 0) > 0 ? 100 : 0) +
+        ((game.upgrades.quantumKitchen || 0) > 0 ? 150 : 0) +
+        ((game.upgrades.cairoMegaCorp || 0) > 0 ? 200 : 0);
+      const branchIncome = Math.min(1000, rawBranchIncome);
       if (branchIncome > 0) {
         game.wallet += branchIncome;
+        game.dayCash += branchIncome;
         game.totalCash += branchIncome;
+        updateSummaryChip();
       }
       game.lastBranchIncome = branchIncome;
       game.charityDonatedToday = false;
