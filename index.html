@@ -115,22 +115,25 @@
         <!-- QUICK CHANGE BONUS PILL (non-blocking optional tip mini-game) -->
         <button id="quickChangeBtn" class="quick-change-btn" type="button" hidden></button>
 
-        <!-- THEMES & DAILY MISSIONS OVERLAY -->
+        <!-- THEMES & ACHIEVEMENTS OVERLAY -->
         <section id="featuresOverlay" class="overlay" aria-modal="true">
           <div class="card phone-device-card">
             <div class="phone-header">
-              <h3 data-i18n="skins.title">ثيمات ومهام اليوم</h3>
+              <h3 data-i18n="skins.title">🎨 الثيمات والإنجازات</h3>
               <button id="featuresCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
             </div>
-            <div class="coop-profile-strip">
+            <div class="supply-tabs" style="grid-template-columns:1fr 1fr;" role="tablist">
+              <button id="featuresTabThemes" class="supply-tab active" type="button" data-i18n="skins.tabThemes">🎨 الثيمات</button>
+              <button id="featuresTabAchievements" class="supply-tab" type="button" data-i18n="skins.tabAchievements">🏅 الإنجازات</button>
+            </div>
+            <div id="featuresCartNameBox" class="coop-profile-strip">
               <label class="coop-field">
                 <span data-i18n="gameplayPlus.cartNameLabel">اسم عربيتك بالنيون:</span>
                 <input id="cartNameInput" class="coop-input small-input" type="text" maxlength="22" data-i18n-placeholder="gameplayPlus.cartNamePlaceholder" placeholder="مثلاً: كشري البرنس" />
               </label>
             </div>
-            <div id="missionsListEl" class="supply-phone-list"></div>
             <div id="skinsListEl" class="supply-phone-list"></div>
-            <div id="achievementsListEl" class="supply-phone-list"></div>
+            <div id="achievementsListEl" class="supply-phone-list" hidden></div>
           </div>
         </section>
 

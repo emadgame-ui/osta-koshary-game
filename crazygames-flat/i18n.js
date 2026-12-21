@@ -426,7 +426,9 @@ window.KosharyShop.I18n = (function () {
 
       skins: {
         btn: "🎨 الثيمات",
-        title: "ثيمات ومهام اليوم",
+        title: "🎨 الثيمات والإنجازات",
+        tabThemes: "🎨 الثيمات",
+        tabAchievements: "🏅 الإنجازات",
         owned: "مفعّل ✓",
         equip: "تفعيل",
         buy: "شراء {cost} ج.م",
@@ -1287,7 +1289,9 @@ window.KosharyShop.I18n = (function () {
 
       skins: {
         btn: "🎨 Themes",
-        title: "Themes & Daily Missions",
+        title: "🎨 Themes & Achievements",
+        tabThemes: "🎨 Themes",
+        tabAchievements: "🏅 Achievements",
         owned: "Active ✓",
         equip: "Equip",
         buy: "Buy {cost} EGP",
