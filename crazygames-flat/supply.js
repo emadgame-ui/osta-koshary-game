@@ -447,6 +447,28 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
       return rank(a) - rank(b);
     });
 
+    // Clear missing/low-stock summary banner so depleted items are immediately visible on mobile
+    const missingNames = [];
+    let hasAnyOut = false;
+    for (const id of ids) {
+      if (counter.isInfinite(id, upgrades)) continue;
+      if (counter.isOutOfStock(id, upgrades)) {
+        hasAnyOut = true;
+        missingNames.push(`❌ ${I18n.t(`ingredients.${id}.label`)}`);
+      } else if (counter.isLowStock(id, upgrades)) {
+        missingNames.push(`⚠️ ${I18n.t(`ingredients.${id}.label`)}`);
+      }
+    }
+    if (missingNames.length > 0) {
+      const isAr = (I18n.getLang ? I18n.getLang() : "ar") === "ar";
+      const banner = document.createElement("div");
+      banner.className = `supply-missing-banner${hasAnyOut ? "" : " is-low-only"}`;
+      banner.textContent = isAr
+        ? `نواقص المخزون (${missingNames.length}): ${missingNames.join(" • ")}`
+        : `Missing / Low (${missingNames.length}): ${missingNames.join(" • ")}`;
+      els.listEl.appendChild(banner);
+    }
+
     for (const id of ids) {
       const info = this.getItemConfig(id);
       if (!info) continue;

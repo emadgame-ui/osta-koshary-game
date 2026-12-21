@@ -1300,8 +1300,10 @@ body {
 }
 
 .phone-device-card {
-  width: min(390px, 94%);
-  max-height: 88%;
+  width: min(410px, 95%);
+  height: min(88dvh, 660px);
+  max-height: 92%;
+  overflow: hidden;
   padding: 12px 14px 14px;
   border-radius: 26px;
   border: 5px solid var(--ink);
@@ -1413,20 +1415,22 @@ body {
 
 .supply-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .supply-tab {
   font-family: inherit;
   font-weight: 900;
-  font-size: 0.84rem;
-  padding: 6px 10px;
+  font-size: 0.8rem;
+  padding: 6px 6px;
   border-radius: 10px;
   border: 2.5px solid var(--ink);
   background: #e6d7be;
   color: var(--ink);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .supply-tab.active {
@@ -1435,13 +1439,34 @@ body {
 }
 
 .supply-phone-list {
-  flex: 1;
-  min-height: 0;
+  flex: 1 1 0%;
+  min-height: 150px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 7px;
   padding-inline-end: 2px;
+  padding-bottom: 6px;
+}
+
+.supply-missing-banner {
+  background: #fee2e2;
+  border: 2.5px solid #dc2626;
+  border-radius: 12px;
+  padding: 8px 10px;
+  color: #7f1d1d;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+.supply-missing-banner.is-low-only {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #78350f;
 }
 
 .supply-card {
@@ -1559,9 +1584,11 @@ body {
 }
 
 .supply-order-btn {
-  padding: 6px 9px;
-  font-size: 0.74rem;
-  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  min-height: 38px;
+  flex-shrink: 0;
+  white-space: nowrap;
   touch-action: manipulation;
 }
 
@@ -1583,6 +1610,53 @@ body {
 
 :root[data-device="mobile"] .phone-fab-label {
   display: none;
+}
+
+:root[data-device="mobile"] .supply-phone-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  padding: 10px;
+}
+
+:root[data-device="mobile"] .phone-device-card {
+  width: min(430px, 96vw);
+  height: min(88dvh, 680px);
+  max-height: 92dvh;
+  padding: 10px 12px 12px;
+}
+
+@media (max-width: 900px) {
+  .supply-phone-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    padding: 10px;
+  }
+
+  .phone-device-card {
+    width: min(430px, 96vw);
+    height: min(88dvh, 680px);
+    max-height: 92dvh;
+  }
+}
+
+@media (max-height: 620px) and (orientation: landscape) {
+  .phone-device-card {
+    width: min(500px, 94vw);
+    height: 94dvh;
+    max-height: 94dvh;
+    padding: 8px 12px 10px;
+    gap: 6px;
+  }
+
+  .phone-notch {
+    display: none;
+  }
+
+  .supply-phone-list {
+    min-height: 110px;
+  }
 }
 
 .mobile-quick-bar {
