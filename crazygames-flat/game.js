@@ -5843,6 +5843,227 @@ window.KosharyShop = window.KosharyShop || {};
   if (pauseFeverAdBtn) {
     pauseFeverAdBtn.addEventListener("click", handleWatchAdPauseFever);
   }
+
+  // --- VIP Rewards Hub & Extra Optional Ad Boosts ---
+  const adRewardsBtn = document.getElementById("adRewardsBtn");
+  const adRewardsBadge = document.getElementById("adRewardsBadge");
+  const adRewardsOverlay = document.getElementById("adRewardsOverlay");
+  const adRewardsCloseBtn = document.getElementById("adRewardsCloseBtn");
+  const adRewardsDailyPill = document.getElementById("adRewardsDailyPill");
+  const adRewardsGuestNotice = document.getElementById("adRewardsGuestNotice");
+  const adRewardsGrid = document.getElementById("adRewardsGrid");
+  const startBoostAdBtn = document.getElementById("startBoostAdBtn");
+  const sideAdBoostsBox = document.getElementById("sideAdBoostsBox");
+  const sidePatienceFreezeAdBtn = document.getElementById("sidePatienceFreezeAdBtn");
+  const sideTipBoostAdBtn = document.getElementById("sideTipBoostAdBtn");
+  const sideFeverAdBtn = document.getElementById("sideFeverAdBtn");
+  const sideVipWaveAdBtn = document.getElementById("sideVipWaveAdBtn");
+
+  let adRewardsReturnState = null;
+
+  function grantAdRewardEffect(kind) {
+    const rtl = I18n.isRTL();
+    const cx = view.isPortrait ? 270 : 512;
+    const cy = view.isPortrait ? 190 : 150;
+    if (kind === "cash_150") {
+      game.wallet += 150;
+      game.totalCash += 150;
+      if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+      particles.addReaction(cx, cy, rtl ? "💰 +150 ج.م مكافأة!" : "💰 +150 EGP Bonus!", "#fbbf24", 1.2);
+    } else if (kind === "supply_refill") {
+      const qty = (CONFIG.ADS && CONFIG.ADS.SUPPLY_REFILL_AMOUNT) || 8;
+      Object.keys(CONFIG.STOCK || {}).forEach((id) => counter.addStock(id, qty));
+      game.supplyAdUsedToday = true;
+      particles.addReaction(cx, cy, I18n.t("ads.perkSupplyToast"), "#2ec4b6", 1.15);
+    } else if (kind === "fever_boost") {
+      const dur = (CONFIG.ADS && CONFIG.ADS.FEVER_DURATION) || 20;
+      game.feverTimer = Math.max(game.feverTimer || 0, dur);
+      counter.feverActive = true;
+      game.feverAdUsedToday = true;
+      particles.addReaction(cx, cy, I18n.t("ads.perkFeverToast"), "#ffca3a", 1.2);
+    } else if (kind === "patience_freeze") {
+      for (const c of customers.slots) {
+        if (c && c.mood === "waiting") {
+          c.patience = c.maxPatience;
+          c.warned = false;
+        }
+      }
+      particles.addReaction(cx, cy, rtl ? "🧊 تم تجديد صبر الزباين!" : "🧊 Customer Patience Refilled!", "#38bdf8", 1.15);
+    } else if (kind === "instant_delivery") {
+      supply.completeAllNow(counter);
+      particles.addReaction(cx, cy, I18n.t("ads.instantDeliveryToast"), "#2ec4b6", 1.1);
+    }
+    soundFX.playUpgrade();
+    saveProgress();
+    renderSidePanel();
+    renderSupplyPhone();
+    updateSummaryChip();
+  }
+
+  function renderAdRewardsHub() {
+    const rtl = I18n.isRTL();
+    const isGuest = Boolean(coop && coop.role === "guest");
+    const canWatch = Boolean(Ads && typeof Ads.canWatchRewarded === "function" && Ads.canWatchRewarded());
+    if (adRewardsGuestNotice) adRewardsGuestNotice.hidden = !isGuest;
+    if (adRewardsDailyPill) {
+      const used = (Ads && typeof Ads.getRewardedCountToday === "function") ? Ads.getRewardedCountToday() : 0;
+      const cap = (CONFIG.ADS && CONFIG.ADS.DAILY_REWARDED_CAP) || 10;
+      const rem = Math.max(0, cap - used);
+      adRewardsDailyPill.textContent = rtl ? `المتبقي اليوم: ${rem}/${cap}` : `Left today: ${rem}/${cap}`;
+    }
+    if (adRewardsBadge) {
+      adRewardsBadge.hidden = !canWatch || isGuest;
+      adRewardsBadge.textContent = "!";
+    }
+    if (!adRewardsGrid) return;
+
+    const offers = [
+      {
+        id: "cash_150",
+        title: rtl ? "💵 كاش فوري (+150 ج.م)" : "💵 Instant Cash (+150 EGP)",
+        desc: rtl ? "احصل على 150 ج.م فوراً لتطوير عربيتك أو شراء خامات." : "Get 150 EGP immediately for upgrades or restocking.",
+        disabled: !canWatch || isGuest,
+      },
+      {
+        id: "supply_refill",
+        title: rtl ? "📦 تزويد كل المخزون (+8)" : "📦 Restock Everything (+8)",
+        desc: rtl ? "تزويد فوري لجميع المكونات والحلويات مجاناً." : "Instantly add +8 stock to all ingredients & desserts.",
+        disabled: !canWatch || isGuest || game.supplyAdUsedToday,
+      },
+      {
+        id: "fever_boost",
+        title: rtl ? "🔥 20ث نار ذهبية" : "🔥 20s Golden Fever",
+        desc: rtl ? "تفعيل وضع النار الذهبية ومضاعفة البقشيش لمدة 20 ثانية." : "Activate Golden Fever with 2× tips for 20 seconds.",
+        disabled: !canWatch || isGuest || game.feverAdUsedToday || game.state === STATE.MENU,
+      },
+      {
+        id: "patience_freeze",
+        title: rtl ? "🧊 تهدئة كل الزباين" : "🧊 Refill Customer Patience",
+        desc: rtl ? "إرجاع صبر جميع الزباين المنتظرين إلى 100% فوراً." : "Restore all waiting customers' patience to 100%.",
+        disabled: !canWatch || isGuest || game.state === STATE.MENU,
+      },
+      {
+        id: "instant_delivery",
+        title: rtl ? "⚡ توصيل الموردين فوراً" : "⚡ Instant Supplier Delivery",
+        desc: rtl ? "وصول كل طلبات البضاعة الجارية في الحال." : "Complete all incoming supply deliveries immediately.",
+        disabled: !canWatch || isGuest || supply.deliveries.length === 0,
+      },
+    ];
+
+    adRewardsGrid.innerHTML = "";
+    for (const o of offers) {
+      const tile = document.createElement("div");
+      tile.className = "ad-reward-tile";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = o.title;
+      const desc = document.createElement("p");
+      desc.textContent = o.desc;
+      info.appendChild(title);
+      info.appendChild(desc);
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ad-reward-btn supply-ad-btn";
+      btn.textContent = rtl ? "📺 شاهد واحصل على المكافأة" : "📺 Watch & Claim";
+      btn.disabled = o.disabled;
+      btn.addEventListener("click", () => {
+        btn.disabled = true;
+        runRewardedWithAudioMute(o.id, { day: game.day })
+          .then((res) => {
+            if (res && res.rewarded) {
+              grantAdRewardEffect(o.id);
+            }
+            renderAdRewardsHub();
+          })
+          .catch(() => renderAdRewardsHub());
+      });
+
+      tile.appendChild(info);
+      tile.appendChild(btn);
+      adRewardsGrid.appendChild(tile);
+    }
+  }
+
+  function closeAdRewardsHub() {
+    if (!adRewardsOverlay) return;
+    if (adRewardsReturnState === STATE.PLAYING && game.state === STATE.PAUSED) {
+      game.state = STATE.PLAYING;
+      showOverlay(null);
+    } else if (game.state === STATE.MENU) {
+      showOverlay(startOverlay);
+    } else {
+      showOverlay(null);
+    }
+    adRewardsReturnState = null;
+  }
+
+  if (adRewardsBtn && adRewardsOverlay) {
+    adRewardsBtn.addEventListener("click", () => {
+      soundFX.unlock();
+      adRewardsReturnState = game.state;
+      if (game.state === STATE.PLAYING) game.state = STATE.PAUSED;
+      renderAdRewardsHub();
+      showOverlay(adRewardsOverlay);
+    });
+  }
+  if (adRewardsCloseBtn) {
+    adRewardsCloseBtn.addEventListener("click", closeAdRewardsHub);
+  }
+  if (adRewardsOverlay) {
+    adRewardsOverlay.addEventListener("click", (e) => {
+      if (e.target === adRewardsOverlay) closeAdRewardsHub();
+    });
+  }
+
+  if (startBoostAdBtn) {
+    startBoostAdBtn.addEventListener("click", () => {
+      if (!Ads) return;
+      startBoostAdBtn.disabled = true;
+      runRewardedWithAudioMute("start_boost", { day: game.day })
+        .then((res) => {
+          startBoostAdBtn.disabled = false;
+          if (res && res.rewarded) {
+            game.wallet += 100;
+            game.totalCash += 100;
+            saveProgress();
+            startDay();
+            const cx = view.isPortrait ? 270 : 512;
+            const cy = view.isPortrait ? 190 : 150;
+            particles.addReaction(cx, cy, I18n.isRTL() ? "🚀 بونص بداية +100 ج.م!" : "🚀 Start Boost +100 EGP!", "#fbbf24", 1.2);
+          }
+        })
+        .catch(() => {
+          startBoostAdBtn.disabled = false;
+        });
+    });
+  }
+
+  if (sideAdBoostsBox) {
+    sideAdBoostsBox.hidden = !Ads;
+    const wireSideAd = (btn, kind) => {
+      if (!btn) return;
+      btn.hidden = false;
+      btn.addEventListener("click", () => {
+        if (!Ads) return;
+        btn.disabled = true;
+        runRewardedWithAudioMute(kind, { day: game.day })
+          .then((res) => {
+            btn.disabled = false;
+            if (res && res.rewarded) grantAdRewardEffect(kind);
+          })
+          .catch(() => {
+            btn.disabled = false;
+          });
+      });
+    };
+    wireSideAd(sidePatienceFreezeAdBtn, "patience_freeze");
+    wireSideAd(sideTipBoostAdBtn, "cash_150");
+    wireSideAd(sideFeverAdBtn, "fever_boost");
+    wireSideAd(sideVipWaveAdBtn, "supply_refill");
+  }
+
+  renderAdRewardsHub();
   if (continueNoAdBtn) {
     continueNoAdBtn.addEventListener("click", () => {
       if (coop && coop.role === "guest") {

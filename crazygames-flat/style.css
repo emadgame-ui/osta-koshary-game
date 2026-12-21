@@ -2056,3 +2056,111 @@ body {
     font-size: 9.5px;
   }
 }
+
+/* VIP Rewards Hub & Side Ad Boosts */
+.rewards-hub-btn {
+  background: linear-gradient(135deg, #fde68a, #fbbf24);
+  color: var(--ink);
+}
+
+.ad-rewards-card {
+  width: min(620px, 95vw);
+  max-height: 90dvh;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ad-rewards-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ad-rewards-head h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+}
+
+.ad-rewards-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ad-rewards-daily-pill {
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+
+.ad-rewards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+
+@media (max-width: 560px) {
+  .ad-rewards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ad-reward-tile {
+  background: #f5e6cc;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ad-reward-tile strong {
+  font-size: 0.92rem;
+  display: block;
+}
+
+.ad-reward-tile p {
+  margin: 3px 0 0;
+  font-size: 0.76rem;
+  color: #5b3a22;
+}
+
+.side-ad-boosts {
+  padding: 8px;
+  background: #fef3c7;
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.side-ad-boosts-title {
+  font-size: 0.76rem;
+  font-weight: 900;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+
+.side-ad-boosts-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.side-ad-btn {
+  width: 100%;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-family: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
