@@ -1952,7 +1952,18 @@ window.KosharyShop = window.KosharyShop || {};
     if (action.type === "grab_bowl") {
       const slot = counter.grabEmptyBowl(soundFX, action.slotIndex ?? null);
       changed = Boolean(slot);
+      if (!slot && counter.cleanBowls <= 0) {
+        particles.addReaction(
+          counter.sink.x,
+          counter.sink.y - 36,
+          I18n.isRTL() ? "🧽 اغسل الأطباق في الحوض!" : "🧽 Wash bowls in the sink!",
+          "#38bdf8",
+          1.0
+        );
+      }
       if (changed && coop.role === "host") coop.send({ type: "sfx", method: "playBowlPlace" });
+    } else if (action.type === "wash_bowl") {
+      changed = counter.washDirtyBowl(soundFX, particles);
     } else if (action.type === "select_slot") {
       if (action.slotIndex >= 0 && action.slotIndex < counter.slots.length) {
         counter.activeSlotIndex = action.slotIndex;
@@ -2730,6 +2741,7 @@ window.KosharyShop = window.KosharyShop || {};
     );
     if (!result) return false;
 
+    const wasTakeaway = Boolean(slot.takeaway);
     slot.hasBowl = false;
     slot.ingredients = [];
     slot.bowlSize = "medium";
@@ -2737,6 +2749,8 @@ window.KosharyShop = window.KosharyShop || {};
     slot.goldenTakleya = false;
     slot.freshPotBonus = false;
     slot.pouring = null;
+    if (wasTakeaway) counter.returnCleanBowl();
+    else counter.addDirtyBowl();
 
     if (result.accurate) {
       const rCfg = CONFIG.RATING || {};
@@ -2926,6 +2940,7 @@ window.KosharyShop = window.KosharyShop || {};
     slot.hasBowl = false;
     slot.ingredients = [];
     slot.pouring = null;
+    counter.returnCleanBowl();
 
     if (result.accurate) {
       const earned = awardSuccessfulServe(result.earned);
@@ -3059,6 +3074,10 @@ window.KosharyShop = window.KosharyShop || {};
 
       if (hit.type === "trash") {
         dispatchAction({ type: "discard_slot", slotIndex: counter.activeSlotIndex });
+        return;
+      }
+      if (hit.type === "sink") {
+        dispatchAction({ type: "wash_bowl" });
         return;
       }
     }
@@ -4449,6 +4468,9 @@ window.KosharyShop = window.KosharyShop || {};
         : Math.max(0, Math.min(1, 1 - game.dayTimeLeft / Math.max(1, totalDur)));
 
     counter.update(dt, soundFX, particles);
+    if (((game.upgrades.aiRoboChef || 0) > 0 || (game.upgrades.quantumKitchen || 0) > 0) && counter.dirtyBowls > 0 && counter.cleanBowls <= 2) {
+      counter.washDirtyBowl(soundFX, particles);
+    }
     supply.update(dt, counter, soundFX, particles, () => {
       saveProgress();
       renderSupplyPhone();

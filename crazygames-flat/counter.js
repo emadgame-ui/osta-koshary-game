@@ -247,6 +247,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     // Empty bowl stack & Trash bin hitboxes
     this.bowlStack = { x: 86, y: 410, w: 96, h: 78, bounce: 0 };
     this.trashBin = { x: 86, y: 525, w: 88, h: 86, wobble: 0 };
+    this.sink = { x: 258, y: 566, w: 92, h: 46, bounce: 0, washProgress: 0 };
+    this.maxBowls = 6;
+    this.cleanBowls = 6;
+    this.dirtyBowls = 0;
 
     // Prep slots (1 unlocked by default, up to 3 with upgrades; 2 in Co-op)
     this.slots = [
@@ -326,6 +330,10 @@ window.KosharyShop.CounterStation = class CounterStation {
       this.bowlStack.y = 410;
       this.trashBin.x = 86;
       this.trashBin.y = 525;
+      this.sink.x = 258;
+      this.sink.y = 566;
+      this.sink.w = 92;
+      this.sink.h = 46;
       if (this.unlockedSlotCount >= 3) {
         this.slots[0].x = 205;
         this.slots[0].y = 488;
@@ -407,6 +415,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
     this.trashBin.x = 464;
     this.trashBin.y = row0Y + 2;
+    this.sink.x = 270;
+    this.sink.y = row0Y + 58;
+    this.sink.w = 92;
+    this.sink.h = 44;
 
     const pCoords = {
       rice: { x: 82, y: row1Y, r: 42 },
@@ -631,6 +643,10 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.hasGoldenTakleya = false;
     this.cartBroken = false;
     this.cartFixTimer = 28;
+    this.cleanBowls = this.maxBowls;
+    this.dirtyBowls = 0;
+    this.sink.washProgress = 0;
+    this.sink.bounce = 0;
     this.activeSlotIndex = 0;
     this.slots.forEach((s) => {
       s.hasBowl = false;
@@ -657,6 +673,11 @@ window.KosharyShop.CounterStation = class CounterStation {
 
   /** Places an empty bowl into a specific slot or first free unlocked slot. */
   grabEmptyBowl(soundFX, targetSlotIndex = null) {
+    if (this.cleanBowls <= 0) {
+      this.sink.bounce = 1;
+      if (soundFX && typeof soundFX.playMistake === "function") soundFX.playMistake();
+      return null;
+    }
     const unlocked = this.getUnlockedSlots();
     let slot = targetSlotIndex !== null ? unlocked[targetSlotIndex] : null;
     if (!slot || slot.hasBowl) {
@@ -664,6 +685,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
     if (!slot) return null;
 
+    this.cleanBowls = Math.max(0, this.cleanBowls - 1);
     slot.hasBowl = true;
     slot.ingredients = [];
     slot.goldenTakleya = false;
@@ -899,6 +921,47 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
   }
 
+  /** Adds a dirty bowl to the sink (from dine-in serve or discarding a dirty bowl). */
+  addDirtyBowl() {
+    const activeBowls = this.slots.filter((s) => s.hasBowl).length;
+    if (this.cleanBowls + this.dirtyBowls + activeBowls < this.maxBowls) {
+      this.dirtyBowls += 1;
+      this.sink.bounce = 0.7;
+    }
+  }
+
+  /** Returns a clean bowl to the stack (e.g., takeaway/delivery served in disposable box). */
+  returnCleanBowl() {
+    const activeBowls = this.slots.filter((s) => s.hasBowl).length;
+    if (this.cleanBowls + this.dirtyBowls + activeBowls < this.maxBowls) {
+      this.cleanBowls += 1;
+    }
+  }
+
+  /** Scrubs & washes a dirty bowl in the sink (2 taps per bowl). */
+  washDirtyBowl(soundFX, particles) {
+    if (this.dirtyBowls <= 0) return false;
+    this.sink.bounce = 1;
+    this.sink.washProgress += 0.5;
+    if (particles) {
+      particles.emitSplash(this.sink.x, this.sink.y - 10, "#38bdf8", 8);
+    }
+    if (this.sink.washProgress >= 1) {
+      this.sink.washProgress = 0;
+      this.dirtyBowls = Math.max(0, this.dirtyBowls - 1);
+      this.cleanBowls = Math.min(this.maxBowls, this.cleanBowls + 1);
+      if (soundFX && typeof soundFX.playBowlPlace === "function") soundFX.playBowlPlace();
+      if (particles) {
+        const isAr = (window.KosharyShop.I18n && window.KosharyShop.I18n.isRTL());
+        particles.addReaction(this.sink.x, this.sink.y - 34, isAr ? "✨ طبق نضيف!" : "✨ Clean Bowl!", "#38bdf8", 0.95);
+      }
+      return true;
+    }
+    if (soundFX && typeof soundFX.playPourSauce === "function") soundFX.playPourSauce();
+    else if (soundFX && typeof soundFX.playClick === "function") soundFX.playClick();
+    return true;
+  }
+
   discardSlot(slotIndex, soundFX, particles) {
     const slot = this.slots[slotIndex];
     if (!slot || !slot.hasBowl) return false;
@@ -907,6 +970,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     slot.bowlSize = "medium";
     slot.takeaway = false;
     slot.pouring = null;
+    this.addDirtyBowl();
     this.trashBin.wobble = 1;
     particles.emitSplash(this.trashBin.x, this.trashBin.y - 25, "#9e8e7b", 9);
     particles.addReaction(
@@ -946,6 +1010,7 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     if (this.bowlStack.bounce > 0) this.bowlStack.bounce = Math.max(0, this.bowlStack.bounce - dt * 5);
     if (this.trashBin.wobble > 0) this.trashBin.wobble = Math.max(0, this.trashBin.wobble - dt * 4);
+    if (this.sink.bounce > 0) this.sink.bounce = Math.max(0, this.sink.bounce - dt * 5);
 
     for (const p of this.pots) {
       if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 5);
@@ -1018,6 +1083,12 @@ window.KosharyShop.CounterStation = class CounterStation {
     const tb = this.trashBin;
     if (Math.abs(x - tb.x) <= tb.w / 2 && Math.abs(y - tb.y) <= tb.h / 2) {
       return { type: "trash" };
+    }
+
+    // 2b. Dishwashing Sink
+    const sk = this.sink;
+    if (Math.abs(x - sk.x) <= sk.w / 2 && Math.abs(y - sk.y) <= sk.h / 2) {
+      return { type: "sink" };
     }
 
     // 3. Prep slots
@@ -1141,6 +1212,9 @@ window.KosharyShop.CounterStation = class CounterStation {
 
     // 3. Trash Bin
     this._drawTrashBin(ctx, outline);
+
+    // 3b. Dishwashing Sink
+    this._drawSink(ctx, outline);
 
     // 4. Prep Mats & Bowls
     for (const slot of this.getUnlockedSlots()) {
@@ -1394,6 +1468,100 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.stroke();
 
     this._drawLabelPill(ctx, 0, 42, window.KosharyShop.I18n.t("bowlsLabel"), "#ffca3a");
+
+    // Clean bowls count pill
+    ctx.fillStyle = this.cleanBowls > 0 ? "#10b981" : "#ef4444";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(-22, 12, 44, 17, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 10px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`🍽️ ${this.cleanBowls}`, 0, 24);
+    ctx.restore();
+  }
+
+  _drawSink(ctx, outline) {
+    const sk = this.sink;
+    const pop = Math.sin(sk.bounce * Math.PI) * 0.08;
+    const isAr = window.KosharyShop.I18n && window.KosharyShop.I18n.isRTL();
+    ctx.save();
+    ctx.translate(sk.x, sk.y);
+    ctx.scale(1 + pop, 1 - pop * 0.5);
+
+    // Stainless-steel sink basin
+    ctx.fillStyle = "#cbd5e1";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-sk.w / 2, -sk.h / 2, sk.w, sk.h, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    // Soapy water inside
+    ctx.fillStyle = this.dirtyBowls > 0 ? "#7dd3fc" : "#bae6fd";
+    ctx.beginPath();
+    ctx.roundRect(-sk.w / 2 + 6, -sk.h / 2 + 6, sk.w - 12, sk.h - 14, 6);
+    ctx.fill();
+
+    // Faucet tap at top center
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -sk.h / 2 + 2);
+    ctx.lineTo(0, -sk.h / 2 - 7);
+    ctx.lineTo(8, -sk.h / 2 - 7);
+    ctx.stroke();
+
+    // Dirty bowls stack in sink
+    const stackCount = Math.min(3, this.dirtyBowls);
+    for (let i = 0; i < stackCount; i++) {
+      const oy = 4 - i * 5;
+      ctx.fillStyle = "#fde68a";
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(-10, oy, 16, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Sauce stain spot
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath();
+      ctx.arc(-12 + i * 3, oy, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Yellow sponge
+    ctx.fillStyle = "#facc15";
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(14, -4, 16, 10, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    // Wash progress bar if scrubbing
+    if (sk.washProgress > 0) {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(-26, sk.h / 2 - 8, 52, 5);
+      ctx.fillStyle = "#10b981";
+      ctx.fillRect(-25, sk.h / 2 - 7, Math.round(50 * sk.washProgress), 3);
+    }
+
+    // Label + dirty count badge
+    ctx.fillStyle = outline;
+    ctx.font = "900 10.5px 'Cairo', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      this.dirtyBowls > 0
+        ? (isAr ? `🧽 غسيل (${this.dirtyBowls})` : `🧽 Wash (${this.dirtyBowls})`)
+        : (isAr ? "🧽 الحوض" : "🧽 Sink"),
+      0,
+      -sk.h / 2 - 9
+    );
     ctx.restore();
   }
 
