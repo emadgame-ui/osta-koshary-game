@@ -426,9 +426,7 @@ window.KosharyShop.I18n = (function () {
 
       skins: {
         btn: "🎨 الثيمات",
-        title: "🎨 الثيمات والإنجازات",
-        tabThemes: "🎨 الثيمات",
-        tabAchievements: "🏅 الإنجازات",
+        title: "🎨 الثيمات",
         owned: "مفعّل ✓",
         equip: "تفعيل",
         buy: "شراء {cost} ج.م",
@@ -530,6 +528,7 @@ window.KosharyShop.I18n = (function () {
       ],
 
       achievements: {
+        btn: "🏅 الإنجازات",
         title: "🏅 الإنجازات والأرقام",
         unlockedToast: "🏅 إنجاز جديد: {name}! +{reward} ج.م",
         bestComboLabel: "أعلى كومبو",
@@ -1289,9 +1288,7 @@ window.KosharyShop.I18n = (function () {
 
       skins: {
         btn: "🎨 Themes",
-        title: "🎨 Themes & Achievements",
-        tabThemes: "🎨 Themes",
-        tabAchievements: "🏅 Achievements",
+        title: "🎨 Themes",
         owned: "Active ✓",
         equip: "Equip",
         buy: "Buy {cost} EGP",
@@ -1392,6 +1389,7 @@ window.KosharyShop.I18n = (function () {
       ],
 
       achievements: {
+        btn: "🏅 Achievements",
         title: "🏅 Achievements & Records",
         unlockedToast: "🏅 Unlocked: {name}! +{reward} EGP",
         bestComboLabel: "Best Combo",

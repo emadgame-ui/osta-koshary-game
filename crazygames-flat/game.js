@@ -4423,19 +4423,18 @@ window.KosharyShop = window.KosharyShop || {};
   if (featuresCloseBtn) {
     featuresCloseBtn.addEventListener("click", () => showOverlay(null));
   }
-  const featuresTabThemes = document.getElementById("featuresTabThemes");
-  const featuresTabAchievements = document.getElementById("featuresTabAchievements");
-  const featuresCartNameBox = document.getElementById("featuresCartNameBox");
-  function switchFeaturesTab(tab) {
-    const showThemes = tab === "themes";
-    if (featuresTabThemes) featuresTabThemes.classList.toggle("active", showThemes);
-    if (featuresTabAchievements) featuresTabAchievements.classList.toggle("active", !showThemes);
-    if (featuresCartNameBox) featuresCartNameBox.hidden = !showThemes;
-    if (skinsListEl) skinsListEl.hidden = !showThemes;
-    if (achievementsListEl) achievementsListEl.hidden = showThemes;
+  const achievementsBtn = document.getElementById("achievementsBtn");
+  const achievementsOverlay = document.getElementById("achievementsOverlay");
+  const achievementsCloseBtn = document.getElementById("achievementsCloseBtn");
+  if (achievementsBtn && achievementsOverlay) {
+    achievementsBtn.addEventListener("click", () => {
+      renderFeaturesDrawer();
+      showOverlay(achievementsOverlay);
+    });
   }
-  if (featuresTabThemes) featuresTabThemes.addEventListener("click", () => switchFeaturesTab("themes"));
-  if (featuresTabAchievements) featuresTabAchievements.addEventListener("click", () => switchFeaturesTab("achievements"));
+  if (achievementsCloseBtn) {
+    achievementsCloseBtn.addEventListener("click", () => showOverlay(null));
+  }
   if (quickChangeBtn) {
     quickChangeBtn.addEventListener("click", () => {
       if (features.claimQuickChange(game, soundFX, particles, view.isPortrait)) {

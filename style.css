@@ -1451,6 +1451,10 @@ body {
   padding-bottom: 6px;
 }
 
+.supply-phone-list[hidden] {
+  display: none !important;
+}
+
 .supply-missing-banner {
   background: #fee2e2;
   border: 2.5px solid #dc2626;

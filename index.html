@@ -35,6 +35,7 @@
         <button id="langBtn" class="ui-btn lang-btn" type="button" data-i18n="langToggleBtn">English</button>
         <button id="radioBtn" class="ui-btn radio-btn" type="button" title="Cairo Street Radio">📻 صامت</button>
         <button id="themesBtn" class="ui-btn themes-btn" type="button" data-i18n="skins.btn">🎨 الثيمات</button>
+        <button id="achievementsBtn" class="ui-btn" type="button" data-i18n="achievements.btn">🏅 الإنجازات</button>
         <button id="questsBtn" class="ui-btn" type="button">📋 المهام</button>
         <button id="dailyLoginBtn" class="ui-btn" type="button">📅 يومية</button>
         <button id="openChestBtn" class="ui-btn" type="button">🎁 صندوق (0/3 🔑)</button>
@@ -115,16 +116,12 @@
         <!-- QUICK CHANGE BONUS PILL (non-blocking optional tip mini-game) -->
         <button id="quickChangeBtn" class="quick-change-btn" type="button" hidden></button>
 
-        <!-- THEMES & ACHIEVEMENTS OVERLAY -->
+        <!-- THEMES OVERLAY -->
         <section id="featuresOverlay" class="overlay" aria-modal="true">
           <div class="card phone-device-card">
             <div class="phone-header">
-              <h3 data-i18n="skins.title">🎨 الثيمات والإنجازات</h3>
+              <h3 data-i18n="skins.title">🎨 الثيمات</h3>
               <button id="featuresCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
-            </div>
-            <div class="supply-tabs" style="grid-template-columns:1fr 1fr;" role="tablist">
-              <button id="featuresTabThemes" class="supply-tab active" type="button" data-i18n="skins.tabThemes">🎨 الثيمات</button>
-              <button id="featuresTabAchievements" class="supply-tab" type="button" data-i18n="skins.tabAchievements">🏅 الإنجازات</button>
             </div>
             <div id="featuresCartNameBox" class="coop-profile-strip">
               <label class="coop-field">
@@ -133,7 +130,17 @@
               </label>
             </div>
             <div id="skinsListEl" class="supply-phone-list"></div>
-            <div id="achievementsListEl" class="supply-phone-list" hidden></div>
+          </div>
+        </section>
+
+        <!-- ACHIEVEMENTS OVERLAY -->
+        <section id="achievementsOverlay" class="overlay" aria-modal="true">
+          <div class="card phone-device-card">
+            <div class="phone-header">
+              <h3 data-i18n="achievements.title">🏅 الإنجازات والأرقام</h3>
+              <button id="achievementsCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+            </div>
+            <div id="achievementsListEl" class="supply-phone-list"></div>
           </div>
         </section>
 
