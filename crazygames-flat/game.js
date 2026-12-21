@@ -4613,6 +4613,8 @@ window.KosharyShop = window.KosharyShop || {};
     if (accFriendIdText) accFriendIdText.textContent = u.friendId;
     const accRecoveryCodeText = document.getElementById("accRecoveryCodeText");
     if (accRecoveryCodeText) accRecoveryCodeText.textContent = u.recoveryCode || "—";
+    const accLinkEmailInputEl = document.getElementById("accLinkEmailInput");
+    if (accLinkEmailInputEl) accLinkEmailInputEl.value = u.email || "";
     setAccountStatus(
       cloudLive ? `☁️ متصل بالسحابة (${u.friendId})` : `✅ مسجل (${u.friendId}) — الحفظ جاهز`,
       false
@@ -4704,10 +4706,12 @@ window.KosharyShop = window.KosharyShop || {};
     accRegisterBtn.addEventListener("click", async () => {
       if (!cloudAccounts) return;
       try {
+        const accEmailInput = document.getElementById("accEmailInput");
         await cloudAccounts.register(
           accUsernameInput ? accUsernameInput.value : "",
           accPasswordInput ? accPasswordInput.value : "",
-          buildSavePayload()
+          buildSavePayload(),
+          accEmailInput ? accEmailInput.value : ""
         );
         soundFX.playUpgrade();
         renderAccountModal();
@@ -4791,6 +4795,20 @@ window.KosharyShop = window.KosharyShop || {};
         if (accAddFriendInput) accAddFriendInput.value = "";
         soundFX.playUpgrade();
         renderAccountModal();
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
+  const accLinkEmailBtn = document.getElementById("accLinkEmailBtn");
+  const accLinkEmailInput = document.getElementById("accLinkEmailInput");
+  if (accLinkEmailBtn) {
+    accLinkEmailBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        const em = await cloudAccounts.linkEmail(accLinkEmailInput ? accLinkEmailInput.value : "", buildSavePayload());
+        soundFX.playUpgrade();
+        setAccountStatus(`📧 تم ربط الإيميل بنجاح: ${em}`, false);
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }

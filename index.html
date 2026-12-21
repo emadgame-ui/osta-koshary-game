@@ -167,6 +167,10 @@
                   <span>كلمة السر:</span>
                   <input id="accPasswordInput" class="coop-input small-input" type="password" maxlength="32" placeholder="••••••" />
                 </label>
+                <label class="coop-field">
+                  <span>الإيميل (اختياري للاسترجاع عند إنشاء حساب):</span>
+                  <input id="accEmailInput" class="coop-input small-input" type="email" maxlength="60" placeholder="name@example.com" style="direction:ltr;" />
+                </label>
               </div>
               <div class="card-actions" style="margin-top:8px;">
                 <button id="accLoginBtn" class="primary-btn" type="button">🔑 تسجيل دخول</button>
@@ -174,9 +178,9 @@
               </div>
               <button id="accForgotToggleBtn" class="ui-btn" type="button" style="width:100%;justify-content:center;margin-top:6px;">🔄 نسيت كلمة السر؟</button>
               <div id="accResetBox" hidden style="margin-top:8px;padding:10px;border-radius:12px;background:#f5e6cc;border:2px solid var(--ink);display:flex;flex-direction:column;gap:6px;">
-                <strong style="font-size:0.84rem;">🔄 استعادة كلمة السر بكود الاسترجاع السري</strong>
+                <strong style="font-size:0.84rem;">🔄 استعادة كلمة السر (بالإيميل أو كود الاسترجاع)</strong>
                 <input id="accResetUsernameInput" class="coop-input small-input" type="text" maxlength="24" placeholder="اسم المستخدم" />
-                <input id="accResetFriendIdInput" class="coop-input small-input" type="text" maxlength="12" placeholder="كود الاسترجاع السري (REC-123456)" style="direction:ltr;" />
+                <input id="accResetFriendIdInput" class="coop-input small-input" type="text" maxlength="60" placeholder="الإيميل المربوط أو كود الاسترجاع (REC-...)" style="direction:ltr;" />
                 <input id="accResetNewPassInput" class="coop-input small-input" type="password" maxlength="32" placeholder="كلمة السر الجديدة" />
                 <div class="card-actions">
                   <button id="accResetSubmitBtn" class="primary-btn" type="button">✅ تغيير كلمة السر</button>
@@ -196,6 +200,15 @@
               <div class="card-actions" style="margin:4px 0;">
                 <button id="accCloudSaveBtn" class="primary-btn" type="button">☁️ حفظ على السحابة</button>
                 <button id="accCloudLoadBtn" class="secondary-btn" type="button">📥 استرجاع التقدم</button>
+              </div>
+              <div class="coop-profile-strip">
+                <label class="coop-field">
+                  <span>📧 ربط / تحديث الإيميل (لاسترجاع كلمة السر):</span>
+                  <div style="display:flex;gap:6px;">
+                    <input id="accLinkEmailInput" class="coop-input small-input" type="email" maxlength="60" placeholder="name@example.com" style="direction:ltr;" />
+                    <button id="accLinkEmailBtn" class="ui-btn" type="button">💾 ربط</button>
+                  </div>
+                </label>
               </div>
               <div class="coop-profile-strip">
                 <label class="coop-field">

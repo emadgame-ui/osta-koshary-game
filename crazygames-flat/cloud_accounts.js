@@ -96,16 +96,20 @@ window.KosharyShop.CloudAccounts = (function () {
       return ct.includes("application/json") ? res.json() : null;
     }
 
-    async register(username, password, initialSave = null) {
+    async register(username, password, initialSave = null, email = "") {
       const cleanName = String(username || "").trim();
+      const cleanEmail = String(email || "").trim().toLowerCase();
       const pass = String(password || "");
       if (cleanName.length < 3 || pass.length < 4) {
         throw new Error("اسم المستخدم 3 أحرف على الأقل وكلمة السر 4 أحرف على الأقل.");
       }
+      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error("صيغة الإيميل غير صحيحة.");
+      }
       const passHash = simpleHash(pass);
       const friendId = generateFriendId();
       const recoveryCode = generateRecoveryCode();
-      const savePayload = { ...(initialSave || {}), _recoveryCode: recoveryCode };
+      const savePayload = { ...(initialSave || {}), _recoveryCode: recoveryCode, _email: cleanEmail };
 
       if (this.isCloudConfigured()) {
         const existing = await this._sbFetch(
@@ -131,6 +135,7 @@ window.KosharyShop.CloudAccounts = (function () {
           username: row.username,
           friendId: row.friend_id,
           recoveryCode,
+          email: cleanEmail,
           friends: Array.isArray(row.friends) ? row.friends : [],
         };
         this._saveSession();
@@ -155,6 +160,7 @@ window.KosharyShop.CloudAccounts = (function () {
         username: cleanName,
         friendId,
         recoveryCode,
+        email: cleanEmail,
         friends: [],
       };
       this._saveSession();
@@ -174,11 +180,13 @@ window.KosharyShop.CloudAccounts = (function () {
           throw new Error("اسم المستخدم أو كلمة السر غير صحيحة.");
         }
         const recCode = (row.save_data && row.save_data._recoveryCode) || generateRecoveryCode();
+        const savedEmail = (row.save_data && row.save_data._email) || "";
         this.user = {
           id: row.id,
           username: row.username,
           friendId: row.friend_id,
           recoveryCode: recCode,
+          email: savedEmail,
           friends: Array.isArray(row.friends) ? row.friends : [],
         };
         this._saveSession();
@@ -195,6 +203,7 @@ window.KosharyShop.CloudAccounts = (function () {
         username: rec.username,
         friendId: rec.friendId,
         recoveryCode: rec.recoveryCode || (rec.saveData && rec.saveData._recoveryCode) || "",
+        email: (rec.saveData && rec.saveData._email) || "",
         friends: Array.isArray(rec.friends) ? rec.friends : [],
       };
       this._saveSession();
@@ -206,12 +215,28 @@ window.KosharyShop.CloudAccounts = (function () {
       this._saveSession();
     }
 
-    async resetPassword(username, recoveryInput, newPassword) {
+    async linkEmail(emailInput, currentSave = null) {
+      if (!this.user) throw new Error("سجّل دخول الأول.");
+      const cleanEmail = String(emailInput || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error("اكتب إيميل صحيح.");
+      }
+      this.user.email = cleanEmail;
+      this._saveSession();
+      await this.saveToCloud(currentSave || {}, true);
+      return cleanEmail;
+    }
+
+    async resetPassword(username, recoveryOrEmail, newPassword) {
       const cleanName = String(username || "").trim();
-      const recCode = String(recoveryInput || "").trim().toUpperCase();
+      const rawKey = String(recoveryOrEmail || "").trim();
+      const recUpper = rawKey.toUpperCase();
+      const emailLower = rawKey.toLowerCase();
       const pass = String(newPassword || "");
-      if (cleanName.length < 3 || !/^REC-\d{6}$/.test(recCode) || pass.length < 4) {
-        throw new Error("تأكد من اسم المستخدم، كود الاسترجاع السري (REC-123456)، وكلمة سر جديدة (4 أحرف على الأقل).");
+      const isRec = /^REC-\d{6}$/.test(recUpper);
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
+      if (cleanName.length < 3 || (!isRec && !isEmail) || pass.length < 4) {
+        throw new Error("أدخل اسم المستخدم، الإيميل المربوط أو كود الاسترجاع (REC-123456)، وكلمة سر جديدة (4+ أحرف).");
       }
       const passHash = simpleHash(pass);
 
@@ -221,8 +246,10 @@ window.KosharyShop.CloudAccounts = (function () {
         );
         const row = Array.isArray(rows) ? rows[0] : null;
         const storedRec = row && row.save_data ? String(row.save_data._recoveryCode || "").toUpperCase() : "";
-        if (!row || !storedRec || storedRec !== recCode) {
-          throw new Error("اسم المستخدم أو كود الاسترجاع السري غير صحيح.");
+        const storedEmail = row && row.save_data ? String(row.save_data._email || "").toLowerCase() : "";
+        const ok = row && ((isRec && storedRec && storedRec === recUpper) || (isEmail && storedEmail && storedEmail === emailLower));
+        if (!ok) {
+          throw new Error("اسم المستخدم أو الإيميل / كود الاسترجاع غير متطابق.");
         }
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
           method: "PATCH",
@@ -237,8 +264,10 @@ window.KosharyShop.CloudAccounts = (function () {
       const users = this._loadLocalUsers();
       const rec = users[cleanName.toLowerCase()];
       const storedRec = rec ? String(rec.recoveryCode || (rec.saveData && rec.saveData._recoveryCode) || "").toUpperCase() : "";
-      if (!rec || !storedRec || storedRec !== recCode) {
-        throw new Error("اسم المستخدم أو كود الاسترجاع السري غير صحيح.");
+      const storedEmail = rec && rec.saveData ? String(rec.saveData._email || "").toLowerCase() : "";
+      const ok = rec && ((isRec && storedRec && storedRec === recUpper) || (isEmail && storedEmail && storedEmail === emailLower));
+      if (!ok) {
+        throw new Error("اسم المستخدم أو الإيميل / كود الاسترجاع غير متطابق.");
       }
       rec.passwordHash = passHash;
       this._saveLocalUsers(users);
@@ -259,6 +288,7 @@ window.KosharyShop.CloudAccounts = (function () {
         body.save_data = {
           ...saveData,
           _recoveryCode: this.user.recoveryCode || saveData._recoveryCode || generateRecoveryCode(),
+          _email: this.user.email || saveData._email || "",
         };
       }
 
