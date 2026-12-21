@@ -3720,41 +3720,122 @@ window.KosharyShop = window.KosharyShop || {};
 
   if (startBtn) startBtn.addEventListener("click", startOrContinueRun);
   const topAdRewardBtn = document.getElementById("topAdRewardBtn");
-  if (topAdRewardBtn) {
-    topAdRewardBtn.addEventListener("click", () => {
-      if (!Ads) return;
-      if (Ads.canWatchRewarded && !Ads.canWatchRewarded("top_bonus")) {
-        particles.addReaction(512, 140, I18n.isRTL() ? "⏳ وصلت للحد اليومي للإعلانات!" : "⏳ Daily ad limit reached!", "#fbbf24", 1.0);
-        return;
-      }
-      topAdRewardBtn.disabled = true;
-      runRewardedWithAudioMute("top_bonus", { day: game.day })
-        .then((res) => {
-          topAdRewardBtn.disabled = false;
-          if (res && res.rewarded) {
-            game.wallet += 75;
-            game.totalCash += 75;
-            if (superFx) superFx.keys = Math.min(99, (superFx.keys || 0) + 1);
+  const adRewardsOverlay = document.getElementById("adRewardsOverlay");
+  const adRewardsCloseBtn = document.getElementById("adRewardsCloseBtn");
+  const adRewardsList = document.getElementById("adRewardsList");
+  const adRewardsTitle = document.getElementById("adRewardsTitle");
+  const adRewardsSub = document.getElementById("adRewardsSub");
+
+  function renderAdRewardsModal() {
+    if (!adRewardsList) return;
+    const rtl = I18n.isRTL();
+    if (adRewardsTitle) adRewardsTitle.textContent = rtl ? "🎁 مكافآت الإعلانات" : "🎁 Ad Rewards";
+    if (adRewardsSub) {
+      adRewardsSub.textContent = rtl
+        ? "شاهد إعلان قصير واحصل على مكافأة فورية!"
+        : "Watch a short ad and claim an instant reward!";
+    }
+    const items = [
+      {
+        id: "cash100",
+        icon: "💰",
+        title: rtl ? "كاش فوري +100 ج.م" : "Instant +100 EGP",
+        desc: rtl ? "تضاف فوراً لمحفظتك" : "Added directly to your wallet",
+      },
+      {
+        id: "key1",
+        icon: "🔑",
+        title: rtl ? "مفتاح صندوق الكنز (+1 🔑)" : "Treasure Chest Key (+1 🔑)",
+        desc: rtl ? "اجمع 3 مفاتيح وافتح الصندوق الأسطوري" : "Collect 3 keys to open the Mystery Chest",
+      },
+      {
+        id: "fever25",
+        icon: "🔥",
+        title: rtl ? "نار ذهبية لمدة 25 ثانية" : "25s Golden Fever Boost",
+        desc: rtl ? "بقشيش مضاعف ×2 أثناء اللعب" : "Double tips ×2 during your shift",
+      },
+      {
+        id: "stock8",
+        icon: "📦",
+        title: rtl ? "تزويد كل المخزون (+8)" : "Refill All Stock (+8)",
+        desc: rtl ? "يزوّد كل المكونات 8 وحدات فوراً" : "Adds +8 units to every ingredient",
+      },
+    ];
+    adRewardsList.innerHTML = items
+      .map(
+        (it) => `
+      <div class="supply-card status-ok" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div class="supply-card-info">
+          <strong>${it.icon} ${it.title}</strong>
+          <small style="opacity:0.85;">${it.desc}</small>
+        </div>
+        <button type="button" class="primary-btn" data-ad-reward="${it.id}" style="white-space:nowrap;">
+          ${rtl ? "📺 شاهد إعلان" : "📺 Watch Ad"}
+        </button>
+      </div>`
+      )
+      .join("");
+
+    adRewardsList.querySelectorAll("[data-ad-reward]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!Ads) return;
+        if (Ads.canWatchRewarded && !Ads.canWatchRewarded("top_bonus")) {
+          particles.addReaction(512, 140, rtl ? "⏳ وصلت للحد اليومي للإعلانات!" : "⏳ Daily ad limit reached!", "#fbbf24", 1.0);
+          return;
+        }
+        const rewardId = btn.getAttribute("data-ad-reward");
+        btn.disabled = true;
+        runRewardedWithAudioMute(`reward_${rewardId}`, { day: game.day })
+          .then((res) => {
+            btn.disabled = false;
+            if (!res || !res.rewarded) {
+              const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
+              particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
+              return;
+            }
+            if (rewardId === "cash100") {
+              game.wallet += 100;
+              game.totalCash += 100;
+              particles.addReaction(512, 140, rtl ? "💰 +100 ج.م!" : "💰 +100 EGP!", "#34d399", 1.15);
+            } else if (rewardId === "key1") {
+              if (superFx) superFx.keys = Math.min(99, (superFx.keys || 0) + 1);
+              if (typeof syncChestBtn === "function") syncChestBtn();
+              particles.addReaction(512, 140, rtl ? "🔑 +1 مفتاح!" : "🔑 +1 Key!", "#fbbf24", 1.15);
+            } else if (rewardId === "fever25") {
+              game.feverTimer = Math.max(game.feverTimer || 0, 25);
+              particles.addReaction(512, 140, rtl ? "🔥 نار ذهبية 25ث!" : "🔥 25s Golden Fever!", "#f97316", 1.15);
+            } else if (rewardId === "stock8") {
+              if (counter && typeof counter.restockAll === "function") {
+                counter.restockAll(8);
+              } else if (counter && counter.stock) {
+                Object.keys(counter.stock).forEach((k) => {
+                  counter.stock[k] = (counter.stock[k] || 0) + 8;
+                });
+              }
+              particles.addReaction(512, 140, rtl ? "📦 تم تزويد كل المخزون +8!" : "📦 All Stock +8!", "#38bdf8", 1.15);
+            }
             soundFX.playCash();
             updateSummaryChip();
             renderSidePanel();
-            if (typeof syncChestBtn === "function") syncChestBtn();
             saveProgress();
-            particles.addReaction(
-              512,
-              140,
-              I18n.isRTL() ? "📺 +75 ج.م + 1 🔑 مفتاح!" : "📺 +75 EGP + 1 🔑 Key!",
-              "#34d399",
-              1.15
-            );
-          } else {
-            const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
-            particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
-          }
-        })
-        .catch(() => {
-          topAdRewardBtn.disabled = false;
-        });
+            showOverlay(game.state === STATE.PLAYING ? null : startOverlay);
+          })
+          .catch(() => {
+            btn.disabled = false;
+          });
+      });
+    });
+  }
+
+  if (topAdRewardBtn && adRewardsOverlay) {
+    topAdRewardBtn.addEventListener("click", () => {
+      renderAdRewardsModal();
+      showOverlay(adRewardsOverlay);
+    });
+  }
+  if (adRewardsCloseBtn && adRewardsOverlay) {
+    adRewardsCloseBtn.addEventListener("click", () => {
+      showOverlay(game.state === STATE.PLAYING ? null : startOverlay);
     });
   }
   if (startRushBtn) startRushBtn.addEventListener("click", startRushMode);

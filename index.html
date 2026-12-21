@@ -44,7 +44,7 @@
         <button id="accountBtn" class="ui-btn" type="button" data-i18n="topBar.accountBtn">👤 حسابي</button>
         <button id="questsBtn" class="ui-btn" type="button" data-i18n="topBar.questsBtn">📋 المهام</button>
         <button id="dailyLoginBtn" class="ui-btn" type="button" data-i18n="topBar.dailyBtn">📅 يومية</button>
-        <button id="topAdRewardBtn" class="ui-btn ad-reward-btn" type="button" data-i18n="topBar.adRewardBtn">📺 مكافأة (+75 ج.م)</button>
+        <button id="topAdRewardBtn" class="ui-btn ad-reward-btn" type="button" data-i18n="topBar.adRewardBtn">🎁 مكافآت</button>
         <button id="openChestBtn" class="ui-btn" type="button" data-i18n="topBar.chestBtn">🎁 صندوق (0/3 🔑)</button>
         <button id="expansionHubBtn" class="ui-btn" type="button" data-i18n="topBar.expansionBtn">📜 الوصفات والإدارة</button>
         <button id="muteBtn" class="ui-btn" type="button" title="Toggle Sound (M)">الصوت: يعمل</button>
@@ -355,6 +355,18 @@
               <button id="dailyLoginClaimBtn" class="primary-btn" type="button" data-i18n="daily.claimBtn">استلم المكافأة! 🎁</button>
               <button id="dailyLoginCloseBtn" class="ui-btn close-btn" type="button" data-i18n="daily.closeBtn">إغلاق</button>
             </div>
+          </div>
+        </section>
+
+        <!-- AD REWARDS CENTER OVERLAY -->
+        <section id="adRewardsOverlay" class="overlay" aria-modal="true">
+          <div class="card coop-card" style="max-width:460px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <h2 id="adRewardsTitle" style="margin:0;">🎁 مكافآت الإعلانات</h2>
+              <button id="adRewardsCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+            </div>
+            <p id="adRewardsSub" class="subtitle" style="margin-bottom:10px;"></p>
+            <div id="adRewardsList" style="display:flex;flex-direction:column;gap:8px;"></div>
           </div>
         </section>
 
@@ -707,7 +719,7 @@
   </div>
 
   <!-- Relative modular scripts -->
-  <script defer src="./js/i18n.js?v=20261221ar"></script>
+  <script defer src="./js/i18n.js?v=20261221as"></script>
   <script defer src="./js/config.js?v=20261221aq"></script>
   <script defer src="./js/audio.js?v=20261220i"></script>
   <script defer src="./js/particles.js?v=20261220i"></script>
@@ -723,7 +735,7 @@
   <script defer src="./js/coop.js?v=20261220i"></script>
   <script defer src="./js/ads.js?v=20261220i"></script>
   <script defer src="./js/cloud_accounts.js?v=20261221ap"></script>
-  <script defer src="./js/game.js?v=20261221ar"></script>
+  <script defer src="./js/game.js?v=20261221as"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {
