@@ -389,7 +389,7 @@ window.KosharyShop.Ads = (function () {
       },
       showRewarded(reason) {
         const { PUBLISHER_ID, TEST_MODE } = getAdSenseConfig();
-        if (!PUBLISHER_ID || detectLikelyAdBlocker() || isLocalTestingEnvironment()) {
+        if (TEST_MODE || !PUBLISHER_ID || detectLikelyAdBlocker() || isLocalTestingEnvironment()) {
           return MockAdProvider.showRewarded(reason);
         }
         return ensureScript(PUBLISHER_ID, TEST_MODE).then((ok) => {
