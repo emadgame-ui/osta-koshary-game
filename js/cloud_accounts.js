@@ -9,6 +9,10 @@ window.KosharyShop.CloudAccounts = (function () {
   const SESSION_KEY = "ostaKosharyCloudSession_v1";
   const LOCAL_USERS_KEY = "ostaKosharyLocalUsers_v1";
 
+  function msg(ar, en) {
+    return window.KosharyShop.I18n && window.KosharyShop.I18n.getLang() === "en" ? en : ar;
+  }
+
   function generateFriendId() {
     const num = Math.floor(100000 + Math.random() * 900000);
     return `OK-${num}`;
@@ -94,10 +98,10 @@ window.KosharyShop.CloudAccounts = (function () {
     async sendEmailOtp(email) {
       const cleanEmail = String(email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error("أدخل إيميل صحيح أولاً.");
+        throw new Error(msg("أدخل إيميل صحيح أولاً.", "Enter a valid email first."));
       }
       if (!this.isCloudConfigured()) {
-        throw new Error("إرسال كود الإيميل يتطلب الاتصال بالسحابة (Supabase).");
+        throw new Error(msg("إرسال كود الإيميل يتطلب الاتصال بالسحابة (Supabase).", "Sending email codes requires Cloud connection (Supabase)."));
       }
       const { url, key } = this._getCloudConfig();
       const res = await fetch(`${url}/auth/v1/otp`, {
@@ -111,10 +115,10 @@ window.KosharyShop.CloudAccounts = (function () {
       });
       if (!res.ok) {
         if (res.status === 429) {
-          throw new Error("وصلت للحد الأقصى لإرسال الإيميلات في الخطة المجانية (رسالتين كل ساعة). استنى شوية أو اربط SMTP مجاني في Supabase.");
+          throw new Error(msg("وصلت للحد الأقصى لإرسال الإيميلات في الخطة المجانية (رسالتين كل ساعة). استنى شوية أو اربط SMTP مجاني في Supabase.", "Email rate limit reached on the free plan (2 emails/hour). Wait a bit or link custom SMTP in Supabase."));
         }
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.msg || err.message || err.error_description || `تعذر إرسال الكود (${res.status}).`);
+        throw new Error(err.msg || err.message || err.error_description || msg(`تعذر إرسال الكود (${res.status}).`, `Failed to send code (${res.status}).`));
       }
       return true;
     }
@@ -123,7 +127,7 @@ window.KosharyShop.CloudAccounts = (function () {
       const cleanEmail = String(email || "").trim().toLowerCase();
       const token = String(code || "").trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || token.length < 6) {
-        throw new Error("أدخل الإيميل وكود التحقق المكوّن من 6 أرقام.");
+        throw new Error(msg("أدخل الإيميل وكود التحقق المكوّن من 6 أرقام.", "Enter your email and the 6-digit verification code."));
       }
       const { url, key } = this._getCloudConfig();
       const res = await fetch(`${url}/auth/v1/verify`, {
@@ -137,7 +141,7 @@ window.KosharyShop.CloudAccounts = (function () {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.msg || err.error_description || "الكود غير صحيح أو منتهي الصلاحية.");
+        throw new Error(err.msg || err.error_description || msg("الكود غير صحيح أو منتهي الصلاحية.", "Invalid or expired verification code."));
       }
       return true;
     }
@@ -147,10 +151,10 @@ window.KosharyShop.CloudAccounts = (function () {
       const cleanEmail = String(email || "").trim().toLowerCase();
       const pass = String(password || "");
       if (cleanName.length < 3 || pass.length < 4) {
-        throw new Error("اسم المستخدم 3 أحرف على الأقل وكلمة السر 4 أحرف على الأقل.");
+        throw new Error(msg("اسم المستخدم 3 أحرف على الأقل وكلمة السر 4 أحرف على الأقل.", "Username must be at least 3 characters and password at least 4 characters."));
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error("الإيميل إجباري — أدخل إيميل صحيح.");
+        throw new Error(msg("الإيميل إجباري — أدخل إيميل صحيح.", "Email is required — enter a valid email."));
       }
       if (this.isCloudConfigured()) {
         await this.verifyEmailOtp(cleanEmail, otpCode);
@@ -164,7 +168,7 @@ window.KosharyShop.CloudAccounts = (function () {
           `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&select=id`
         );
         if (Array.isArray(existing) && existing.length > 0) {
-          throw new Error("اسم المستخدم مسجل بالفعل!");
+          throw new Error(msg("اسم المستخدم مسجل بالفعل!", "Username is already taken!"));
         }
         const created = await this._sbFetch("osta_accounts", {
           method: "POST",
@@ -191,7 +195,7 @@ window.KosharyShop.CloudAccounts = (function () {
 
       const users = this._loadLocalUsers();
       const key = cleanName.toLowerCase();
-      if (users[key]) throw new Error("اسم المستخدم مسجل بالفعل!");
+      if (users[key]) throw new Error(msg("اسم المستخدم مسجل بالفعل!", "Username is already taken!"));
       users[key] = {
         id: `local_${Date.now()}`,
         username: cleanName,
@@ -216,7 +220,7 @@ window.KosharyShop.CloudAccounts = (function () {
       const cleanName = String(username || "").trim();
       const cleanEmail = String(email || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error("الإيميل إجباري عند تسجيل الدخول.");
+        throw new Error(msg("الإيميل إجباري عند تسجيل الدخول.", "Email is required when logging in."));
       }
       const passHash = simpleHash(String(password || ""));
 
@@ -227,7 +231,7 @@ window.KosharyShop.CloudAccounts = (function () {
         const row = Array.isArray(rows) ? rows[0] : null;
         const rowEmail = row && row.save_data ? String(row.save_data._email || "").toLowerCase() : "";
         if (!row || row.password_hash !== passHash || (rowEmail && rowEmail !== cleanEmail)) {
-          throw new Error("اسم المستخدم أو الإيميل أو كلمة السر غير صحيحة.");
+          throw new Error(msg("اسم المستخدم أو الإيميل أو كلمة السر غير صحيحة.", "Incorrect username, email, or password."));
         }
         const savedEmail = (row.save_data && row.save_data._email) || "";
         this.user = {
@@ -244,7 +248,7 @@ window.KosharyShop.CloudAccounts = (function () {
       const users = this._loadLocalUsers();
       const rec = users[cleanName.toLowerCase()];
       if (!rec || rec.passwordHash !== passHash) {
-        throw new Error("اسم المستخدم أو كلمة السر غير صحيحة.");
+        throw new Error(msg("اسم المستخدم أو كلمة السر غير صحيحة.", "Incorrect username or password."));
       }
       this.user = {
         id: rec.id,
@@ -264,10 +268,10 @@ window.KosharyShop.CloudAccounts = (function () {
 
     loginWithGoogle() {
       if (!this.isCloudConfigured()) {
-        throw new Error("تسجيل جوجل يتطلب ربط Supabase.");
+        throw new Error(msg("تسجيل جوجل يتطلب ربط Supabase.", "Google sign-in requires Supabase configuration."));
       }
       if (window.location.protocol === "file:") {
-        throw new Error("تسجيل جوجل يعمل على رابط الموقع (GitHub Pages / HTTPS) وليس من ملف محلي (file://).");
+        throw new Error(msg("تسجيل جوجل يعمل على رابط الموقع (GitHub Pages / HTTPS) وليس من ملف محلي (file://).", "Google sign-in works on HTTPS / GitHub Pages, not from local file:// URLs."));
       }
       const { url } = this._getCloudConfig();
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
@@ -305,7 +309,7 @@ window.KosharyShop.CloudAccounts = (function () {
         headers: { apikey: key, Authorization: `Bearer ${token}` },
       });
       if (!uRes.ok) {
-        throw new Error("فشل التحقق من جلسة جوجل.");
+        throw new Error(msg("فشل التحقق من جلسة جوجل.", "Failed to verify Google session."));
       }
       const gUser = await uRes.json();
       const email = String(
@@ -314,7 +318,7 @@ window.KosharyShop.CloudAccounts = (function () {
         .trim()
         .toLowerCase();
       if (!email) {
-        throw new Error("لم يتم استلام الإيميل من حساب جوجل.");
+        throw new Error(msg("لم يتم استلام الإيميل من حساب جوجل.", "No email was received from the Google account."));
       }
 
       const baseName = String(
@@ -370,10 +374,10 @@ window.KosharyShop.CloudAccounts = (function () {
     }
 
     async linkEmail(emailInput, currentSave = null) {
-      if (!this.user) throw new Error("سجّل دخول الأول.");
+      if (!this.user) throw new Error(msg("سجّل دخول الأول.", "Log in first."));
       const cleanEmail = String(emailInput || "").trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error("اكتب إيميل صحيح.");
+        throw new Error(msg("اكتب إيميل صحيح.", "Enter a valid email."));
       }
       this.user.email = cleanEmail;
       this._saveSession();
@@ -386,7 +390,7 @@ window.KosharyShop.CloudAccounts = (function () {
       const pass = String(newPassword || "");
       const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
       if (!isEmail || pass.length < 4) {
-        throw new Error("أدخل الإيميل المربوط، كود التحقق، وكلمة سر جديدة (4+ أحرف).");
+        throw new Error(msg("أدخل الإيميل المربوط، كود التحقق، وكلمة سر جديدة (4+ أحرف).", "Enter your linked email, verification code, and a new password (4+ chars)."));
       }
       const passHash = simpleHash(pass);
 
@@ -396,7 +400,7 @@ window.KosharyShop.CloudAccounts = (function () {
           ? rows.find((r) => r.save_data && String(r.save_data._email || "").toLowerCase() === emailLower)
           : null;
         if (!row) {
-          throw new Error("لا يوجد حساب مربوط بهذا الإيميل.");
+          throw new Error(msg("لا يوجد حساب مربوط بهذا الإيميل.", "No account is linked to this email."));
         }
         await this.verifyEmailOtp(emailLower, otpCode);
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
@@ -414,7 +418,7 @@ window.KosharyShop.CloudAccounts = (function () {
         (u) => u.saveData && String(u.saveData._email || "").toLowerCase() === emailLower
       );
       if (!rec) {
-        throw new Error("لا يوجد حساب مربوط بهذا الإيميل.");
+        throw new Error(msg("لا يوجد حساب مربوط بهذا الإيميل.", "No account is linked to this email."));
       }
       rec.passwordHash = passHash;
       this._saveLocalUsers(users);
@@ -497,17 +501,17 @@ window.KosharyShop.CloudAccounts = (function () {
     }
 
     async addFriendById(friendIdInput) {
-      if (!this.user) throw new Error("سجّل دخول الأول عشان تضيف أصدقاء.");
+      if (!this.user) throw new Error(msg("سجّل دخول الأول عشان تضيف أصدقاء.", "Log in first to add friends."));
       const targetId = String(friendIdInput || "").trim().toUpperCase();
       if (!/^OK-\d{6}$/.test(targetId)) {
-        throw new Error("صيغة الـ ID غير صحيحة (مثال: OK-482910).");
+        throw new Error(msg("صيغة الـ ID غير صحيحة (مثال: OK-482910).", "Invalid ID format (example: OK-482910)."));
       }
       if (targetId === this.user.friendId) {
-        throw new Error("ما ينفعش تضيف نفسك!");
+        throw new Error(msg("ما ينفعش تضيف نفسك!", "You can't add yourself!"));
       }
       const currentFriends = Array.isArray(this.user.friends) ? this.user.friends : [];
       if (currentFriends.some((f) => f.friendId === targetId)) {
-        throw new Error("الصديق ده مضاف بالفعل!");
+        throw new Error(msg("الصديق ده مضاف بالفعل!", "This friend is already added!"));
       }
 
       let foundName = "";
@@ -516,7 +520,7 @@ window.KosharyShop.CloudAccounts = (function () {
           `osta_accounts?friend_id=eq.${encodeURIComponent(targetId)}&select=id,username,friend_id,friends`
         );
         const row = Array.isArray(rows) ? rows[0] : null;
-        if (!row) throw new Error("مفيش لاعب بالـ ID ده.");
+        if (!row) throw new Error(msg("مفيش لاعب بالـ ID ده.", "No player found with that ID."));
         foundName = row.username;
 
         // Send incoming pending request to target player
@@ -535,7 +539,7 @@ window.KosharyShop.CloudAccounts = (function () {
       } else {
         const users = this._loadLocalUsers();
         const match = Object.values(users).find((u) => u.friendId === targetId);
-        foundName = match ? match.username : `أسطى (${targetId})`;
+        foundName = match ? match.username : msg(`أسطى (${targetId})`, `Osta (${targetId})`);
         if (match) {
           match.friends = Array.isArray(match.friends) ? match.friends : [];
           if (!match.friends.some((f) => f.friendId === this.user.friendId)) {

@@ -529,7 +529,7 @@ window.KosharyShop = window.KosharyShop || {};
         setCoopTab("roster");
       }
       if (coop && coop.isActive()) {
-        const myName = coop.localProfile && coop.localProfile.name ? coop.localProfile.name : "صاحبك";
+        const myName = coop.localProfile && coop.localProfile.name ? coop.localProfile.name : (I18n.isRTL() ? "صاحبك" : "Friend");
         coop.send({ type: "rank_sync", rp: superFx.rankRP, name: myName });
       }
     },
@@ -550,23 +550,27 @@ window.KosharyShop = window.KosharyShop || {};
         const cy = view.isPortrait ? 190 : 150;
         particles.addReaction(cx, cy, I18n.t("ads.coopDeniedToast"), "#ff9f1c", 1.0);
       } else if (msg.type === "versus_start") {
+        const rtl = I18n.isRTL();
+        const opp = msg.by || (rtl ? "صاحبك 🤝" : "Friend 🤝");
         startRushMode();
         game.dayTimeLeft = msg.duration || 120;
         expansion.resetForShift(game.day, "versus");
-        superFx.resetForShift("versus", msg.by || "صاحبك 🤝", true);
-        particles.addReaction(512, 140, `⚔️ تحدي 1 ضد 1 مع ${msg.by || "صاحبك"}!`, "#f43f5e", 1.18);
+        superFx.resetForShift("versus", opp, true);
+        particles.addReaction(512, 140, rtl ? `⚔️ تحدي 1 ضد 1 مع ${opp}!` : `⚔️ 1v1 Battle vs ${opp}!`, "#f43f5e", 1.18);
       } else if (msg.type === "versus_score") {
         if (superFx.versus.active) {
           superFx.versus.opponentCash = Number(msg.cash) || 0;
         }
       } else if (msg.type === "versus_sabotage") {
         if (superFx.versus.active) {
+          const rtl = I18n.isRTL();
+          const byName = msg.by || (rtl ? "صاحبك" : "Friend");
           expansion.spills.push({ x: 320 + Math.random() * 340, y: 378, r: 22, color: "#c92a2a" });
           soundFX.playMistake();
-          particles.addReaction(512, 140, `💣 مقلب من ${msg.by || "صاحبك"}! بقعة صلصة!`, "#ef4444", 1.15);
+          particles.addReaction(512, 140, rtl ? `💣 مقلب من ${byName}! بقعة صلصة!` : `💣 Prank from ${byName}! Salsa spill!`, "#ef4444", 1.15);
         }
       } else if (msg.type === "rank_sync") {
-        superFx.friendRank = { name: msg.name || "صاحبك", rp: Number(msg.rp) || 0 };
+        superFx.friendRank = { name: msg.name || (I18n.isRTL() ? "صاحبك" : "Friend"), rp: Number(msg.rp) || 0 };
       }
     },
   });
@@ -1402,14 +1406,21 @@ window.KosharyShop = window.KosharyShop || {};
       const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
       const hasSobey = false;
       const r = helpers.riderOrder;
+      const rtl = I18n.isRTL();
       let html = `<div style="padding:10px;display:flex;flex-direction:column;gap:8px;">`;
       if (!hasApp) {
-        html += `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:12px;text-align:center;color:#fde68a;">
+        html += rtl
+          ? `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:12px;text-align:center;color:#fde68a;">
           📲 <strong>أبلكيشن الكشري مقفول!</strong><br><small>اشتري تطوير "أبلكيشن الكشري" أو "مندوب الدليفري" من التطويرات عشان تستقبل أوردرات أونلاين.</small>
+        </div>`
+          : `<div style="background:rgba(245,158,11,0.15);border:1px solid #f59e0b;border-radius:10px;padding:12px;text-align:center;color:#fde68a;">
+          📲 <strong>Koshary App is Locked!</strong><br><small>Buy "Koshary App" or "Delivery Rider" in Upgrades to receive online orders.</small>
         </div>`;
       } else if (r && r.mood === "waiting") {
         const pct = Math.max(0, Math.min(100, Math.round((r.timer / r.maxTime) * 100)));
-        const senders = ["أحمد محمد", "سارة علي", "محمود حسن", "نور الدين", "مريم طارق", "كريم عادل"];
+        const senders = rtl
+          ? ["أحمد محمد", "سارة علي", "محمود حسن", "نور الدين", "مريم طارق", "كريم عادل"]
+          : ["Ahmed Mohamed", "Sara Ali", "Mahmoud Hassan", "Nour Eldin", "Mariam Tarek", "Kareem Adel"];
         const sender = senders[(r.orderNum || 0) % senders.length];
         const orderLabels = r.order.map((id) => {
           const ing = I18n.t(`ingredients.${id}.label`);
@@ -1419,19 +1430,19 @@ window.KosharyShop = window.KosharyShop || {};
           return id;
         });
         html += `<div style="background:rgba(16,185,129,0.15);border:1px solid #10b981;border-radius:10px;padding:10px;">
-          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">💬 رسالة من: ${sender} (أوردر #${r.orderNum})</div>
-          <div style="font-size:12px;color:#fff;background:rgba(0,0,0,0.28);padding:7px 9px;border-radius:8px;margin-bottom:6px;">"السلام عليكم، لو سمحت عايز: ${orderLabels.join(" + ")}"</div>
+          <div style="font-weight:700;color:#34d399;margin-bottom:4px;">💬 ${rtl ? `رسالة من: ${sender} (أوردر #${r.orderNum})` : `Message from ${sender} (Order #${r.orderNum})`}</div>
+          <div style="font-size:12px;color:#fff;background:rgba(0,0,0,0.28);padding:7px 9px;border-radius:8px;margin-bottom:6px;">"${rtl ? `السلام عليكم، لو سمحت عايز: ${orderLabels.join(" + ")}` : `Hi! I'd like to order: ${orderLabels.join(" + ")}`}"</div>
           <div style="background:rgba(0,0,0,0.4);border-radius:6px;height:8px;overflow:hidden;margin-bottom:6px;">
             <div style="background:#10b981;height:100%;width:${pct}%;transition:width 0.2s;"></div>
           </div>
-          <div style="font-size:11px;color:#fbbf24;">⏱️ الوقت المتبقي: ${Math.ceil(r.timer)} ثانية</div>
-          <div style="font-size:11px;color:#93c5fd;margin-top:4px;">${hasSobey ? "👨‍🍳 الصبي بيجهز ويسلم الأوردر أوتوماتيك!" : "💡 جهز الطبق على الكاونتر واضغط تسليم."}</div>
-          <button id="appDeliverNowBtn" class="ui-btn primary" type="button" style="margin-top:8px;width:100%;padding:6px;font-size:12px;">🛵 تسليم الأوردر للدليفري</button>
+          <div style="font-size:11px;color:#fbbf24;">⏱️ ${rtl ? `الوقت المتبقي: ${Math.ceil(r.timer)} ثانية` : `Time left: ${Math.ceil(r.timer)}s`}</div>
+          <div style="font-size:11px;color:#93c5fd;margin-top:4px;">${hasSobey ? (rtl ? "👨‍🍳 الصبي بيجهز ويسلم الأوردر أوتوماتيك!" : "👨‍🍳 Sobey is preparing & delivering automatically!") : (rtl ? "💡 جهز الطبق على الكاونتر واضغط تسليم." : "💡 Prepare the bowl on the counter and tap Deliver.")}</div>
+          <button id="appDeliverNowBtn" class="ui-btn primary" type="button" style="margin-top:8px;width:100%;padding:6px;font-size:12px;">${rtl ? "🛵 تسليم الأوردر للدليفري" : "🛵 Hand Order to Rider"}</button>
         </div>`;
       } else {
         html += `<div style="background:rgba(255,255,255,0.06);border-radius:10px;padding:14px;text-align:center;color:#d1d5db;">
-          📭 <strong>لا يوجد أوردر حالياً</strong><br><small>في انتظار رسائل وطلبات الزباين...</small>
-          ${hasSobey ? '<br><small style="color:#34d399;">👨‍🍳 الصبي جاهز لتسليم المندوب أوتوماتيك</small>' : ""}
+          📭 <strong>${rtl ? "لا يوجد أوردر حالياً" : "No Active Order"}</strong><br><small>${rtl ? "في انتظار رسائل وطلبات الزباين..." : "Waiting for online customer orders..."}</small>
+          ${hasSobey ? `<br><small style="color:#34d399;">${rtl ? "👨‍🍳 الصبي جاهز لتسليم المندوب أوتوماتيك" : "👨‍🍳 Sobey is ready for auto-delivery"}</small>` : ""}
         </div>`;
       }
       html += `</div>`;
@@ -1655,6 +1666,10 @@ window.KosharyShop = window.KosharyShop || {};
     updateSupplyFreeAdBtn();
     updatePauseFeverAdBtn();
     renderCartsUI();
+    if (typeof renderAccountModal === "function") renderAccountModal();
+    if (typeof syncRankBadge === "function") syncRankBadge();
+    if (typeof syncXpPill === "function") syncXpPill();
+    if (typeof syncChestBtn === "function") syncChestBtn();
     if (coop) updateCoopUI(coop.status, coop.role, coop.roomCode);
     if (game.state === STATE.DAY_COMPLETE) renderDayCompleteText();
     if (game.state === STATE.SHOP) renderShopOverlay();
@@ -2873,7 +2888,7 @@ window.KosharyShop = window.KosharyShop || {};
             ) + takeawayBonus;
       const wasLegendary = superFx.consumeLegendary();
       if (wasLegendary && servedCust) {
-        particles.addReaction(servedCust.x, servedCust.y - 140, "🔥 أسطوري ×2!", "#fbbf24", 1.15);
+        particles.addReaction(servedCust.x, servedCust.y - 140, I18n.isRTL() ? "🔥 أسطوري ×2!" : "🔥 Legendary ×2!", "#fbbf24", 1.15);
       }
       const sizeMatch =
         servedCust &&
@@ -3753,16 +3768,17 @@ window.KosharyShop = window.KosharyShop || {};
   const versusCancelBtn = document.getElementById("versusCancelBtn");
 
   function launchVersusMatch(isP2P) {
+    const rtl = I18n.isRTL();
     const partnerName =
       isP2P && coop && coop.remoteProfile && coop.remoteProfile.name
         ? coop.remoteProfile.name
         : isP2P
-          ? (I18n.isRTL() ? "صاحبك 🤝" : "Friend 🤝")
-          : "المعلم أبو طارق 🤖";
+          ? (rtl ? "صاحبك 🤝" : "Friend 🤝")
+          : (rtl ? "المعلم أبو طارق 🤖" : "Master Abou Tarek 🤖");
     const localName =
       coop && coop.localProfile && coop.localProfile.name
         ? coop.localProfile.name
-        : (I18n.isRTL() ? "صاحبك" : "Friend");
+        : (rtl ? "صاحبك" : "Friend");
     startRushMode();
     game.dayTimeLeft = 120;
     expansion.resetForShift(game.day, "versus");
@@ -3773,7 +3789,9 @@ window.KosharyShop = window.KosharyShop || {};
     particles.addReaction(
       512,
       140,
-      isP2P ? `⚔️ تحدي 1 ضد 1 لايف مع ${partnerName}!` : "⚔️ تحدي 1 ضد 1 ضد المعلم!",
+      isP2P
+        ? (rtl ? `⚔️ تحدي 1 ضد 1 لايف مع ${partnerName}!` : `⚔️ Live 1v1 Battle vs ${partnerName}!`)
+        : (rtl ? "⚔️ تحدي 1 ضد 1 ضد المعلم!" : "⚔️ 1v1 Battle vs Master!"),
       "#f43f5e",
       1.18
     );
@@ -4652,16 +4670,17 @@ window.KosharyShop = window.KosharyShop || {};
     if (!cloudAccounts) return;
     const u = cloudAccounts.user;
     const cloudLive = cloudAccounts.isCloudConfigured();
+    const rtl = I18n.isRTL();
     if (accountBtn) {
-      accountBtn.textContent = u ? `👤 ${u.username}` : (I18n.isRTL() ? "👤 حسابي" : "👤 Account");
+      accountBtn.textContent = u ? `👤 ${u.username}` : (rtl ? "👤 حسابي" : "👤 Account");
     }
     if (accountAuthBox) accountAuthBox.hidden = Boolean(u);
     if (accountProfileBox) accountProfileBox.hidden = !Boolean(u);
     if (!u) {
       setAccountStatus(
         cloudLive
-          ? "☁️ السحابة متصلة — سجل دخول أو اعمل حساب جديد"
-          : "📱 وضع الحساب المحلي (أضف مفاتيح Supabase في config.js للمزامنة بين الأجهزة)",
+          ? (rtl ? "☁️ السحابة متصلة — سجل دخول أو اعمل حساب جديد" : "☁️ Cloud connected — Log in or Sign up")
+          : (rtl ? "📱 وضع الحساب المحلي (أضف مفاتيح Supabase في config.js للمزامنة بين الأجهزة)" : "📱 Local account mode (configure Supabase in config.js for cross-device sync)"),
         false
       );
       return;
@@ -4671,24 +4690,26 @@ window.KosharyShop = window.KosharyShop || {};
     const accLinkEmailInputEl = document.getElementById("accLinkEmailInput");
     if (accLinkEmailInputEl) accLinkEmailInputEl.value = u.email || "";
     setAccountStatus(
-      cloudLive ? `☁️ متصل بالسحابة (${u.friendId})` : `✅ مسجل (${u.friendId}) — الحفظ جاهز`,
+      cloudLive
+        ? (rtl ? `☁️ متصل بالسحابة (${u.friendId})` : `☁️ Cloud connected (${u.friendId})`)
+        : (rtl ? `✅ مسجل (${u.friendId}) — الحفظ جاهز` : `✅ Logged in (${u.friendId}) — Save ready`),
       false
     );
     if (accFriendsList) {
       const friends = Array.isArray(u.friends) ? u.friends : [];
       accFriendsList.innerHTML = friends.length === 0
-        ? `<div style="font-size:0.78rem;color:#5b3a22;text-align:center;">لا يوجد أصدقاء مضافون بعد.</div>`
+        ? `<div style="font-size:0.78rem;color:#5b3a22;text-align:center;">${rtl ? "لا يوجد أصدقاء مضافون بعد." : "No friends added yet."}</div>`
         : friends.map((f) => {
             const st = f.status || "accepted";
             if (st === "pending_in") {
               return `
                 <div class="supply-card needs-restock">
                   <div class="supply-card-info">
-                    <strong>📩 طلب صداقة من: ${f.username}</strong>
+                    <strong>📩 ${rtl ? `طلب صداقة من: ${f.username}` : `Friend request from: ${f.username}`}</strong>
                     <span style="direction:ltr;">ID: ${f.friendId}</span>
                   </div>
                   <div style="display:flex;gap:4px;">
-                    <button type="button" class="buy-btn supply-order-btn" data-accept-friend="${f.friendId}">✅ قبول</button>
+                    <button type="button" class="buy-btn supply-order-btn" data-accept-friend="${f.friendId}">${rtl ? "✅ قبول" : "✅ Accept"}</button>
                     <button type="button" class="danger-btn supply-order-btn" data-decline-friend="${f.friendId}">❌</button>
                   </div>
                 </div>
@@ -4699,7 +4720,7 @@ window.KosharyShop = window.KosharyShop || {};
                 <div class="supply-card">
                   <div class="supply-card-info">
                     <strong>⏳ ${f.username}</strong>
-                    <span>في انتظار موافقته (${f.friendId})</span>
+                    <span>${rtl ? `في انتظار موافقته (${f.friendId})` : `Pending approval (${f.friendId})`}</span>
                   </div>
                 </div>
               `;
@@ -4710,7 +4731,7 @@ window.KosharyShop = window.KosharyShop || {};
                   <strong>🤝 ${f.username}</strong>
                   <span style="direction:ltr;">ID: ${f.friendId}</span>
                 </div>
-                <button type="button" class="ui-btn" data-invite-friend="${f.friendId}">🎮 تعاوني</button>
+                <button type="button" class="ui-btn" data-invite-friend="${f.friendId}">${rtl ? "🎮 تعاوني" : "🎮 Co-op"}</button>
               </div>
             `;
           }).join("");
@@ -4808,7 +4829,7 @@ window.KosharyShop = window.KosharyShop || {};
       const id = cloudAccounts && cloudAccounts.user ? cloudAccounts.user.friendId : "";
       if (!id) return;
       navigator.clipboard?.writeText(id).catch(() => {});
-      setAccountStatus(`📋 تم نسخ الـ ID: ${id}`, false);
+      setAccountStatus(I18n.isRTL() ? `📋 تم نسخ الـ ID: ${id}` : `📋 Copied ID: ${id}`, false);
     });
   }
   if (accCloudSaveBtn) {
@@ -4817,9 +4838,9 @@ window.KosharyShop = window.KosharyShop || {};
       try {
         await cloudAccounts.saveToCloud(buildSavePayload(), true);
         soundFX.playUpgrade();
-        setAccountStatus("☁️ تم حفظ تقدمك على السحابة بنجاح!", false);
+        setAccountStatus(I18n.isRTL() ? "☁️ تم حفظ تقدمك على السحابة بنجاح!" : "☁️ Progress saved to cloud!", false);
       } catch (err) {
-        setAccountStatus(`❌ فشل الحفظ: ${err.message}`, true);
+        setAccountStatus(I18n.isRTL() ? `❌ فشل الحفظ: ${err.message}` : `❌ Save failed: ${err.message}`, true);
       }
     });
   }
@@ -4829,7 +4850,7 @@ window.KosharyShop = window.KosharyShop || {};
       try {
         const data = await cloudAccounts.loadFromCloud();
         if (!data || Object.keys(data).length === 0) {
-          setAccountStatus("ℹ️ لا يوجد حفظ سحابي أحدث حالياً.", false);
+          setAccountStatus(I18n.isRTL() ? "ℹ️ لا يوجد حفظ سحابي أحدث حالياً." : "ℹ️ No newer cloud save found.", false);
           return;
         }
         applySavePayload(data);
@@ -4840,9 +4861,9 @@ window.KosharyShop = window.KosharyShop || {};
         syncXpPill();
         syncChestBtn();
         soundFX.playUpgrade();
-        setAccountStatus("📥 تم استرجاع تقدمك من السحابة!", false);
+        setAccountStatus(I18n.isRTL() ? "📥 تم استرجاع تقدمك من السحابة!" : "📥 Progress loaded from cloud!", false);
       } catch (err) {
-        setAccountStatus(`❌ فشل الاسترجاع: ${err.message}`, true);
+        setAccountStatus(I18n.isRTL() ? `❌ فشل الاسترجاع: ${err.message}` : `❌ Load failed: ${err.message}`, true);
       }
     });
   }
@@ -4867,7 +4888,7 @@ window.KosharyShop = window.KosharyShop || {};
       try {
         const em = await cloudAccounts.linkEmail(accLinkEmailInput ? accLinkEmailInput.value : "", buildSavePayload());
         soundFX.playUpgrade();
-        setAccountStatus(`📧 تم ربط الإيميل بنجاح: ${em}`, false);
+        setAccountStatus(I18n.isRTL() ? `📧 تم ربط الإيميل بنجاح: ${em}` : `📧 Email linked: ${em}`, false);
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4907,9 +4928,9 @@ window.KosharyShop = window.KosharyShop || {};
       if (!cloudAccounts) return;
       const accEmailInput = document.getElementById("accEmailInput");
       try {
-        setAccountStatus("⏳ جاري إرسال كود التأكيد للإيميل...", false);
+        setAccountStatus(I18n.isRTL() ? "⏳ جاري إرسال كود التأكيد للإيميل..." : "⏳ Sending verification code to email...", false);
         await cloudAccounts.sendEmailOtp(accEmailInput ? accEmailInput.value : "");
-        setAccountStatus("📧 تم إرسال كود التأكيد لإيميلك! اكتبه واضغط حساب جديد.", false);
+        setAccountStatus(I18n.isRTL() ? "📧 تم إرسال كود التأكيد لإيميلك! اكتبه واضغط حساب جديد." : "📧 Verification code sent! Enter it and click Sign Up.", false);
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4920,9 +4941,9 @@ window.KosharyShop = window.KosharyShop || {};
     accResetSendOtpBtn.addEventListener("click", async () => {
       if (!cloudAccounts) return;
       try {
-        setAccountStatus("⏳ جاري إرسال كود الاسترجاع للإيميل...", false);
+        setAccountStatus(I18n.isRTL() ? "⏳ جاري إرسال كود الاسترجاع للإيميل..." : "⏳ Sending recovery code to email...", false);
         await cloudAccounts.sendEmailOtp(accResetFriendIdInput ? accResetFriendIdInput.value : "");
-        setAccountStatus("📧 تم إرسال كود الاسترجاع لإيميلك! اكتبه لتغيير الباسورد.", false);
+        setAccountStatus(I18n.isRTL() ? "📧 تم إرسال كود الاسترجاع لإيميلك! اكتبه لتغيير الباسورد." : "📧 Recovery code sent! Enter it to reset your password.", false);
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4946,7 +4967,7 @@ window.KosharyShop = window.KosharyShop || {};
         const accEmailInput = document.getElementById("accEmailInput");
         if (accEmailInput && accResetFriendIdInput) accEmailInput.value = accResetFriendIdInput.value;
         if (accPasswordInput) accPasswordInput.value = "";
-        setAccountStatus("✅ تم تغيير كلمة السر بنجاح! سجل دخولك الآن.", false);
+        setAccountStatus(I18n.isRTL() ? "✅ تم تغيير كلمة السر بنجاح! سجل دخولك الآن." : "✅ Password updated! You can log in now.", false);
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4981,7 +5002,7 @@ window.KosharyShop = window.KosharyShop || {};
     }).catch((err) => {
       if (accountOverlay) {
         renderAccountModal();
-        setAccountStatus(`❌ ${err && err.message ? err.message : "فشل تسجيل الدخول بجوجل"}`, true);
+        setAccountStatus(`❌ ${err && err.message ? err.message : (I18n.isRTL() ? "فشل تسجيل الدخول بجوجل" : "Google sign-in failed")}`, true);
         showOverlay(accountOverlay);
       }
     });
@@ -5115,21 +5136,24 @@ window.KosharyShop = window.KosharyShop || {};
         const statusEl = document.getElementById("mobileAppStatus");
         const bodyEl = document.getElementById("mobileAppBody");
         const r = helpers.riderOrder;
+        const rtl = I18n.isRTL();
         if (r && r.mood === "waiting") {
           if (statusEl) {
-            statusEl.textContent = "🛵 أوردر جديد";
+            statusEl.textContent = rtl ? "🛵 أوردر جديد" : "🛵 New Order";
             statusEl.classList.add("busy");
           }
           if (bodyEl) {
-            const items = r.order.slice(0, 4).join("، ") + (r.order.length > 4 ? "..." : "");
-            bodyEl.textContent = `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`;
+            const items = r.order.slice(0, 4).join(rtl ? "، " : ", ") + (r.order.length > 4 ? "..." : "");
+            bodyEl.textContent = rtl
+              ? `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`
+              : `Order #${r.orderNum} (${Math.ceil(r.timer)}s): ${items}`;
           }
         } else if (r && r.mood === "done") {
-          if (statusEl) { statusEl.textContent = "✅ تم التسليم"; statusEl.classList.remove("busy"); }
-          if (bodyEl) bodyEl.textContent = `المندوب استلم أوردر #${r.orderNum}!`;
+          if (statusEl) { statusEl.textContent = rtl ? "✅ تم التسليم" : "✅ Delivered"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = rtl ? `المندوب استلم أوردر #${r.orderNum}!` : `Rider picked up Order #${r.orderNum}!`;
         } else {
-          if (statusEl) { statusEl.textContent = "متاح"; statusEl.classList.remove("busy"); }
-          if (bodyEl) bodyEl.textContent = "في انتظار أوردرات جديدة...";
+          if (statusEl) { statusEl.textContent = rtl ? "متاح" : "Online"; statusEl.classList.remove("busy"); }
+          if (bodyEl) bodyEl.textContent = rtl ? "في انتظار أوردرات جديدة..." : "Waiting for new orders...";
         }
       }
     }
@@ -5168,7 +5192,9 @@ window.KosharyShop = window.KosharyShop || {};
         const hideSab = !superFx.versus.active || game.state !== STATE.PLAYING;
         if (sabotageBtn.hidden !== hideSab) sabotageBtn.hidden = hideSab;
         if (!hideSab) {
-          const sTxt = `💣 مقلب (${superFx.versus.sabotageCharge}/5)`;
+          const sTxt = I18n.isRTL()
+            ? `💣 مقلب (${superFx.versus.sabotageCharge}/5)`
+            : `💣 Prank (${superFx.versus.sabotageCharge}/5)`;
           if (sabotageBtn.textContent !== sTxt) sabotageBtn.textContent = sTxt;
           sabotageBtn.disabled = superFx.versus.sabotageCharge < 5;
         }

@@ -109,7 +109,7 @@ window.KosharyShop.SuperFeatures = (function () {
       this.versus = {
         active: false,
         isP2P: false,
-        opponentName: "المعلم أبو طارق 🤖",
+        opponentName: window.KosharyShop.I18n && window.KosharyShop.I18n.getLang() === "en" ? "Master Abou Tarek 🤖" : "المعلم أبو طارق 🤖",
         opponentCash: 0,
         opponentRate: 3.4,
         sabotageCharge: 0, // fills 0..5 on serves
@@ -384,7 +384,8 @@ window.KosharyShop.SuperFeatures = (function () {
 
       this.versus.active = this.specialMode === "versus";
       this.versus.isP2P = Boolean(isP2P && this.versus.active);
-      this.versus.opponentName = opponentName || "المعلم أبو طارق 🤖";
+      const isEn = window.KosharyShop.I18n && window.KosharyShop.I18n.getLang() === "en";
+      this.versus.opponentName = opponentName || (isEn ? "Master Abou Tarek 🤖" : "المعلم أبو طارق 🤖");
       this.versus.opponentCash = 0;
       this.versus.sabotageCharge = 0;
       this.versus.incomingSabotageText = "";
