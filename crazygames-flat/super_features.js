@@ -119,46 +119,22 @@ window.KosharyShop.SuperFeatures = (function () {
     }
 
     _loadGoldenBest() {
-      try {
-        return parseInt(localStorage.getItem(GOLDEN_BEST_KEY) || "0", 10) || 0;
-      } catch (_) {
-        return 0;
-      }
+      return 0;
     }
 
-    _saveGoldenBest(val) {
-      try {
-        localStorage.setItem(GOLDEN_BEST_KEY, String(Math.round(val)));
-      } catch (_) {}
-    }
+    _saveGoldenBest() {}
 
     _loadKeys() {
-      try {
-        return parseInt(localStorage.getItem(KEYS_STORAGE_KEY) || "0", 10) || 0;
-      } catch (_) {
-        return 0;
-      }
+      return 0;
     }
 
-    _saveKeys() {
-      try {
-        localStorage.setItem(KEYS_STORAGE_KEY, String(this.keys));
-      } catch (_) {}
-    }
+    _saveKeys() {}
 
     _loadRankRP() {
-      try {
-        return parseInt(localStorage.getItem(RANK_RP_KEY) || "0", 10) || 0;
-      } catch (_) {
-        return 0;
-      }
+      return 0;
     }
 
-    _saveRankRP() {
-      try {
-        localStorage.setItem(RANK_RP_KEY, String(Math.max(0, Math.round(this.rankRP))));
-      } catch (_) {}
-    }
+    _saveRankRP() {}
 
     addRankRP(delta) {
       this.rankRP = Math.max(0, Math.round((this.rankRP || 0) + delta));
@@ -167,24 +143,10 @@ window.KosharyShop.SuperFeatures = (function () {
     }
 
     _loadXP() {
-      try {
-        const raw = localStorage.getItem(XP_STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && typeof parsed === "object") {
-          return {
-            level: Math.max(1, Number(parsed.level) || 1),
-            xp: Math.max(0, Number(parsed.xp) || 0),
-          };
-        }
-      } catch (_) {}
       return { level: 1, xp: 0 };
     }
 
-    _saveXP() {
-      try {
-        localStorage.setItem(XP_STORAGE_KEY, JSON.stringify({ level: this.level, xp: this.xp }));
-      } catch (_) {}
-    }
+    _saveXP() {}
 
     serializeXP() {
       return { level: this.level || 1, xp: this.xp || 0 };
@@ -249,21 +211,10 @@ window.KosharyShop.SuperFeatures = (function () {
     }
 
     _loadDailyLogin() {
-      try {
-        const raw = localStorage.getItem(DAILY_LOGIN_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        if (parsed && typeof parsed === "object") {
-          return { lastDate: parsed.lastDate || "", streak: Math.max(0, Number(parsed.streak) || 0) };
-        }
-      } catch (_) {}
       return { lastDate: "", streak: 0 };
     }
 
-    _saveDailyLogin() {
-      try {
-        localStorage.setItem(DAILY_LOGIN_KEY, JSON.stringify(this.dailyLogin));
-      } catch (_) {}
-    }
+    _saveDailyLogin() {}
 
     serializeDailyLogin() {
       return {
@@ -317,19 +268,26 @@ window.KosharyShop.SuperFeatures = (function () {
     }
 
     _loadQuests() {
-      try {
-        const raw = localStorage.getItem(QUESTS_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) {
-        return [];
-      }
+      return [];
     }
 
-    _saveQuests() {
-      try {
-        localStorage.setItem(QUESTS_KEY, JSON.stringify(this.claimedQuests));
-      } catch (_) {}
+    _saveQuests() {}
+
+    serializeMeta() {
+      return {
+        keys: this.keys || 0,
+        rankRP: this.rankRP || 0,
+        goldenBest: this.goldenBest || 0,
+        claimedQuests: Array.isArray(this.claimedQuests) ? [...this.claimedQuests] : [],
+      };
+    }
+
+    hydrateMeta(data) {
+      if (!data || typeof data !== "object") return;
+      this.keys = Math.max(0, Number(data.keys) || 0);
+      this.rankRP = Math.max(0, Number(data.rankRP) || 0);
+      this.goldenBest = Math.max(0, Number(data.goldenBest) || 0);
+      this.claimedQuests = Array.isArray(data.claimedQuests) ? [...data.claimedQuests] : [];
     }
 
     getQuestProgress(qId, game, features, expansion) {

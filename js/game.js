@@ -847,6 +847,7 @@ window.KosharyShop = window.KosharyShop || {};
       features: features.serializeSave(),
       dailyLogin: superFx.serializeDailyLogin(),
       xpLevel: superFx.serializeXP(),
+      superMeta: superFx.serializeMeta(),
       ads: Ads ? Ads.serialize() : undefined,
     };
   }
@@ -880,6 +881,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (data.xpLevel) {
       superFx.hydrateXP(data.xpLevel);
+    }
+    if (data.superMeta) {
+      superFx.hydrateMeta(data.superMeta);
     }
     if (data.ads && Ads) {
       Ads.hydrate(data.ads);
@@ -1126,36 +1130,22 @@ window.KosharyShop = window.KosharyShop || {};
     renderCartsUI();
   }
 
+  function clearLocalDeviceSaves() {
+    try {
+      const keep = new Set(["ostaKosharyCloudSession_v1", "ostaKosharyLang", DEVICE_KEY]);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("ostaKoshary") && !keep.has(k)) {
+          localStorage.removeItem(k);
+        }
+      }
+    } catch (_) {}
+  }
+
   function saveProgress() {
     if (coop && coop.role === "guest") return;
     try {
       const payload = buildSavePayload();
-      if (coop && coop.role === "host") {
-        localStorage.setItem(COOP_SAVE_KEY, JSON.stringify(payload));
-        const store = loadCartStore();
-        const active = getActiveCartMeta(store);
-        if (active && active.mode === "coop") {
-          active.name = (features.cartName && features.cartName.trim()) || active.name || "";
-          active.day = game.day;
-          active.wallet = game.wallet;
-          active.updatedAt = Date.now();
-          active.data = payload;
-          saveCartStore(store);
-        }
-        return;
-      }
-      const store = loadCartStore();
-      const active = getActiveCartMeta(store);
-      if (active) {
-        active.name = (features.cartName && features.cartName.trim()) || active.name || "";
-        active.day = game.day;
-        active.wallet = game.wallet;
-        active.updatedAt = Date.now();
-        active.data = payload;
-      }
-      saveCartStore(store);
-      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-      localStorage.setItem(BEST_KEY, String(game.bestCash));
       if (cloudAccounts && cloudAccounts.user) {
         cloudAccounts.saveToCloud(payload).catch(() => {});
       }
@@ -1165,12 +1155,13 @@ window.KosharyShop = window.KosharyShop || {};
         game.totalCash > 0 ||
         Object.values(game.upgrades).some((v) => v > 0);
     } catch (_) {
-      // Ignore storage quota/privacy-mode errors gracefully
+      // Ignore storage errors gracefully
     }
   }
 
   function loadProgress() {
-    // Reset in-memory solo defaults before hydrating active cart
+    clearLocalDeviceSaves();
+    // Reset in-memory solo defaults; progress comes from Cloud Save when logged in
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
@@ -1192,24 +1183,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.hasSavedRun = false;
     supply.reset();
     features.cartName = "";
-
-    try {
-      const scopedBest = Number(localStorage.getItem(BEST_KEY) || 0);
-      const legacyBest = Number(localStorage.getItem("ostaKosharyBestCash") || 0);
-      game.bestCash = Math.max(scopedBest, legacyBest);
-
-      const store = loadCartStore();
-      const active = getActiveCartMeta(store);
-      const data = active && active.data;
-      if (!data || typeof data !== "object") {
-        counter.syncUpgradeLevels(game.upgrades);
-        return;
-      }
-      applySavePayload(data);
-      game.dayStartWallet = game.wallet;
-    } catch (_) {
-      // Corrupt save fallback
-    }
+    counter.syncUpgradeLevels(game.upgrades);
   }
 
   /** Initializes a Co-op room session (loads separate Co-op save or starts fresh) without touching Solo carts. */
@@ -4667,6 +4641,19 @@ window.KosharyShop = window.KosharyShop || {};
   function openAccountModal() {
     if (!accountOverlay) return;
     renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
     showOverlay(accountOverlay);
   }
   if (accountBtn && accountOverlay) {
@@ -4692,6 +4679,19 @@ window.KosharyShop = window.KosharyShop || {};
         );
         soundFX.playUpgrade();
         renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4716,6 +4716,19 @@ window.KosharyShop = window.KosharyShop || {};
         }
         soundFX.playUpgrade();
         renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4772,6 +4785,19 @@ window.KosharyShop = window.KosharyShop || {};
         if (accAddFriendInput) accAddFriendInput.value = "";
         soundFX.playUpgrade();
         renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4782,9 +4808,35 @@ window.KosharyShop = window.KosharyShop || {};
       if (!cloudAccounts) return;
       cloudAccounts.logout();
       renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
     });
   }
   renderAccountModal();
+  if (cloudAccounts && cloudAccounts.user) {
+    cloudAccounts.loadFromCloud().then((data) => {
+      if (data && Object.keys(data).length > 0) {
+        applySavePayload(data);
+        updateSummaryChip();
+        renderSidePanel();
+        syncRankBadge();
+        syncXpPill();
+        syncChestBtn();
+        syncStartButtonLabel();
+      }
+    }).catch(() => {});
+  }
   if (quickChangeBtn) {
     quickChangeBtn.addEventListener("click", () => {
       if (features.claimQuickChange(game, soundFX, particles, view.isPortrait)) {
