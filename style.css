@@ -2170,3 +2170,102 @@ body {
   font-size: 0.74rem;
   cursor: pointer;
 }
+
+/* Animated Mystery Chest Modal */
+.chest-card {
+  max-width: 420px;
+  background: radial-gradient(circle at top, #fffbeb, #fef3c7 60%, #fde68a);
+  overflow: hidden;
+}
+
+.chest-stage {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  margin: 8px auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chest-rays {
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.45) 0deg 20deg,
+    transparent 20deg 45deg,
+    rgba(251, 191, 36, 0.45) 45deg 65deg,
+    transparent 65deg 90deg,
+    rgba(251, 191, 36, 0.45) 90deg 110deg,
+    transparent 110deg 135deg,
+    rgba(251, 191, 36, 0.45) 135deg 155deg,
+    transparent 155deg 180deg,
+    rgba(251, 191, 36, 0.45) 180deg 200deg,
+    transparent 200deg 225deg,
+    rgba(251, 191, 36, 0.45) 225deg 245deg,
+    transparent 245deg 270deg,
+    rgba(251, 191, 36, 0.45) 270deg 290deg,
+    transparent 290deg 315deg,
+    rgba(251, 191, 36, 0.45) 315deg 335deg,
+    transparent 335deg 360deg
+  );
+  animation: raysSpin 8s linear infinite;
+  pointer-events: none;
+}
+
+.chest-icon {
+  position: relative;
+  z-index: 2;
+  font-size: 5rem;
+  line-height: 1;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.25));
+  animation: chestFloat 2.2s ease-in-out infinite;
+  user-select: none;
+}
+
+.chest-stage.is-shaking .chest-icon {
+  animation: chestShake 0.14s ease-in-out infinite;
+}
+
+.chest-stage.is-opened .chest-icon {
+  animation: chestBurst 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+.chest-reward-box {
+  background: #ffffff;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 8px 0 12px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #047857;
+  box-shadow: 0 4px 0 var(--ink);
+  animation: chestBurst 0.45s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+@keyframes raysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes chestFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+
+@keyframes chestShake {
+  0% { transform: rotate(-7deg) scale(1.08); }
+  25% { transform: rotate(7deg) scale(1.14); }
+  50% { transform: rotate(-9deg) scale(1.1); }
+  75% { transform: rotate(9deg) scale(1.16); }
+  100% { transform: rotate(-7deg) scale(1.08); }
+}
+
+@keyframes chestBurst {
+  0% { transform: scale(0.45); opacity: 0.4; }
+  65% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}

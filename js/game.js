@@ -4143,8 +4143,39 @@ window.KosharyShop = window.KosharyShop || {};
   }
   syncChestBtn();
 
+  const chestOverlay = document.getElementById("chestOverlay");
+  const chestStage = document.getElementById("chestStage");
+  const chestIcon = document.getElementById("chestIcon");
+  const chestSub = document.getElementById("chestSub");
+  const chestRewardBox = document.getElementById("chestRewardBox");
+  const chestOpenActionBtn = document.getElementById("chestOpenActionBtn");
+  const chestCloseBtn = document.getElementById("chestCloseBtn");
+  let chestAnimating = false;
+
+  function renderChestModal() {
+    const rtl = I18n.isRTL();
+    const k = superFx.keys || 0;
+    if (chestStage) chestStage.classList.remove("is-shaking", "is-opened");
+    if (chestIcon) chestIcon.textContent = "🧰";
+    if (chestRewardBox) chestRewardBox.hidden = true;
+    if (chestSub) {
+      chestSub.textContent = k >= 3
+        ? (rtl ? `معاك ${k} مفاتيح 🔑 — جاهز لفتح الصندوق!` : `You have ${k} keys 🔑 — Ready to open!`)
+        : (rtl ? `معاك ${k}/3 مفاتيح 🔑 — اجمع 3 مفاتيح من الكومبو ×5 والمهام!` : `You have ${k}/3 keys 🔑 — Earn keys from 5x Combos & Quests!`);
+    }
+    if (chestOpenActionBtn) {
+      chestOpenActionBtn.disabled = k < 3 || chestAnimating;
+      chestOpenActionBtn.textContent = rtl ? `🔓 افتح الصندوق! (3 🔑)` : `🔓 Open Chest! (3 🔑)`;
+    }
+  }
+
   if (openChestBtn) {
     openChestBtn.addEventListener("click", () => {
+      if (chestOverlay) {
+        renderChestModal();
+        showOverlay(chestOverlay);
+        return;
+      }
       if (superFx.keys < 3) {
         particles.addReaction(
           512,
@@ -4164,6 +4195,55 @@ window.KosharyShop = window.KosharyShop || {};
         syncChestBtn();
         particles.addReaction(512, 140, rewardMsg, "#38d399", 1.22);
       }
+    });
+  }
+
+  if (chestOpenActionBtn) {
+    chestOpenActionBtn.addEventListener("click", () => {
+      if (chestAnimating || (superFx.keys || 0) < 3) return;
+      chestAnimating = true;
+      chestOpenActionBtn.disabled = true;
+      if (chestRewardBox) chestRewardBox.hidden = true;
+      if (chestStage) {
+        chestStage.classList.remove("is-opened");
+        chestStage.classList.add("is-shaking");
+      }
+      soundFX.playClick();
+      setTimeout(() => {
+        if (chestStage) {
+          chestStage.classList.remove("is-shaking");
+          chestStage.classList.add("is-opened");
+        }
+        if (chestIcon) chestIcon.textContent = "🎉";
+        const rewardMsg = superFx.openKeyChest(game, features, expansion, I18n.isRTL());
+        if (rewardMsg) {
+          soundFX.playUpgrade();
+          saveProgress();
+          updateSummaryChip();
+          renderSidePanel();
+          syncChestBtn();
+          syncRankBadge();
+          if (chestRewardBox) {
+            chestRewardBox.textContent = rewardMsg;
+            chestRewardBox.hidden = false;
+          }
+          const rtl = I18n.isRTL();
+          const rem = superFx.keys || 0;
+          if (chestSub) {
+            chestSub.textContent = rtl ? `المفاتيح المتبقية: ${rem} 🔑` : `Remaining keys: ${rem} 🔑`;
+          }
+          chestOpenActionBtn.disabled = rem < 3;
+          chestOpenActionBtn.textContent = rtl ? `🔄 افتح صندوق تاني (3 🔑)` : `🔄 Open Another (3 🔑)`;
+        }
+        chestAnimating = false;
+      }, 850);
+    });
+  }
+
+  if (chestCloseBtn) {
+    chestCloseBtn.addEventListener("click", () => {
+      chestAnimating = false;
+      closeModalToCurrentState();
     });
   }
 
