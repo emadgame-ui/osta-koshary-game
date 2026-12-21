@@ -14,6 +14,11 @@ window.KosharyShop.CloudAccounts = (function () {
     return `OK-${num}`;
   }
 
+  function generateRecoveryCode() {
+    const num = Math.floor(100000 + Math.random() * 900000);
+    return `REC-${num}`;
+  }
+
   function simpleHash(str) {
     let h = 2166136261;
     for (let i = 0; i < str.length; i++) {
@@ -99,6 +104,8 @@ window.KosharyShop.CloudAccounts = (function () {
       }
       const passHash = simpleHash(pass);
       const friendId = generateFriendId();
+      const recoveryCode = generateRecoveryCode();
+      const savePayload = { ...(initialSave || {}), _recoveryCode: recoveryCode };
 
       if (this.isCloudConfigured()) {
         const existing = await this._sbFetch(
@@ -114,7 +121,7 @@ window.KosharyShop.CloudAccounts = (function () {
             username: cleanName,
             password_hash: passHash,
             friend_id: friendId,
-            save_data: initialSave || {},
+            save_data: savePayload,
             friends: [],
           }),
         });
@@ -123,6 +130,7 @@ window.KosharyShop.CloudAccounts = (function () {
           id: row.id,
           username: row.username,
           friendId: row.friend_id,
+          recoveryCode,
           friends: Array.isArray(row.friends) ? row.friends : [],
         };
         this._saveSession();
@@ -137,7 +145,8 @@ window.KosharyShop.CloudAccounts = (function () {
         username: cleanName,
         passwordHash: passHash,
         friendId,
-        saveData: initialSave || null,
+        recoveryCode,
+        saveData: savePayload,
         friends: [],
       };
       this._saveLocalUsers(users);
@@ -145,6 +154,7 @@ window.KosharyShop.CloudAccounts = (function () {
         id: users[key].id,
         username: cleanName,
         friendId,
+        recoveryCode,
         friends: [],
       };
       this._saveSession();
@@ -163,10 +173,12 @@ window.KosharyShop.CloudAccounts = (function () {
         if (!row || row.password_hash !== passHash) {
           throw new Error("اسم المستخدم أو كلمة السر غير صحيحة.");
         }
+        const recCode = (row.save_data && row.save_data._recoveryCode) || generateRecoveryCode();
         this.user = {
           id: row.id,
           username: row.username,
           friendId: row.friend_id,
+          recoveryCode: recCode,
           friends: Array.isArray(row.friends) ? row.friends : [],
         };
         this._saveSession();
@@ -182,6 +194,7 @@ window.KosharyShop.CloudAccounts = (function () {
         id: rec.id,
         username: rec.username,
         friendId: rec.friendId,
+        recoveryCode: rec.recoveryCode || (rec.saveData && rec.saveData._recoveryCode) || "",
         friends: Array.isArray(rec.friends) ? rec.friends : [],
       };
       this._saveSession();
@@ -193,22 +206,23 @@ window.KosharyShop.CloudAccounts = (function () {
       this._saveSession();
     }
 
-    async resetPassword(username, friendIdInput, newPassword) {
+    async resetPassword(username, recoveryInput, newPassword) {
       const cleanName = String(username || "").trim();
-      const targetId = String(friendIdInput || "").trim().toUpperCase();
+      const recCode = String(recoveryInput || "").trim().toUpperCase();
       const pass = String(newPassword || "");
-      if (cleanName.length < 3 || !/^OK-\d{6}$/.test(targetId) || pass.length < 4) {
-        throw new Error("تأكد من اسم المستخدم، صيغة الـ ID (OK-123456)، وكلمة سر جديدة (4 أحرف على الأقل).");
+      if (cleanName.length < 3 || !/^REC-\d{6}$/.test(recCode) || pass.length < 4) {
+        throw new Error("تأكد من اسم المستخدم، كود الاسترجاع السري (REC-123456)، وكلمة سر جديدة (4 أحرف على الأقل).");
       }
       const passHash = simpleHash(pass);
 
       if (this.isCloudConfigured()) {
         const rows = await this._sbFetch(
-          `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&friend_id=eq.${encodeURIComponent(targetId)}&select=id`
+          `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&select=id,save_data`
         );
         const row = Array.isArray(rows) ? rows[0] : null;
-        if (!row) {
-          throw new Error("اسم المستخدم أو الـ Friend ID غير متطابقين.");
+        const storedRec = row && row.save_data ? String(row.save_data._recoveryCode || "").toUpperCase() : "";
+        if (!row || !storedRec || storedRec !== recCode) {
+          throw new Error("اسم المستخدم أو كود الاسترجاع السري غير صحيح.");
         }
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
           method: "PATCH",
@@ -222,8 +236,9 @@ window.KosharyShop.CloudAccounts = (function () {
 
       const users = this._loadLocalUsers();
       const rec = users[cleanName.toLowerCase()];
-      if (!rec || rec.friendId !== targetId) {
-        throw new Error("اسم المستخدم أو الـ Friend ID غير متطابقين.");
+      const storedRec = rec ? String(rec.recoveryCode || (rec.saveData && rec.saveData._recoveryCode) || "").toUpperCase() : "";
+      if (!rec || !storedRec || storedRec !== recCode) {
+        throw new Error("اسم المستخدم أو كود الاسترجاع السري غير صحيح.");
       }
       rec.passwordHash = passHash;
       this._saveLocalUsers(users);
@@ -236,14 +251,21 @@ window.KosharyShop.CloudAccounts = (function () {
       if (!force && now - this._lastCloudSyncAt < 8000) return false;
       this._lastCloudSyncAt = now;
 
+      const body = {
+        friends: this.user.friends || [],
+        updated_at: new Date().toISOString(),
+      };
+      if (saveData && typeof saveData === "object") {
+        body.save_data = {
+          ...saveData,
+          _recoveryCode: this.user.recoveryCode || saveData._recoveryCode || generateRecoveryCode(),
+        };
+      }
+
       if (this.isCloudConfigured()) {
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(this.user.id)}`, {
           method: "PATCH",
-          body: JSON.stringify({
-            save_data: saveData,
-            friends: this.user.friends || [],
-            updated_at: new Date().toISOString(),
-          }),
+          body: JSON.stringify(body),
         });
         return true;
       }
@@ -251,11 +273,26 @@ window.KosharyShop.CloudAccounts = (function () {
       const users = this._loadLocalUsers();
       const rec = users[this.user.username.toLowerCase()];
       if (rec) {
-        rec.saveData = saveData;
+        if (body.save_data) rec.saveData = body.save_data;
         rec.friends = this.user.friends || [];
         this._saveLocalUsers(users);
       }
       return true;
+    }
+
+    async refreshFriends() {
+      if (!this.user) return [];
+      if (this.isCloudConfigured()) {
+        const rows = await this._sbFetch(
+          `osta_accounts?id=eq.${encodeURIComponent(this.user.id)}&select=friends`
+        );
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (row && Array.isArray(row.friends)) {
+          this.user.friends = row.friends;
+          this._saveSession();
+        }
+      }
+      return this.user.friends || [];
     }
 
     async loadFromCloud() {
@@ -293,22 +330,88 @@ window.KosharyShop.CloudAccounts = (function () {
       let foundName = "";
       if (this.isCloudConfigured()) {
         const rows = await this._sbFetch(
-          `osta_accounts?friend_id=eq.${encodeURIComponent(targetId)}&select=username,friend_id`
+          `osta_accounts?friend_id=eq.${encodeURIComponent(targetId)}&select=id,username,friend_id,friends`
         );
         const row = Array.isArray(rows) ? rows[0] : null;
         if (!row) throw new Error("مفيش لاعب بالـ ID ده.");
         foundName = row.username;
+
+        // Send incoming pending request to target player
+        const targetFriends = Array.isArray(row.friends) ? row.friends : [];
+        if (!targetFriends.some((f) => f.friendId === this.user.friendId)) {
+          targetFriends.push({
+            friendId: this.user.friendId,
+            username: this.user.username,
+            status: "pending_in",
+          });
+          await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ friends: targetFriends }),
+          });
+        }
       } else {
         const users = this._loadLocalUsers();
         const match = Object.values(users).find((u) => u.friendId === targetId);
         foundName = match ? match.username : `أسطى (${targetId})`;
+        if (match) {
+          match.friends = Array.isArray(match.friends) ? match.friends : [];
+          if (!match.friends.some((f) => f.friendId === this.user.friendId)) {
+            match.friends.push({
+              friendId: this.user.friendId,
+              username: this.user.username,
+              status: "pending_in",
+            });
+            this._saveLocalUsers(users);
+          }
+        }
       }
 
-      const nextFriends = [...currentFriends, { friendId: targetId, username: foundName }];
+      const nextFriends = [
+        ...currentFriends,
+        { friendId: targetId, username: foundName, status: "pending_out" },
+      ];
       this.user.friends = nextFriends;
       this._saveSession();
       await this.saveToCloud(null, true).catch(() => {});
       return nextFriends;
+    }
+
+    async respondFriendRequest(targetFriendId, accept) {
+      if (!this.user) return [];
+      const list = Array.isArray(this.user.friends) ? [...this.user.friends] : [];
+      const idx = list.findIndex((f) => f.friendId === targetFriendId);
+      if (idx === -1) return list;
+
+      if (accept) {
+        list[idx] = { ...list[idx], status: "accepted" };
+      } else {
+        list.splice(idx, 1);
+      }
+      this.user.friends = list;
+      this._saveSession();
+      await this.saveToCloud(null, true).catch(() => {});
+
+      if (this.isCloudConfigured()) {
+        const rows = await this._sbFetch(
+          `osta_accounts?friend_id=eq.${encodeURIComponent(targetFriendId)}&select=id,friends`
+        );
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (row) {
+          let otherList = Array.isArray(row.friends) ? [...row.friends] : [];
+          if (accept) {
+            const oIdx = otherList.findIndex((f) => f.friendId === this.user.friendId);
+            if (oIdx !== -1) otherList[oIdx] = { ...otherList[oIdx], status: "accepted" };
+            else otherList.push({ friendId: this.user.friendId, username: this.user.username, status: "accepted" });
+          } else {
+            otherList = otherList.filter((f) => f.friendId !== this.user.friendId);
+          }
+          await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ friends: otherList }),
+          });
+        }
+      }
+      return list;
     }
   }
 

@@ -4611,6 +4611,8 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (accDisplayUsername) accDisplayUsername.textContent = `👤 ${u.username}`;
     if (accFriendIdText) accFriendIdText.textContent = u.friendId;
+    const accRecoveryCodeText = document.getElementById("accRecoveryCodeText");
+    if (accRecoveryCodeText) accRecoveryCodeText.textContent = u.recoveryCode || "—";
     setAccountStatus(
       cloudLive ? `☁️ متصل بالسحابة (${u.friendId})` : `✅ مسجل (${u.friendId}) — الحفظ جاهز`,
       false
@@ -4619,15 +4621,55 @@ window.KosharyShop = window.KosharyShop || {};
       const friends = Array.isArray(u.friends) ? u.friends : [];
       accFriendsList.innerHTML = friends.length === 0
         ? `<div style="font-size:0.78rem;color:#5b3a22;text-align:center;">لا يوجد أصدقاء مضافون بعد.</div>`
-        : friends.map((f) => `
-            <div class="supply-card">
-              <div class="supply-card-info">
-                <strong>🤝 ${f.username}</strong>
-                <span style="direction:ltr;">ID: ${f.friendId}</span>
+        : friends.map((f) => {
+            const st = f.status || "accepted";
+            if (st === "pending_in") {
+              return `
+                <div class="supply-card needs-restock">
+                  <div class="supply-card-info">
+                    <strong>📩 طلب صداقة من: ${f.username}</strong>
+                    <span style="direction:ltr;">ID: ${f.friendId}</span>
+                  </div>
+                  <div style="display:flex;gap:4px;">
+                    <button type="button" class="buy-btn supply-order-btn" data-accept-friend="${f.friendId}">✅ قبول</button>
+                    <button type="button" class="danger-btn supply-order-btn" data-decline-friend="${f.friendId}">❌</button>
+                  </div>
+                </div>
+              `;
+            }
+            if (st === "pending_out") {
+              return `
+                <div class="supply-card">
+                  <div class="supply-card-info">
+                    <strong>⏳ ${f.username}</strong>
+                    <span>في انتظار موافقته (${f.friendId})</span>
+                  </div>
+                </div>
+              `;
+            }
+            return `
+              <div class="supply-card status-ok">
+                <div class="supply-card-info">
+                  <strong>🤝 ${f.username}</strong>
+                  <span style="direction:ltr;">ID: ${f.friendId}</span>
+                </div>
+                <button type="button" class="ui-btn" data-invite-friend="${f.friendId}">🎮 تعاوني</button>
               </div>
-              <button type="button" class="ui-btn" data-invite-friend="${f.friendId}">🎮 تعاوني</button>
-            </div>
-          `).join("");
+            `;
+          }).join("");
+      accFriendsList.querySelectorAll("[data-accept-friend]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await cloudAccounts.respondFriendRequest(btn.getAttribute("data-accept-friend"), true);
+          soundFX.playUpgrade();
+          renderAccountModal();
+        });
+      });
+      accFriendsList.querySelectorAll("[data-decline-friend]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          await cloudAccounts.respondFriendRequest(btn.getAttribute("data-decline-friend"), false);
+          renderAccountModal();
+        });
+      });
       accFriendsList.querySelectorAll("[data-invite-friend]").forEach((btn) => {
         btn.addEventListener("click", () => {
           openCoopModal("hub");
@@ -4642,6 +4684,9 @@ window.KosharyShop = window.KosharyShop || {};
     if (!accountOverlay) return;
     renderAccountModal();
     showOverlay(accountOverlay);
+    if (cloudAccounts && cloudAccounts.user) {
+      cloudAccounts.refreshFriends().then(() => renderAccountModal()).catch(() => {});
+    }
   }
   if (accountBtn && accountOverlay) {
     accountBtn.addEventListener("click", openAccountModal);

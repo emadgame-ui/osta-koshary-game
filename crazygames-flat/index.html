@@ -187,9 +187,9 @@
               </div>
               <button id="accForgotToggleBtn" class="ui-btn" type="button" style="width:100%;justify-content:center;margin-top:6px;">🔄 نسيت كلمة السر؟</button>
               <div id="accResetBox" hidden style="margin-top:8px;padding:10px;border-radius:12px;background:#f5e6cc;border:2px solid var(--ink);display:flex;flex-direction:column;gap:6px;">
-                <strong style="font-size:0.84rem;">🔄 استعادة كلمة السر عبر الـ Friend ID</strong>
+                <strong style="font-size:0.84rem;">🔄 استعادة كلمة السر بكود الاسترجاع السري</strong>
                 <input id="accResetUsernameInput" class="coop-input small-input" type="text" maxlength="24" placeholder="اسم المستخدم" />
-                <input id="accResetFriendIdInput" class="coop-input small-input" type="text" maxlength="12" placeholder="الـ Friend ID (مثال: OK-482910)" style="direction:ltr;" />
+                <input id="accResetFriendIdInput" class="coop-input small-input" type="text" maxlength="12" placeholder="كود الاسترجاع السري (REC-123456)" style="direction:ltr;" />
                 <input id="accResetNewPassInput" class="coop-input small-input" type="password" maxlength="32" placeholder="كلمة السر الجديدة" />
                 <div class="card-actions">
                   <button id="accResetSubmitBtn" class="primary-btn" type="button">✅ تغيير كلمة السر</button>
@@ -202,6 +202,7 @@
                 <div class="supply-card-info">
                   <strong id="accDisplayUsername">👤 أسطى</strong>
                   <span>الـ ID الخاص بك: <strong id="accFriendIdText" style="direction:ltr;display:inline-block;">OK-000000</strong></span>
+                  <span style="color:#b45309;">🔒 كود الاسترجاع السري: <strong id="accRecoveryCodeText" style="direction:ltr;display:inline-block;">REC-000000</strong></span>
                 </div>
                 <button id="accCopyIdBtn" class="buy-btn supply-order-btn" type="button">📋 نسخ ID</button>
               </div>
@@ -802,8 +803,8 @@
   <script defer src="./shop.js?v=20261220i"></script>
   <script defer src="./coop.js?v=20261220i"></script>
   <script defer src="./ads.js?v=20261220i"></script>
-  <script defer src="./cloud_accounts.js?v=20261221ad"></script>
-  <script defer src="./game.js?v=20261221ad"></script>
+  <script defer src="./cloud_accounts.js?v=20261221ae"></script>
+  <script defer src="./game.js?v=20261221ae"></script>
 </body>
 
 </html>
