@@ -4420,8 +4420,17 @@ window.KosharyShop = window.KosharyShop || {};
       }
     });
   }
+  function closeModalToCurrentState() {
+    if (game.state === STATE.MENU) showOverlay(startOverlay);
+    else if (game.state === STATE.DAY_COMPLETE) showOverlay(dayCompleteOverlay);
+    else if (game.state === STATE.SHOP) showOverlay(shopOverlay);
+    else if (game.state === STATE.PAUSED) showOverlay(pauseOverlay);
+    else if (game.state === STATE.GAME_OVER) showOverlay(gameOverOverlay);
+    else showOverlay(null);
+  }
+
   if (featuresCloseBtn) {
-    featuresCloseBtn.addEventListener("click", () => showOverlay(null));
+    featuresCloseBtn.addEventListener("click", closeModalToCurrentState);
   }
   const achievementsBtn = document.getElementById("achievementsBtn");
   const achievementsOverlay = document.getElementById("achievementsOverlay");
@@ -4433,7 +4442,7 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
   if (achievementsCloseBtn) {
-    achievementsCloseBtn.addEventListener("click", () => showOverlay(null));
+    achievementsCloseBtn.addEventListener("click", closeModalToCurrentState);
   }
   if (quickChangeBtn) {
     quickChangeBtn.addEventListener("click", () => {
