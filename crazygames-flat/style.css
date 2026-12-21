@@ -1642,20 +1642,73 @@ body {
 }
 
 @media (max-height: 620px) and (orientation: landscape) {
+  .supply-phone-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    padding: 8px;
+  }
+
   .phone-device-card {
-    width: min(500px, 94vw);
+    width: min(760px, 96vw);
     height: 94dvh;
     max-height: 94dvh;
     padding: 8px 12px 10px;
-    gap: 6px;
+    gap: 5px;
+    border-radius: 18px;
   }
 
   .phone-notch {
     display: none;
   }
 
+  .phone-header {
+    padding-bottom: 4px;
+  }
+
+  .phone-header h3 {
+    font-size: 0.94rem;
+  }
+
+  .supply-deliveries-box {
+    max-height: 58px;
+    overflow-y: auto;
+  }
+
+  .supply-ad-btn {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+
+  .supply-tab {
+    padding: 4px 6px;
+    font-size: 0.76rem;
+    min-height: 32px;
+  }
+
   .supply-phone-list {
-    min-height: 110px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    align-content: start;
+    min-height: 150px;
+  }
+
+  .supply-missing-banner {
+    grid-column: 1 / -1;
+    padding: 6px 8px;
+    font-size: 0.75rem;
+  }
+
+  .supply-card {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .supply-order-btn {
+    min-height: 34px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
   }
 }
 

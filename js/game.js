@@ -838,6 +838,7 @@ window.KosharyShop = window.KosharyShop || {};
       stock: counter.getStockSnapshot(),
       deliveries: supply.serialize(),
       features: features.serializeSave(),
+      dailyLogin: superFx.serializeDailyLogin(),
       ads: Ads ? Ads.serialize() : undefined,
     };
   }
@@ -864,6 +865,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (data.features) {
       features.hydrateSave(data.features);
+    }
+    if (data.dailyLogin) {
+      superFx.hydrateDailyLogin(data.dailyLogin);
     }
     if (data.ads && Ads) {
       Ads.hydrate(data.ads);

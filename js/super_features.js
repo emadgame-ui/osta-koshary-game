@@ -188,6 +188,25 @@ window.KosharyShop.SuperFeatures = (function () {
       } catch (_) {}
     }
 
+    serializeDailyLogin() {
+      return {
+        lastDate: (this.dailyLogin && this.dailyLogin.lastDate) || "",
+        streak: Math.max(0, Number(this.dailyLogin && this.dailyLogin.streak) || 0),
+      };
+    }
+
+    hydrateDailyLogin(data) {
+      if (!data || typeof data !== "object") return;
+      const incomingStreak = Math.max(0, Number(data.streak) || 0);
+      const incomingDate = typeof data.lastDate === "string" ? data.lastDate : "";
+      const curStreak = Math.max(0, Number(this.dailyLogin && this.dailyLogin.streak) || 0);
+      const curDate = (this.dailyLogin && this.dailyLogin.lastDate) || "";
+      if (incomingStreak > curStreak || (incomingStreak === curStreak && incomingDate > curDate)) {
+        this.dailyLogin = { lastDate: incomingDate, streak: incomingStreak };
+        this._saveDailyLogin();
+      }
+    }
+
     _todayKey() {
       const d = new Date();
       const m = String(d.getMonth() + 1).padStart(2, "0");
