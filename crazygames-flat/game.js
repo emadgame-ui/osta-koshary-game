@@ -839,6 +839,7 @@ window.KosharyShop = window.KosharyShop || {};
       deliveries: supply.serialize(),
       features: features.serializeSave(),
       dailyLogin: superFx.serializeDailyLogin(),
+      xpLevel: superFx.serializeXP(),
       ads: Ads ? Ads.serialize() : undefined,
     };
   }
@@ -868,6 +869,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (data.dailyLogin) {
       superFx.hydrateDailyLogin(data.dailyLogin);
+    }
+    if (data.xpLevel) {
+      superFx.hydrateXP(data.xpLevel);
     }
     if (data.ads && Ads) {
       Ads.hydrate(data.ads);
@@ -1964,7 +1968,12 @@ window.KosharyShop = window.KosharyShop || {};
       }
       if (changed && coop.role === "host") coop.send({ type: "sfx", method: "playBowlPlace" });
     } else if (action.type === "wash_bowl") {
-      changed = counter.washDirtyBowl(soundFX, particles);
+      const washRes = counter.washDirtyBowl(soundFX, particles);
+      changed = Boolean(washRes);
+      if (washRes === "completed") {
+        superFx.addXP(5, game, particles, soundFX, view.isPortrait);
+        syncXpPill();
+      }
     } else if (action.type === "select_slot") {
       if (action.slotIndex >= 0 && action.slotIndex < counter.slots.length) {
         counter.activeSlotIndex = action.slotIndex;
@@ -2875,6 +2884,8 @@ window.KosharyShop = window.KosharyShop || {};
         }
       }
       superFx.onServe(I18n.isRTL(), game, particles, soundFX);
+      superFx.addXP(15, game, particles, soundFX, view.isPortrait);
+      syncXpPill();
       if (game.combo > 0 && game.combo % 10 === 0) {
         superFx.addRankRP(5);
         syncRankBadge();
@@ -2960,6 +2971,8 @@ window.KosharyShop = window.KosharyShop || {};
 
     if (result.accurate) {
       const earned = awardSuccessfulServe(result.earned);
+      superFx.addXP(25, game, particles, soundFX, view.isPortrait);
+      syncXpPill();
       helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
       const rx = result.x || 512;
       const ry = (result.y || 320) - 135;
@@ -4108,6 +4121,17 @@ window.KosharyShop = window.KosharyShop || {};
   }
   syncRankBadge();
 
+  const xpLevelPill = document.getElementById("xpLevelPill");
+  function syncXpPill() {
+    if (!xpLevelPill) return;
+    const lvl = superFx.level || 1;
+    const xp = superFx.xp || 0;
+    const need = superFx.getXpNeeded(lvl);
+    const rtl = I18n.isRTL();
+    xpLevelPill.textContent = rtl ? `⭐ مستوى ${lvl} (${xp}/${need} XP)` : `⭐ Lv.${lvl} (${xp}/${need} XP)`;
+  }
+  syncXpPill();
+
   const openChestBtn = document.getElementById("openChestBtn");
   function syncChestBtn() {
     if (!openChestBtn) return;
@@ -4519,8 +4543,20 @@ window.KosharyShop = window.KosharyShop || {};
         : Math.max(0, Math.min(1, 1 - game.dayTimeLeft / Math.max(1, totalDur)));
 
     counter.update(dt, soundFX, particles);
-    if (((game.upgrades.aiRoboChef || 0) > 0 || (game.upgrades.quantumKitchen || 0) > 0) && counter.dirtyBowls > 0 && counter.cleanBowls <= 2) {
-      counter.washDirtyBowl(soundFX, particles);
+    if (counter.dirtyBowls > 0) {
+      if ((game.upgrades.aiRoboChef || 0) > 0 || (game.upgrades.quantumKitchen || 0) > 0) {
+        if (counter.cleanBowls <= 2) counter.washDirtyBowl(soundFX, particles, true);
+      } else if ((counter.dishwasherLevel || 0) > 0) {
+        game._dishWashTimer = (game._dishWashTimer || 0) - dt;
+        if (game._dishWashTimer <= 0) {
+          game._dishWashTimer = counter.dishwasherLevel >= 2 ? 1.2 : 3.2;
+          const res = counter.washDirtyBowl(soundFX, particles, true);
+          if (res === "completed") {
+            superFx.addXP(5, game, particles, soundFX, view.isPortrait);
+            syncXpPill();
+          }
+        }
+      }
     }
     supply.update(dt, counter, soundFX, particles, () => {
       saveProgress();

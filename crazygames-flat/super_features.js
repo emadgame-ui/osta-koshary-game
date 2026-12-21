@@ -15,6 +15,7 @@ window.KosharyShop.SuperFeatures = (function () {
   const GOLDEN_BEST_KEY = "ostaKosharyGoldenRushBest_v1";
   const KEYS_STORAGE_KEY = "ostaKosharyKeys_v1";
   const RANK_RP_KEY = "ostaKosharyRankRP_v1";
+  const XP_STORAGE_KEY = "ostaKosharyXP_v1";
   const QUESTS_KEY = "ostaKosharyQuestsClaimed_v1";
   const DAILY_LOGIN_KEY = "ostaKosharyDailyLogin_v1";
 
@@ -96,6 +97,9 @@ window.KosharyShop.SuperFeatures = (function () {
       this.goldenBest = this._loadGoldenBest();
       this.keys = this._loadKeys();
       this.rankRP = this._loadRankRP();
+      const xpData = this._loadXP();
+      this.xp = xpData.xp;
+      this.level = xpData.level;
       this.friendRank = null; // { name, rp }
       this.claimedQuests = this._loadQuests();
       this.totalLegendary = 0;
@@ -160,6 +164,79 @@ window.KosharyShop.SuperFeatures = (function () {
       this.rankRP = Math.max(0, Math.round((this.rankRP || 0) + delta));
       this._saveRankRP();
       return this.rankRP;
+    }
+
+    _loadXP() {
+      try {
+        const raw = localStorage.getItem(XP_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        if (parsed && typeof parsed === "object") {
+          return {
+            level: Math.max(1, Number(parsed.level) || 1),
+            xp: Math.max(0, Number(parsed.xp) || 0),
+          };
+        }
+      } catch (_) {}
+      return { level: 1, xp: 0 };
+    }
+
+    _saveXP() {
+      try {
+        localStorage.setItem(XP_STORAGE_KEY, JSON.stringify({ level: this.level, xp: this.xp }));
+      } catch (_) {}
+    }
+
+    serializeXP() {
+      return { level: this.level || 1, xp: this.xp || 0 };
+    }
+
+    hydrateXP(data) {
+      if (!data || typeof data !== "object") return;
+      const inLvl = Math.max(1, Number(data.level) || 1);
+      const inXp = Math.max(0, Number(data.xp) || 0);
+      if (inLvl > this.level || (inLvl === this.level && inXp > this.xp)) {
+        this.level = inLvl;
+        this.xp = inXp;
+        this._saveXP();
+      }
+    }
+
+    getXpNeeded(lvl = this.level) {
+      return 100 + Math.max(0, lvl - 1) * 60;
+    }
+
+    addXP(amount, game = null, particles = null, soundFX = null, isPortrait = false) {
+      if (!amount || amount <= 0) return false;
+      this.xp = Math.max(0, (this.xp || 0) + Math.round(amount));
+      let leveledUp = false;
+      while (this.xp >= this.getXpNeeded(this.level)) {
+        this.xp -= this.getXpNeeded(this.level);
+        this.level += 1;
+        leveledUp = true;
+        const cashReward = 50 * this.level;
+        if (game) {
+          game.wallet += cashReward;
+          game.totalCash += cashReward;
+        }
+        if (this.level % 3 === 0) {
+          this.awardKey(1);
+        }
+        if (soundFX && typeof soundFX.playUpgrade === "function") {
+          soundFX.playUpgrade();
+        }
+        if (particles && typeof particles.addReaction === "function") {
+          const isAr = (window.KosharyShop.I18n && window.KosharyShop.I18n.isRTL());
+          particles.addReaction(
+            isPortrait ? 270 : 512,
+            isPortrait ? 170 : 130,
+            isAr ? `⭐ ليفل أب! مستوى ${this.level} (+${cashReward} ج.م)` : `⭐ LEVEL UP! Lv.${this.level} (+${cashReward} EGP)`,
+            "#fbbf24",
+            1.3
+          );
+        }
+      }
+      this._saveXP();
+      return leveledUp;
     }
 
     getRankInfo(rp = null) {

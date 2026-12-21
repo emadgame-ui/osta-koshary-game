@@ -623,6 +623,11 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.quickBaseUnlocked = (upgrades.quickBase || 0) > 0;
     this.quickCleanUnlocked = (upgrades.quickClean || 0) > 0;
     this.goldenEmperorUnlocked = (upgrades.goldenEmperor || 0) > 0;
+    this.dishwasherLevel = upgrades.dishwasher || 0;
+    this.maxBowls = this.dishwasherLevel >= 2 ? 8 : 6;
+    if (this.cleanBowls + this.dirtyBowls + this.slots.filter((s) => s.hasBowl).length < this.maxBowls) {
+      this.cleanBowls = this.maxBowls - this.dirtyBowls - this.slots.filter((s) => s.hasBowl).length;
+    }
     if (this.quickCleanUnlocked) this.cartBroken = false;
     this.unlockedDesserts = {
       rozBelLaban: upgrades.rozBelLaban || 0,
@@ -938,11 +943,11 @@ window.KosharyShop.CounterStation = class CounterStation {
     }
   }
 
-  /** Scrubs & washes a dirty bowl in the sink (2 taps per bowl). */
-  washDirtyBowl(soundFX, particles) {
+  /** Scrubs & washes a dirty bowl in the sink (2 taps default, 1 tap with Dishwasher). */
+  washDirtyBowl(soundFX, particles, forceInstant = false) {
     if (this.dirtyBowls <= 0) return false;
     this.sink.bounce = 1;
-    this.sink.washProgress += 0.5;
+    this.sink.washProgress += (forceInstant || (this.dishwasherLevel || 0) >= 1) ? 1.0 : 0.5;
     if (particles) {
       particles.emitSplash(this.sink.x, this.sink.y - 10, "#38bdf8", 8);
     }
@@ -955,11 +960,11 @@ window.KosharyShop.CounterStation = class CounterStation {
         const isAr = (window.KosharyShop.I18n && window.KosharyShop.I18n.isRTL());
         particles.addReaction(this.sink.x, this.sink.y - 34, isAr ? "✨ طبق نضيف!" : "✨ Clean Bowl!", "#38bdf8", 0.95);
       }
-      return true;
+      return "completed";
     }
     if (soundFX && typeof soundFX.playPourSauce === "function") soundFX.playPourSauce();
     else if (soundFX && typeof soundFX.playClick === "function") soundFX.playClick();
-    return true;
+    return "scrubbed";
   }
 
   discardSlot(slotIndex, soundFX, particles) {
@@ -1555,10 +1560,11 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.fillStyle = outline;
     ctx.font = "900 10.5px 'Cairo', sans-serif";
     ctx.textAlign = "center";
+    const autoTag = this.dishwasherLevel >= 2 ? " ⚡" : this.dishwasherLevel === 1 ? " 🧽" : "";
     ctx.fillText(
       this.dirtyBowls > 0
-        ? (isAr ? `🧽 غسيل (${this.dirtyBowls})` : `🧽 Wash (${this.dirtyBowls})`)
-        : (isAr ? "🧽 الحوض" : "🧽 Sink"),
+        ? (isAr ? `🧽 غسيل (${this.dirtyBowls})${autoTag}` : `🧽 Wash (${this.dirtyBowls})${autoTag}`)
+        : (isAr ? `🧽 الحوض${autoTag}` : `🧽 Sink${autoTag}`),
       0,
       -sk.h / 2 - 9
     );

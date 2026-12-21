@@ -220,6 +220,15 @@ window.KosharyShop.CONFIG = {
       maxLevel: 2,
       costs: [120, 210],
     },
+    {
+      id: "dishwasher",
+      category: "helpers",
+      icon: "🧽",
+      name: "Dishwasher Boy & Machine",
+      desc: "Lv1: Auto-washes bowls & 1-tap scrub! Lv2: Fast auto-washer + 8 bowl capacity!",
+      maxLevel: 2,
+      costs: [140, 360],
+    },
 
     // Desserts Section
     {

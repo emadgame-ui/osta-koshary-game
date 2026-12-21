@@ -602,6 +602,10 @@ window.KosharyShop.I18n = (function () {
           name: "الكاشير",
           desc: "يدير أرقام الطلبات والتحصيل السريع، يهدئ الزبائن ويزيد الأرباح والبقشيش.",
         },
+        dishwasher: {
+          name: "صبي وغسالة غسيل الأطباق 🧽",
+          desc: "م1: صبي يغسل الأطباق تلقائياً ويسرّع الغسيل لضغطة واحدة! م2: غسالة أوتوماتيك سريعة +8 أطباق!",
+        },
         deliveryRider: {
           name: "طيار الدليفري",
           desc: "يجلب طلبات هاتف سريعة بمكافآت مالية مضاعفة!",
@@ -1461,6 +1465,10 @@ window.KosharyShop.I18n = (function () {
         cashierHelper: {
           name: "Cashier",
           desc: "Speeds order checkout, boosts revenue/tips & slows customer patience drain.",
+        },
+        dishwasher: {
+          name: "Dishwasher Boy & Machine 🧽",
+          desc: "Lv1: Helper auto-washes bowls & 1-tap scrub! Lv2: Fast auto-washer + 8 bowl capacity!",
         },
         deliveryRider: {
           name: "Delivery Rider",
