@@ -1668,6 +1668,9 @@ window.KosharyShop = window.KosharyShop || {};
       day: game.day,
       dayTimeLeft: Number(game.dayTimeLeft.toFixed(2)),
       dayCash: game.dayCash,
+      daySpent: game.daySpent || 0,
+      daySpentUpgrades: game.daySpentUpgrades || 0,
+      daySpentSupply: game.daySpentSupply || 0,
       dayGoal: game.dayGoal,
       dayBowls: game.dayBowls,
       wallet: game.wallet,
@@ -1683,6 +1686,9 @@ window.KosharyShop = window.KosharyShop || {};
       combo: game.combo,
       upgrades: { ...game.upgrades },
       activeSlotIndex: counter.activeSlotIndex,
+      cleanBowls: counter.cleanBowls,
+      dirtyBowls: counter.dirtyBowls,
+      washProgress: counter.sink ? counter.sink.washProgress : 0,
       takleyaStock: counter.takleyaStock,
       hasGoldenTakleya: Boolean(counter.hasGoldenTakleya),
       takleyaPan: {
@@ -1705,6 +1711,9 @@ window.KosharyShop = window.KosharyShop || {};
       slots: counter.slots.map((s) => ({
         hasBowl: s.hasBowl,
         ingredients: s.ingredients.slice(),
+        bowlSize: s.bowlSize || "medium",
+        takeaway: Boolean(s.takeaway),
+        goldenTakleya: Boolean(s.goldenTakleya),
         pouring: s.pouring
           ? { id: s.pouring.id, timer: s.pouring.timer, total: s.pouring.total, color: s.pouring.color }
           : null,
@@ -1717,6 +1726,14 @@ window.KosharyShop = window.KosharyShop || {};
               slotIdx: c.slotIdx,
               archIdx: Math.max(0, customers.archetypes.indexOf(c.arch)),
               order: c.order.slice(),
+              size: c.size || "M",
+              takeaway: Boolean(c.takeaway),
+              isVisa: Boolean(c.isVisa),
+              isMysteryCritic: Boolean(c.isMysteryCritic),
+              isRegular: Boolean(c.isRegular),
+              isHaggler: Boolean(c.isHaggler),
+              isBlessing: Boolean(c.isBlessing),
+              modifier: c.modifier || null,
               patience: Number(c.patience.toFixed(2)),
               maxPatience: c.maxPatience,
               warned: c.warned,
@@ -1755,6 +1772,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = snap.day;
     game.dayTimeLeft = snap.dayTimeLeft;
     game.dayCash = snap.dayCash;
+    if (typeof snap.daySpent === "number") game.daySpent = snap.daySpent;
+    if (typeof snap.daySpentUpgrades === "number") game.daySpentUpgrades = snap.daySpentUpgrades;
+    if (typeof snap.daySpentSupply === "number") game.daySpentSupply = snap.daySpentSupply;
     game.dayGoal = snap.dayGoal;
     game.dayBowls = snap.dayBowls;
     game.wallet = snap.wallet;
@@ -1770,6 +1790,9 @@ window.KosharyShop = window.KosharyShop || {};
     game.combo = snap.combo;
     game.upgrades = { ...defaultUpgrades(), ...(snap.upgrades || {}) };
     counter.syncUpgradeLevels(game.upgrades);
+    if (typeof snap.cleanBowls === "number") counter.cleanBowls = snap.cleanBowls;
+    if (typeof snap.dirtyBowls === "number") counter.dirtyBowls = snap.dirtyBowls;
+    if (typeof snap.washProgress === "number" && counter.sink) counter.sink.washProgress = snap.washProgress;
     counter.takleyaStock = snap.takleyaStock;
     if (snap.stock) {
       counter.applyStockSnapshot(snap.stock);
@@ -1830,6 +1853,9 @@ window.KosharyShop = window.KosharyShop || {};
       }
       target.hasBowl = Boolean(sData.hasBowl);
       target.ingredients = (sData.ingredients || []).slice();
+      target.bowlSize = sData.bowlSize || "medium";
+      target.takeaway = Boolean(sData.takeaway);
+      target.goldenTakleya = Boolean(sData.goldenTakleya);
       target.pouring = sData.pouring ? { ...sData.pouring } : null;
     });
 
@@ -1856,6 +1882,14 @@ window.KosharyShop = window.KosharyShop || {};
         y: pos.y,
         arch: customers.archetypes[cData.archIdx] || customers.archetypes[0],
         order: cData.order.slice(),
+        size: cData.size || "M",
+        takeaway: Boolean(cData.takeaway),
+        isVisa: Boolean(cData.isVisa),
+        isMysteryCritic: Boolean(cData.isMysteryCritic),
+        isRegular: Boolean(cData.isRegular),
+        isHaggler: Boolean(cData.isHaggler),
+        isBlessing: Boolean(cData.isBlessing),
+        modifier: cData.modifier || null,
         patience: cData.patience,
         maxPatience: cData.maxPatience,
         warned: cData.warned,
