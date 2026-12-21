@@ -833,7 +833,14 @@ window.KosharyShop = window.KosharyShop || {};
     return {
       playerId: PLAYER_ID,
       day: game.day,
+      dayCash: game.dayCash || 0,
+      dayBowls: game.dayBowls || 0,
+      dayTimeLeft: Number((game.dayTimeLeft || CONFIG.DAY_DURATION).toFixed(2)),
       daySpent: game.daySpent || 0,
+      daySpentUpgrades: game.daySpentUpgrades || 0,
+      daySpentSupply: game.daySpentSupply || 0,
+      lastBranchIncome: game.lastBranchIncome || 0,
+      lastRentPaid: game.lastRentPaid || 0,
       wallet: game.wallet,
       totalCash: game.totalCash,
       bestCash: game.bestCash,
@@ -842,9 +849,13 @@ window.KosharyShop = window.KosharyShop || {};
       combo: game.combo,
       upgrades: { ...game.upgrades },
       muted: soundFX.muted,
+      radioMode: soundFX.radioMode || "off",
+      cleanBowls: counter.cleanBowls,
+      dirtyBowls: counter.dirtyBowls,
       stock: counter.getStockSnapshot(),
       deliveries: supply.serialize(),
       features: features.serializeSave(),
+      expansion: expansion.serialize(),
       dailyLogin: superFx.serializeDailyLogin(),
       xpLevel: superFx.serializeXP(),
       superMeta: superFx.serializeMeta(),
@@ -854,7 +865,14 @@ window.KosharyShop = window.KosharyShop || {};
 
   function applySavePayload(data) {
     game.day = Math.max(1, Number(data.day) || 1);
+    if (typeof data.dayCash === "number") game.dayCash = Math.max(0, data.dayCash);
+    if (typeof data.dayBowls === "number") game.dayBowls = Math.max(0, data.dayBowls);
+    if (typeof data.dayTimeLeft === "number") game.dayTimeLeft = Math.max(0, data.dayTimeLeft);
     game.daySpent = Math.max(0, Number(data.daySpent) || 0);
+    game.daySpentUpgrades = Math.max(0, Number(data.daySpentUpgrades) || 0);
+    game.daySpentSupply = Math.max(0, Number(data.daySpentSupply) || 0);
+    game.lastBranchIncome = Math.max(0, Number(data.lastBranchIncome) || 0);
+    game.lastRentPaid = Math.max(0, Number(data.lastRentPaid) || 0);
     game.wallet = Math.max(0, Number(data.wallet) || 0);
     game.totalCash = Math.max(0, Number(data.totalCash) || 0);
     game.bestCash = Math.max(game.bestCash, Number(data.bestCash) || 0);
@@ -867,6 +885,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.combo = Math.max(0, Number(data.combo) || 0);
     game.upgrades = { ...defaultUpgrades(), ...(data.upgrades || {}) };
     counter.syncUpgradeLevels(game.upgrades);
+    if (typeof data.cleanBowls === "number") counter.cleanBowls = Math.max(0, data.cleanBowls);
+    if (typeof data.dirtyBowls === "number") counter.dirtyBowls = Math.max(0, data.dirtyBowls);
     if (data.stock && typeof data.stock === "object") {
       counter.applyStockSnapshot(data.stock);
     }
@@ -875,6 +895,9 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (data.features) {
       features.hydrateSave(data.features);
+    }
+    if (data.expansion) {
+      expansion.hydrate(data.expansion);
     }
     if (data.dailyLogin) {
       superFx.hydrateDailyLogin(data.dailyLogin);
@@ -4964,6 +4987,11 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
   if (cloudAccounts && cloudAccounts.user) {
+    window.addEventListener("pagehide", () => {
+      if (cloudAccounts && cloudAccounts.user) {
+        cloudAccounts.saveToCloud(buildSavePayload(), true).catch(() => {});
+      }
+    });
     cloudAccounts.loadFromCloud().then((data) => {
       if (data && Object.keys(data).length > 0) {
         applySavePayload(data);

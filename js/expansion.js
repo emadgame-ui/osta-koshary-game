@@ -123,6 +123,27 @@ window.KosharyShop.Expansion = (function () {
       } catch (_) {}
     }
 
+    serialize() {
+      return {
+        menuPriceMult: this.menuPriceMult || 1.0,
+        unlockedRecipes: Array.isArray(this.unlockedRecipes) ? [...this.unlockedRecipes] : [],
+        leaderboard: Array.isArray(this.leaderboard) ? this.leaderboard.slice(0, 12) : [],
+      };
+    }
+
+    hydrate(data) {
+      if (!data || typeof data !== "object") return;
+      if (typeof data.menuPriceMult === "number") {
+        this.menuPriceMult = Math.max(0.8, Math.min(1.3, data.menuPriceMult));
+      }
+      if (Array.isArray(data.unlockedRecipes)) {
+        this.unlockedRecipes = [...data.unlockedRecipes];
+      }
+      if (Array.isArray(data.leaderboard)) {
+        this.leaderboard = data.leaderboard.slice(0, 12);
+      }
+    }
+
     recordScore(mode, cash, bowls, day) {
       const entry = {
         mode: mode || "normal",

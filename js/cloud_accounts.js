@@ -423,9 +423,16 @@ window.KosharyShop.CloudAccounts = (function () {
 
     async saveToCloud(saveData, force = false) {
       if (!this.user) return false;
-      const now = Date.now();
-      if (!force && now - this._lastCloudSyncAt < 8000) return false;
-      this._lastCloudSyncAt = now;
+      this._pendingSaveData = saveData || this._pendingSaveData;
+      if (!force) {
+        clearTimeout(this._saveDebounceTimer);
+        this._saveDebounceTimer = setTimeout(() => {
+          this.saveToCloud(this._pendingSaveData, true).catch(() => {});
+        }, 1200);
+        return true;
+      }
+      clearTimeout(this._saveDebounceTimer);
+      this._lastCloudSyncAt = Date.now();
 
       const body = {
         friends: this.user.friends || [],
