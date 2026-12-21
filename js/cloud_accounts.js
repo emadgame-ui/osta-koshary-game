@@ -263,6 +263,9 @@ window.KosharyShop.CloudAccounts = (function () {
       if (!this.isCloudConfigured()) {
         throw new Error("تسجيل جوجل يتطلب ربط Supabase.");
       }
+      if (window.location.protocol === "file:") {
+        throw new Error("تسجيل جوجل يعمل على رابط الموقع (GitHub Pages / HTTPS) وليس من ملف محلي (file://).");
+      }
       const { url } = this._getCloudConfig();
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
       window.location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
