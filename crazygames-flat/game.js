@@ -3073,14 +3073,14 @@ window.KosharyShop = window.KosharyShop || {};
       return;
     }
 
-    if (helpers.hitTestDelivery(x, y)) {
-      dispatchAction({ type: "serve_delivery", slotIndex: counter.activeSlotIndex });
-      return;
-    }
-
     const custIdx = customers.hitTest(x, y);
     if (custIdx !== -1) {
       dispatchAction({ type: "serve_customer", slotIndex: counter.activeSlotIndex, customerIdx: custIdx });
+      return;
+    }
+
+    if (helpers.hitTestDelivery(x, y)) {
+      dispatchAction({ type: "serve_delivery", slotIndex: counter.activeSlotIndex });
     }
   });
 
@@ -3109,12 +3109,12 @@ window.KosharyShop = window.KosharyShop || {};
       const hit = counter.hitTest(pos.x, pos.y);
       if (hit && hit.type === "trash") {
         dispatchAction({ type: "discard_slot", slotIndex: drag.slotIndex });
-      } else if (helpers.hitTestDelivery(pos.x, pos.y)) {
-        dispatchAction({ type: "serve_delivery", slotIndex: drag.slotIndex });
       } else {
         const custIdx = customers.hitTest(pos.x, pos.y);
         if (custIdx !== -1) {
           dispatchAction({ type: "serve_customer", slotIndex: drag.slotIndex, customerIdx: custIdx });
+        } else if (helpers.hitTestDelivery(pos.x, pos.y)) {
+          dispatchAction({ type: "serve_delivery", slotIndex: drag.slotIndex });
         }
       }
     }

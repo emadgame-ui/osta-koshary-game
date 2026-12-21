@@ -46,8 +46,8 @@ window.KosharyShop.HelperCrew = class HelperCrew {
   }
 
   _getRiderX(day) {
-    if (this.isPortrait) return 270;
-    return day === 1 ? 512 : 354;
+    if (this.isPortrait) return 360;
+    return day === 1 ? 680 : 432;
   }
 
   _generatePhoneOrder(day, upgrades = {}, counter = null) {
