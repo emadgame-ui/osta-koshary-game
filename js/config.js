@@ -1043,7 +1043,7 @@ window.KosharyShop.CONFIG = {
       // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.
       PUBLISHER_ID: "ca-pub-1709614080678027",
       BANNER_SLOT_ID: "",
-      TEST_MODE: true,
+      TEST_MODE: false,
     },
   },
 
