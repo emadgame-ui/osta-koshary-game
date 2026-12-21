@@ -75,6 +75,7 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
 
     game.wallet -= cost;
     game.daySpent = (game.daySpent || 0) + cost;
+    game.daySpentSupply = (game.daySpentSupply || 0) + cost;
     const dur = this.getDeliveryDuration(game.upgrades);
     this.deliveries.push({
       id: this._nextDeliveryId++,
@@ -110,6 +111,7 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
 
     game.wallet -= bundle.cost;
     game.daySpent = (game.daySpent || 0) + bundle.cost;
+    game.daySpentSupply = (game.daySpentSupply || 0) + bundle.cost;
     const dur = this.getDeliveryDuration(game.upgrades);
     this.deliveries.push({
       id: this._nextDeliveryId++,

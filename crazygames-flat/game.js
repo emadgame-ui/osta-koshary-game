@@ -590,6 +590,8 @@ window.KosharyShop = window.KosharyShop || {};
     dayTimeLeft: CONFIG.DAY_DURATION,
     dayCash: 0,
     daySpent: 0,
+    daySpentUpgrades: 0,
+    daySpentSupply: 0,
     dayGoal: CONFIG.getDayGoal(1),
     dayBowls: 0,
     wallet: 0,
@@ -1167,6 +1169,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
     game.daySpent = 0;
+    game.daySpentUpgrades = 0;
+    game.daySpentSupply = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1208,6 +1212,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
     game.daySpent = 0;
+    game.daySpentUpgrades = 0;
+    game.daySpentSupply = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1281,6 +1287,8 @@ window.KosharyShop = window.KosharyShop || {};
       game.dayGoal = CONFIG.getDayGoal(1);
       game.dayCash = 0;
     game.daySpent = 0;
+    game.daySpentUpgrades = 0;
+    game.daySpentSupply = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1513,6 +1521,7 @@ window.KosharyShop = window.KosharyShop || {};
 
     game.wallet -= actualCost;
     game.daySpent = (game.daySpent || 0) + actualCost;
+    game.daySpentUpgrades = (game.daySpentUpgrades || 0) + actualCost;
     if (game.state === STATE.DAY_COMPLETE && typeof renderDayCompleteText === "function") {
       setTimeout(() => renderDayCompleteText(), 0);
     }
@@ -2162,6 +2171,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
     game.daySpent = 0;
+    game.daySpentUpgrades = 0;
+    game.daySpentSupply = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -2209,6 +2220,8 @@ window.KosharyShop = window.KosharyShop || {};
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
     game.daySpent = 0;
+    game.daySpentUpgrades = 0;
+    game.daySpentSupply = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -4514,16 +4527,24 @@ window.KosharyShop = window.KosharyShop || {};
       dayReportBox.hidden = !dayReportBox.hidden;
       if (!dayReportBox.hidden) {
         const spent = Math.max(0, Math.round(game.daySpent || 0));
+        const upSpent = Math.max(0, Math.round(game.daySpentUpgrades || 0));
+        const supSpent = Math.max(0, Math.round(game.daySpentSupply || 0));
+        const othSpent = Math.max(0, spent - upSpent - supSpent);
         const branchInc = game.lastBranchIncome || 0;
         const ordersEarned = Math.max(0, game.dayCash - branchInc);
         const net = game.dayCash - spent;
         const rtl = I18n.isRTL();
+        const spentDetails = spent > 0
+          ? (rtl
+              ? ` <small style="color:#5b3a22;">(تطويرات: ${upSpent} • بضاعة: ${supSpent} • أخرى: ${othSpent})</small>`
+              : ` <small style="color:#5b3a22;">(Upgrades: ${upSpent} • Stock: ${supSpent} • Other: ${othSpent})</small>`)
+          : "";
         dayReportBox.innerHTML = rtl
           ? `
           <div>🥣 <strong>عدد الطلبات:</strong> ${game.dayBowls} طلب</div>
           <div>💰 <strong>مكسب الطلبات:</strong> <span style="color:#047857;font-weight:900;">+${ordersEarned} ج.م</span></div>
           <div>🏢 <strong>أرباح الفروع الأخرى:</strong> <span style="color:#0284c7;font-weight:900;">+${branchInc} ج.م</span></div>
-          <div>💸 <strong>اللي صرفته (مخزون / تطويرات / إيجار):</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} ج.م</span></div>
+          <div>💸 <strong>المصروفات:</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} ج.م</span>${spentDetails}</div>
           <div>📈 <strong>صافي الربح:</strong> <strong style="color:${net >= 0 ? "#047857" : "#b91c1c"};">${net >= 0 ? "+" : ""}${net} ج.م</strong></div>
           <div>👛 <strong>المحفظة الحالية:</strong> ${game.wallet} ج.م</div>
         `
@@ -4531,7 +4552,7 @@ window.KosharyShop = window.KosharyShop || {};
           <div>🥣 <strong>Bowls Served:</strong> ${game.dayBowls}</div>
           <div>💰 <strong>Orders Earned:</strong> <span style="color:#047857;font-weight:900;">+${ordersEarned} EGP</span></div>
           <div>🏢 <strong>Other Branches:</strong> <span style="color:#0284c7;font-weight:900;">+${branchInc} EGP</span></div>
-          <div>💸 <strong>Spent (Stock / Upgrades / Rent):</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} EGP</span></div>
+          <div>💸 <strong>Spent:</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} EGP</span>${spentDetails}</div>
           <div>📈 <strong>Net Profit:</strong> <strong style="color:${net >= 0 ? "#047857" : "#b91c1c"};">${net >= 0 ? "+" : ""}${net} EGP</strong></div>
           <div>👛 <strong>Current Wallet:</strong> ${game.wallet} EGP</div>
         `;
