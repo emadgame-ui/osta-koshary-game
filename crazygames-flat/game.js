@@ -4707,11 +4707,13 @@ window.KosharyShop = window.KosharyShop || {};
       if (!cloudAccounts) return;
       try {
         const accEmailInput = document.getElementById("accEmailInput");
+        const accOtpInput = document.getElementById("accOtpInput");
         await cloudAccounts.register(
           accUsernameInput ? accUsernameInput.value : "",
           accPasswordInput ? accPasswordInput.value : "",
           buildSavePayload(),
-          accEmailInput ? accEmailInput.value : ""
+          accEmailInput ? accEmailInput.value : "",
+          accOtpInput ? accOtpInput.value : ""
         );
         soundFX.playUpgrade();
         renderAccountModal();
@@ -4724,9 +4726,11 @@ window.KosharyShop = window.KosharyShop || {};
     accLoginBtn.addEventListener("click", async () => {
       if (!cloudAccounts) return;
       try {
+        const accEmailInput = document.getElementById("accEmailInput");
         const res = await cloudAccounts.login(
           accUsernameInput ? accUsernameInput.value : "",
-          accPasswordInput ? accPasswordInput.value : ""
+          accPasswordInput ? accPasswordInput.value : "",
+          accEmailInput ? accEmailInput.value : ""
         );
         if (res && res.saveData && Object.keys(res.saveData).length > 0) {
           applySavePayload(res.saveData);
@@ -4842,13 +4846,42 @@ window.KosharyShop = window.KosharyShop || {};
       accResetBox.style.display = "none";
     });
   }
+  const accSendOtpBtn = document.getElementById("accSendOtpBtn");
+  if (accSendOtpBtn) {
+    accSendOtpBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      const accEmailInput = document.getElementById("accEmailInput");
+      try {
+        setAccountStatus("⏳ جاري إرسال كود التأكيد للإيميل...", false);
+        await cloudAccounts.sendEmailOtp(accEmailInput ? accEmailInput.value : "");
+        setAccountStatus("📧 تم إرسال كود التأكيد لإيميلك! اكتبه واضغط حساب جديد.", false);
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
+  const accResetSendOtpBtn = document.getElementById("accResetSendOtpBtn");
+  if (accResetSendOtpBtn) {
+    accResetSendOtpBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        setAccountStatus("⏳ جاري إرسال كود الاسترجاع للإيميل...", false);
+        await cloudAccounts.sendEmailOtp(accResetFriendIdInput ? accResetFriendIdInput.value : "");
+        setAccountStatus("📧 تم إرسال كود الاسترجاع لإيميلك! اكتبه لتغيير الباسورد.", false);
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
   if (accResetSubmitBtn) {
     accResetSubmitBtn.addEventListener("click", async () => {
       if (!cloudAccounts) return;
+      const accResetOtpInput = document.getElementById("accResetOtpInput");
       try {
         await cloudAccounts.resetPassword(
           accResetUsernameInput ? accResetUsernameInput.value : "",
           accResetFriendIdInput ? accResetFriendIdInput.value : "",
+          accResetOtpInput ? accResetOtpInput.value : "",
           accResetNewPassInput ? accResetNewPassInput.value : ""
         );
         soundFX.playUpgrade();

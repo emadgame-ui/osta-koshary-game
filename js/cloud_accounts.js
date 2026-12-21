@@ -96,15 +96,66 @@ window.KosharyShop.CloudAccounts = (function () {
       return ct.includes("application/json") ? res.json() : null;
     }
 
-    async register(username, password, initialSave = null, email = "") {
+    async sendEmailOtp(email) {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error("أدخل إيميل صحيح أولاً.");
+      }
+      if (!this.isCloudConfigured()) {
+        throw new Error("إرسال كود الإيميل يتطلب الاتصال بالسحابة (Supabase).");
+      }
+      const { url, key } = this._getCloudConfig();
+      const res = await fetch(`${url}/auth/v1/otp`, {
+        method: "POST",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: cleanEmail, create_user: true }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.msg || err.error_description || "تعذر إرسال الكود، حاول بعد دقيقة.");
+      }
+      return true;
+    }
+
+    async verifyEmailOtp(email, code) {
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      const token = String(code || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || token.length < 6) {
+        throw new Error("أدخل الإيميل وكود التحقق المكوّن من 6 أرقام.");
+      }
+      const { url, key } = this._getCloudConfig();
+      const res = await fetch(`${url}/auth/v1/verify`, {
+        method: "POST",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: cleanEmail, token, type: "email" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.msg || err.error_description || "الكود غير صحيح أو منتهي الصلاحية.");
+      }
+      return true;
+    }
+
+    async register(username, password, initialSave = null, email = "", otpCode = "") {
       const cleanName = String(username || "").trim();
       const cleanEmail = String(email || "").trim().toLowerCase();
       const pass = String(password || "");
       if (cleanName.length < 3 || pass.length < 4) {
         throw new Error("اسم المستخدم 3 أحرف على الأقل وكلمة السر 4 أحرف على الأقل.");
       }
-      if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        throw new Error("صيغة الإيميل غير صحيحة.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error("الإيميل إجباري — أدخل إيميل صحيح.");
+      }
+      if (this.isCloudConfigured()) {
+        await this.verifyEmailOtp(cleanEmail, otpCode);
       }
       const passHash = simpleHash(pass);
       const friendId = generateFriendId();
@@ -167,8 +218,12 @@ window.KosharyShop.CloudAccounts = (function () {
       return this.user;
     }
 
-    async login(username, password) {
+    async login(username, password, email = "") {
       const cleanName = String(username || "").trim();
+      const cleanEmail = String(email || "").trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+        throw new Error("الإيميل إجباري عند تسجيل الدخول.");
+      }
       const passHash = simpleHash(String(password || ""));
 
       if (this.isCloudConfigured()) {
@@ -176,8 +231,9 @@ window.KosharyShop.CloudAccounts = (function () {
           `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&select=*`
         );
         const row = Array.isArray(rows) ? rows[0] : null;
-        if (!row || row.password_hash !== passHash) {
-          throw new Error("اسم المستخدم أو كلمة السر غير صحيحة.");
+        const rowEmail = row && row.save_data ? String(row.save_data._email || "").toLowerCase() : "";
+        if (!row || row.password_hash !== passHash || (rowEmail && rowEmail !== cleanEmail)) {
+          throw new Error("اسم المستخدم أو الإيميل أو كلمة السر غير صحيحة.");
         }
         const recCode = (row.save_data && row.save_data._recoveryCode) || generateRecoveryCode();
         const savedEmail = (row.save_data && row.save_data._email) || "";
@@ -313,16 +369,13 @@ window.KosharyShop.CloudAccounts = (function () {
       return cleanEmail;
     }
 
-    async resetPassword(username, recoveryOrEmail, newPassword) {
+    async resetPassword(username, emailInput, otpCode, newPassword) {
       const cleanName = String(username || "").trim();
-      const rawKey = String(recoveryOrEmail || "").trim();
-      const recUpper = rawKey.toUpperCase();
-      const emailLower = rawKey.toLowerCase();
+      const emailLower = String(emailInput || "").trim().toLowerCase();
       const pass = String(newPassword || "");
-      const isRec = /^REC-\d{6}$/.test(recUpper);
       const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower);
-      if (cleanName.length < 3 || (!isRec && !isEmail) || pass.length < 4) {
-        throw new Error("أدخل اسم المستخدم، الإيميل المربوط أو كود الاسترجاع (REC-123456)، وكلمة سر جديدة (4+ أحرف).");
+      if (cleanName.length < 3 || !isEmail || pass.length < 4) {
+        throw new Error("أدخل اسم المستخدم، الإيميل المربوط، كود التحقق، وكلمة سر جديدة (4+ أحرف).");
       }
       const passHash = simpleHash(pass);
 
@@ -331,12 +384,11 @@ window.KosharyShop.CloudAccounts = (function () {
           `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&select=id,save_data`
         );
         const row = Array.isArray(rows) ? rows[0] : null;
-        const storedRec = row && row.save_data ? String(row.save_data._recoveryCode || "").toUpperCase() : "";
         const storedEmail = row && row.save_data ? String(row.save_data._email || "").toLowerCase() : "";
-        const ok = row && ((isRec && storedRec && storedRec === recUpper) || (isEmail && storedEmail && storedEmail === emailLower));
-        if (!ok) {
-          throw new Error("اسم المستخدم أو الإيميل / كود الاسترجاع غير متطابق.");
+        if (!row || !storedEmail || storedEmail !== emailLower) {
+          throw new Error("اسم المستخدم أو الإيميل غير متطابق.");
         }
+        await this.verifyEmailOtp(emailLower, otpCode);
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
           method: "PATCH",
           body: JSON.stringify({
@@ -349,11 +401,9 @@ window.KosharyShop.CloudAccounts = (function () {
 
       const users = this._loadLocalUsers();
       const rec = users[cleanName.toLowerCase()];
-      const storedRec = rec ? String(rec.recoveryCode || (rec.saveData && rec.saveData._recoveryCode) || "").toUpperCase() : "";
       const storedEmail = rec && rec.saveData ? String(rec.saveData._email || "").toLowerCase() : "";
-      const ok = rec && ((isRec && storedRec && storedRec === recUpper) || (isEmail && storedEmail && storedEmail === emailLower));
-      if (!ok) {
-        throw new Error("اسم المستخدم أو الإيميل / كود الاسترجاع غير متطابق.");
+      if (!rec || !storedEmail || storedEmail !== emailLower) {
+        throw new Error("اسم المستخدم أو الإيميل غير متطابق.");
       }
       rec.passwordHash = passHash;
       this._saveLocalUsers(users);
