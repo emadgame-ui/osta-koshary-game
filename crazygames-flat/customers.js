@@ -283,7 +283,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const isRegular = !arch.vipType && !isMysteryCritic && day >= 2 && Math.random() < regularChance;
     const isHaggler = !arch.vipType && !isMysteryCritic && !isRegular && day >= 2 && Math.random() < 0.1;
     const isBlessing = !arch.vipType && !isMysteryCritic && !isRegular && !isHaggler && day >= 2 && Math.random() < 0.07;
-    const isVisa = !arch.vipType && !isBlessing && day >= 2 && Math.random() < 0.22;
+    const isVisa = !arch.vipType && !isBlessing && Math.random() < 0.45;
     const isTakeaway = Math.random() < 0.22;
 
     // Tourists prefer mild Koshary (no shatta)
