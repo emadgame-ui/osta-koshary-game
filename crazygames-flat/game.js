@@ -4919,8 +4919,15 @@ window.KosharyShop = window.KosharyShop || {};
           syncChestBtn();
         }
         renderAccountModal();
+        if (accountOverlay) showOverlay(accountOverlay);
       }
-    }).catch(() => {});
+    }).catch((err) => {
+      if (accountOverlay) {
+        renderAccountModal();
+        setAccountStatus(`❌ ${err && err.message ? err.message : "فشل تسجيل الدخول بجوجل"}`, true);
+        showOverlay(accountOverlay);
+      }
+    });
   }
   if (cloudAccounts && cloudAccounts.user) {
     cloudAccounts.loadFromCloud().then((data) => {

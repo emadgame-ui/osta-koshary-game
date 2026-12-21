@@ -274,9 +274,23 @@ window.KosharyShop.CloudAccounts = (function () {
     async handleGoogleCallback(initialSave = null) {
       if (!this.isCloudConfigured()) return null;
       const hash = window.location.hash || "";
+      const search = window.location.search || "";
+      const hashParams = new URLSearchParams(hash.replace(/^#/, ""));
+      const queryParams = new URLSearchParams(search.replace(/^\?/, ""));
+      const oauthErr =
+        hashParams.get("error_description") ||
+        queryParams.get("error_description") ||
+        hashParams.get("error") ||
+        queryParams.get("error");
+      if (oauthErr) {
+        try {
+          history.replaceState(null, "", window.location.pathname);
+        } catch (_) {}
+        throw new Error(oauthErr);
+      }
+
       if (!hash.includes("access_token=")) return null;
-      const params = new URLSearchParams(hash.replace(/^#/, ""));
-      const token = params.get("access_token");
+      const token = hashParams.get("access_token");
       if (!token) return null;
 
       try {
@@ -287,10 +301,18 @@ window.KosharyShop.CloudAccounts = (function () {
       const uRes = await fetch(`${url}/auth/v1/user`, {
         headers: { apikey: key, Authorization: `Bearer ${token}` },
       });
-      if (!uRes.ok) return null;
+      if (!uRes.ok) {
+        throw new Error("فشل التحقق من جلسة جوجل.");
+      }
       const gUser = await uRes.json();
-      const email = String((gUser && gUser.email) || "").trim().toLowerCase();
-      if (!email) return null;
+      const email = String(
+        (gUser && (gUser.email || (gUser.user_metadata && gUser.user_metadata.email))) || ""
+      )
+        .trim()
+        .toLowerCase();
+      if (!email) {
+        throw new Error("لم يتم استلام الإيميل من حساب جوجل.");
+      }
 
       const baseName = String(
         (gUser.user_metadata && (gUser.user_metadata.full_name || gUser.user_metadata.name)) ||
