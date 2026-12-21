@@ -1618,7 +1618,9 @@ body {
 
 :root[data-device="mobile"] .supply-phone-overlay,
 :root[data-device="mobile"] #visaPosOverlay,
-:root[data-device="mobile"] #adRewardsOverlay {
+:root[data-device="mobile"] #adRewardsOverlay,
+:root[data-device="mobile"] #accountOverlay,
+:root[data-device="mobile"] #chestOverlay {
   position: fixed;
   inset: 0;
   z-index: 65;

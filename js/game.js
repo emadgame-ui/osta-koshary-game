@@ -4662,11 +4662,21 @@ window.KosharyShop = window.KosharyShop || {};
     }
   }
 
+  const startAccountBtn = document.getElementById("startAccountBtn");
+  const pauseAccountBtn = document.getElementById("pauseAccountBtn");
+  function openAccountModal() {
+    if (!accountOverlay) return;
+    renderAccountModal();
+    showOverlay(accountOverlay);
+  }
   if (accountBtn && accountOverlay) {
-    accountBtn.addEventListener("click", () => {
-      renderAccountModal();
-      showOverlay(accountOverlay);
-    });
+    accountBtn.addEventListener("click", openAccountModal);
+  }
+  if (startAccountBtn && accountOverlay) {
+    startAccountBtn.addEventListener("click", openAccountModal);
+  }
+  if (pauseAccountBtn && accountOverlay) {
+    pauseAccountBtn.addEventListener("click", openAccountModal);
   }
   if (accountCloseBtn) {
     accountCloseBtn.addEventListener("click", closeModalToCurrentState);
