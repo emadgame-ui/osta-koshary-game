@@ -110,8 +110,11 @@ window.KosharyShop.CloudAccounts = (function () {
         body: JSON.stringify({ email: cleanEmail, create_user: true }),
       });
       if (!res.ok) {
+        if (res.status === 429) {
+          throw new Error("وصلت للحد الأقصى لإرسال الإيميلات في الخطة المجانية (رسالتين كل ساعة). استنى شوية أو اربط SMTP مجاني في Supabase.");
+        }
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.msg || err.error_description || "تعذر إرسال الكود، حاول بعد دقيقة.");
+        throw new Error(err.msg || err.message || err.error_description || `تعذر إرسال الكود (${res.status}).`);
       }
       return true;
     }
