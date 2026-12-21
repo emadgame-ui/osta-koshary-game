@@ -2515,8 +2515,10 @@ window.KosharyShop = window.KosharyShop || {};
     const startW = game.dayStartWallet ?? game.wallet;
     const daySpent = Math.max(0, startW + game.dayCash - game.wallet);
     const dayNet = game.dayCash - daySpent;
+    const dayBranchValEl = document.getElementById("dayBranchVal");
     const daySpentValEl = document.getElementById("daySpentVal");
     const dayNetValEl = document.getElementById("dayNetVal");
+    if (dayBranchValEl) dayBranchValEl.textContent = `+${game.lastBranchIncome || 0} ${curr}`;
     if (daySpentValEl) daySpentValEl.textContent = `${daySpent} ${curr}`;
     if (dayNetValEl) {
       dayNetValEl.textContent = `${dayNet >= 0 ? "+" : ""}${dayNet} ${curr}`;
@@ -4394,19 +4396,23 @@ window.KosharyShop = window.KosharyShop || {};
       if (!dayReportBox.hidden) {
         const startW = game.dayStartWallet ?? game.wallet;
         const spent = Math.max(0, startW + game.dayCash - game.wallet);
+        const branchInc = game.lastBranchIncome || 0;
+        const ordersEarned = Math.max(0, game.dayCash - branchInc);
         const net = game.dayCash - spent;
         const rtl = I18n.isRTL();
         dayReportBox.innerHTML = rtl
           ? `
           <div>🥣 <strong>عدد الطلبات:</strong> ${game.dayBowls} طلب</div>
-          <div>💰 <strong>إجمالي المكسب:</strong> <span style="color:#047857;font-weight:900;">+${game.dayCash} ج.م</span></div>
+          <div>💰 <strong>مكسب الطلبات:</strong> <span style="color:#047857;font-weight:900;">+${ordersEarned} ج.م</span></div>
+          <div>🏢 <strong>أرباح الفروع الأخرى:</strong> <span style="color:#0284c7;font-weight:900;">+${branchInc} ج.م</span></div>
           <div>💸 <strong>اللي صرفته (مخزون / تطويرات / إيجار):</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} ج.م</span></div>
           <div>📈 <strong>صافي الربح:</strong> <strong style="color:${net >= 0 ? "#047857" : "#b91c1c"};">${net >= 0 ? "+" : ""}${net} ج.م</strong></div>
           <div>👛 <strong>المحفظة الحالية:</strong> ${game.wallet} ج.م</div>
         `
           : `
           <div>🥣 <strong>Bowls Served:</strong> ${game.dayBowls}</div>
-          <div>💰 <strong>Total Earned:</strong> <span style="color:#047857;font-weight:900;">+${game.dayCash} EGP</span></div>
+          <div>💰 <strong>Orders Earned:</strong> <span style="color:#047857;font-weight:900;">+${ordersEarned} EGP</span></div>
+          <div>🏢 <strong>Other Branches:</strong> <span style="color:#0284c7;font-weight:900;">+${branchInc} EGP</span></div>
           <div>💸 <strong>Spent (Stock / Upgrades / Rent):</strong> <span style="color:#b91c1c;font-weight:900;">-${spent} EGP</span></div>
           <div>📈 <strong>Net Profit:</strong> <strong style="color:${net >= 0 ? "#047857" : "#b91c1c"};">${net >= 0 ? "+" : ""}${net} EGP</strong></div>
           <div>👛 <strong>Current Wallet:</strong> ${game.wallet} EGP</div>
