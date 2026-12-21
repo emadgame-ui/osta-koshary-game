@@ -261,4 +261,16 @@ window.KosharyShop.SoundFX = class SoundFX {
       }, 850);
     }
   }
+
+  playClick() {
+    this._tone({ freq: 520, endFreq: 660, dur: 0.05, type: "sine", gain: 0.09 });
+  }
+
+  playMistake() {
+    this.playWrongOrder();
+  }
+
+  playCash() {
+    this.playCashRegister();
+  }
 };
