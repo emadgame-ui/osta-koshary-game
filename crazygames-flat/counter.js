@@ -326,28 +326,28 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.isPortrait = Boolean(isPortrait);
     if (!this.isPortrait) {
       this.counterTopY = 312;
-      this.bowlStack.x = 86;
-      this.bowlStack.y = 410;
-      this.trashBin.x = 86;
-      this.trashBin.y = 525;
-      this.sink.x = 258;
-      this.sink.y = 566;
-      this.sink.w = 92;
-      this.sink.h = 46;
+      this.bowlStack.x = 68;
+      this.bowlStack.y = 392;
+      this.trashBin.x = 68;
+      this.trashBin.y = 518;
+      this.sink.x = 158;
+      this.sink.y = 548;
+      this.sink.w = 86;
+      this.sink.h = 42;
       if (this.unlockedSlotCount >= 3) {
-        this.slots[0].x = 205;
-        this.slots[0].y = 488;
-        this.slots[1].x = 318;
-        this.slots[1].y = 488;
-        this.slots[2].x = 431;
-        this.slots[2].y = 488;
+        this.slots[0].x = 226;
+        this.slots[0].y = 478;
+        this.slots[1].x = 324;
+        this.slots[1].y = 478;
+        this.slots[2].x = 422;
+        this.slots[2].y = 478;
       } else {
-        this.slots[0].x = 265;
-        this.slots[0].y = 488;
-        this.slots[1].x = 395;
-        this.slots[1].y = 488;
-        this.slots[2].x = 431;
-        this.slots[2].y = 488;
+        this.slots[0].x = 260;
+        this.slots[0].y = 478;
+        this.slots[1].x = 382;
+        this.slots[1].y = 478;
+        this.slots[2].x = 422;
+        this.slots[2].y = 478;
       }
 
       const coords = {
@@ -362,26 +362,26 @@ window.KosharyShop.CounterStation = class CounterStation {
       for (const p of this.pots) Object.assign(p, coords[p.id]);
 
       const dCoords = {
-        rozBelLaban: { x: 204, y: 365, r: 35 },
-        omAli: { x: 314, y: 365, r: 35 },
-        qashouta: { x: 424, y: 365, r: 35 },
+        rozBelLaban: { x: 224, y: 354, r: 32 },
+        omAli: { x: 316, y: 354, r: 32 },
+        qashouta: { x: 408, y: 354, r: 32 },
       };
       for (const d of this.desserts) Object.assign(d, dCoords[d.id]);
 
       const sCoords = {
-        tagen: { x: 966, y: 352, r: 30 },
-        pepsi: { x: 966, y: 422, r: 28 },
-        torshi: { x: 468, y: 486, r: 27 },
-        asab: { x: 164, y: 500, r: 27 },
+        tagen: { x: 954, y: 348, r: 28 },
+        pepsi: { x: 954, y: 414, r: 26 },
+        torshi: { x: 496, y: 548, r: 26 },
+        asab: { x: 148, y: 455, r: 26 },
       };
       for (const s of this.sides) if (sCoords[s.id]) Object.assign(s, sCoords[s.id]);
       this.takleyaPan.x = 954;
-      this.takleyaPan.y = 510;
-      this.takleyaPan.r = 35;
-      this.tipJar.x = 164;
-      this.tipJar.y = 415;
-      this.quickBaseBtn.x = 330;
-      this.quickBaseBtn.y = 412;
+      this.takleyaPan.y = 490;
+      this.takleyaPan.r = 33;
+      this.tipJar.x = 148;
+      this.tipJar.y = 370;
+      this.quickBaseBtn.x = 316;
+      this.quickBaseBtn.y = 408;
       this.cartFixSpot.x = 512;
       this.cartFixSpot.y = 324;
       return;
