@@ -332,12 +332,10 @@ window.KosharyShop.CloudAccounts = (function () {
         : null;
 
       if (existing) {
-        const recCode = (existing.save_data && existing.save_data._recoveryCode) || generateRecoveryCode();
         this.user = {
           id: existing.id,
           username: existing.username,
           friendId: existing.friend_id,
-          recoveryCode: recCode,
           email,
           friends: Array.isArray(existing.friends) ? existing.friends : [],
         };

@@ -3969,7 +3969,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
   if (dailyLoginOverlay && superFx.canClaimDailyLogin()) {
     setTimeout(() => {
-      if (game.state === STATE.MENU) {
+      if (game.state === STATE.MENU && (!accountOverlay || !accountOverlay.classList.contains("active"))) {
         renderDailyLoginModal();
         showOverlay(dailyLoginOverlay);
       }
