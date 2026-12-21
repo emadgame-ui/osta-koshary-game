@@ -271,7 +271,7 @@ window.KosharyShop.CloudAccounts = (function () {
       }
       const { url } = this._getCloudConfig();
       const redirectTo = `${window.location.origin}${window.location.pathname}`;
-      window.location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
+      window.location.href = `${url}/auth/v1/authorize?provider=google&response_type=token&redirect_to=${encodeURIComponent(redirectTo)}`;
     }
 
     async handleGoogleCallback(initialSave = null) {
