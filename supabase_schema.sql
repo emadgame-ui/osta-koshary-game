@@ -15,3 +15,6 @@ create policy "Allow public game access" on public.osta_accounts
   for all
   using (true)
   with check (true);
+
+grant usage on schema public to anon, authenticated;
+grant all on table public.osta_accounts to anon, authenticated;

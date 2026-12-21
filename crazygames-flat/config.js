@@ -27,8 +27,8 @@ window.KosharyShop.CONFIG = {
   CANVAS_WIDTH: 1024,
   CANVAS_HEIGHT: 600,
   CLOUD: {
-    SUPABASE_URL: "",
-    SUPABASE_ANON_KEY: "",
+    SUPABASE_URL: "https://ptkitxwahwvzmdwhvwur.supabase.co",
+    SUPABASE_ANON_KEY: "sb_publishable_ecGMScmxuHgX4zMXU8gAYg_lSd5MpsI",
   },
   OUTLINE: "#1a110d",
 
