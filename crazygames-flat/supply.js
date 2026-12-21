@@ -46,6 +46,9 @@ window.KosharyShop.SupplyPhone = class SupplyPhone {
     for (const d of cfg.DESSERTS || []) {
       if ((upgrades[d.id] || 0) > 0) ids.push(d.id);
     }
+    for (const s of cfg.SIDES || []) {
+      if (!ids.includes(s.id)) ids.push(s.id);
+    }
     return ids;
   }
 

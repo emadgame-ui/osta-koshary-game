@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>أسطى كشري! — محاكي عربة الكشري</title>
+  <title>أسطى كشري! — محاكي عربة الكشري</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet" />
@@ -23,8 +23,10 @@
       </div>
       <div class="top-controls">
         <span id="hudSummaryChip" class="summary-chip">اليوم 1 • الهدف: 0/110 ج.م</span>
-        <span id="rankBadgePill" class="summary-chip" style="background:rgba(251,191,36,0.2);border:1px solid #fbbf24;">🥉 مبتدئ الشارع (0 RP)</span>
-        <span id="xpLevelPill" class="summary-chip" style="background:rgba(56,189,248,0.2);border:1px solid #38bdf8;">⭐ Lv.1 (0/100 XP)</span>
+        <span id="rankBadgePill" class="summary-chip"
+          style="background:rgba(251,191,36,0.2);border:1px solid #fbbf24;">🥉 مبتدئ الشارع (0 RP)</span>
+        <span id="xpLevelPill" class="summary-chip" style="background:rgba(56,189,248,0.2);border:1px solid #38bdf8;">⭐
+          Lv.1 (0/100 XP)</span>
         <button id="sideShopToggleBtn" class="ui-btn upgrade-toggle-btn" type="button">
           <span data-i18n="sidePanelBtn">التطويرات</span>
           <span id="affordableCountBadge" class="badge-dot" hidden>0</span>
@@ -55,7 +57,8 @@
     <div class="play-layout">
       <main id="stageWrapper" class="stage-wrapper">
         <canvas id="gameCanvas" width="1024" height="600" aria-label="Koshary Shop Simulator Canvas"></canvas>
-        <div id="ostaLiveBox" hidden style="position:absolute;top:48px;left:158px;z-index:12;background:rgba(15,23,42,0.82);color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:4px 7px;font-size:9.5px;max-width:165px;pointer-events:none;line-height:1.25;">
+        <div id="ostaLiveBox" hidden
+          style="position:absolute;top:48px;left:158px;z-index:12;background:rgba(15,23,42,0.82);color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:8px;padding:4px 7px;font-size:9.5px;max-width:165px;pointer-events:none;line-height:1.25;">
           <div id="ostaLiveHead" style="font-weight:900;color:#f87171;">🔴 LIVE • 👁️ 42</div>
           <div id="ostaLiveComment" style="opacity:0.9;"></div>
           <div id="ostaLiveChallenge" style="color:#fbbf24;font-weight:800;margin-top:2px;" hidden></div>
@@ -94,16 +97,21 @@
                   <span id="supplyPhoneSpeedTag" class="phone-speed-pill">8.5ث</span>
                 </div>
               </div>
-              <button id="supplyPhoneCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+              <button id="supplyPhoneCloseBtn" class="ui-btn close-btn" type="button"
+                data-i18n="supply.closeBtn">إغلاق</button>
             </div>
 
             <div id="supplyPhoneDeliveries" class="supply-deliveries-box"></div>
-            <button id="instantDeliveryAdBtn" class="ad-reward-btn supply-ad-btn" type="button" hidden data-i18n="ads.instantDeliveryBtn">📺 توصيل فوري مجاني (إعلان)</button>
-            <button id="supplyFreeAdBtn" class="ad-reward-btn supply-ad-btn" type="button" hidden data-i18n="ads.supplyFreeBtn">📺 إعلان: تزويد مخزون مجاني (+8)</button>
+            <button id="instantDeliveryAdBtn" class="ad-reward-btn supply-ad-btn" type="button" hidden
+              data-i18n="ads.instantDeliveryBtn">📺 توصيل فوري مجاني (إعلان)</button>
+            <button id="supplyFreeAdBtn" class="ad-reward-btn supply-ad-btn" type="button" hidden
+              data-i18n="ads.supplyFreeBtn">📺 إعلان: تزويد مخزون مجاني (+8)</button>
 
             <div class="supply-tabs" role="tablist">
-              <button id="supplyTabItems" class="supply-tab active" type="button" data-i18n="supply.tabItems">المخزون</button>
-              <button id="supplyTabBundles" class="supply-tab" type="button" data-i18n="supply.tabBundles">الباقات</button>
+              <button id="supplyTabItems" class="supply-tab active" type="button"
+                data-i18n="supply.tabItems">المخزون</button>
+              <button id="supplyTabBundles" class="supply-tab" type="button"
+                data-i18n="supply.tabBundles">الباقات</button>
               <button id="supplyTabApp" class="supply-tab" type="button">📲 الأوردرات</button>
             </div>
 
@@ -117,7 +125,8 @@
         <!-- SMART NON-INTRUSIVE OPTIONAL AD OFFER PILL -->
         <div id="luckyAdOfferPill" class="lucky-ad-offer-pill" hidden>
           <span id="luckyAdOfferText" class="lucky-ad-offer-text"></span>
-          <button id="luckyAdOfferClaimBtn" class="lucky-ad-offer-claim" type="button" data-i18n="ads.offerPillClaim">📺 مجاني</button>
+          <button id="luckyAdOfferClaimBtn" class="lucky-ad-offer-claim" type="button" data-i18n="ads.offerPillClaim">📺
+            مجاني</button>
           <button id="luckyAdOfferCloseBtn" class="lucky-ad-offer-close" type="button" aria-label="Close">✕</button>
         </div>
 
@@ -126,12 +135,14 @@
           <div class="card phone-device-card">
             <div class="phone-header">
               <h3 data-i18n="skins.title">🎨 الثيمات</h3>
-              <button id="featuresCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+              <button id="featuresCloseBtn" class="ui-btn close-btn" type="button"
+                data-i18n="supply.closeBtn">إغلاق</button>
             </div>
             <div id="featuresCartNameBox" class="coop-profile-strip">
               <label class="coop-field">
                 <span data-i18n="gameplayPlus.cartNameLabel">اسم عربيتك بالنيون:</span>
-                <input id="cartNameInput" class="coop-input small-input" type="text" maxlength="22" data-i18n-placeholder="gameplayPlus.cartNamePlaceholder" placeholder="مثلاً: كشري البرنس" />
+                <input id="cartNameInput" class="coop-input small-input" type="text" maxlength="22"
+                  data-i18n-placeholder="gameplayPlus.cartNamePlaceholder" placeholder="مثلاً: كشري البرنس" />
               </label>
             </div>
             <div id="skinsListEl" class="supply-phone-list"></div>
@@ -143,7 +154,8 @@
           <div class="card phone-device-card">
             <div class="phone-header">
               <h3 data-i18n="achievements.title">🏅 الإنجازات والأرقام</h3>
-              <button id="achievementsCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+              <button id="achievementsCloseBtn" class="ui-btn close-btn" type="button"
+                data-i18n="supply.closeBtn">إغلاق</button>
             </div>
             <div id="achievementsListEl" class="supply-phone-list"></div>
           </div>
@@ -162,7 +174,8 @@
             <div id="chestRewardBox" class="chest-reward-box" hidden></div>
             <div class="card-actions">
               <button id="chestOpenActionBtn" class="primary-btn" type="button">🔓 افتح الصندوق! (3 🔑)</button>
-              <button id="chestCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+              <button id="chestCloseBtn" class="ui-btn close-btn" type="button"
+                data-i18n="supply.closeBtn">إغلاق</button>
             </div>
           </div>
         </section>
@@ -213,19 +226,23 @@
                 <span data-i18n="carts.stripLabel">العربية النشطة:</span>
                 <strong id="activeCartLabel">عربية #1 • اليوم 1</strong>
               </div>
-              <button id="cartsManageBtn" class="ui-btn" type="button" data-i18n="carts.manageBtn">🚐 عربياتي / عربية جديدة</button>
+              <button id="cartsManageBtn" class="ui-btn" type="button" data-i18n="carts.manageBtn">🚐 عربياتي / عربية
+                جديدة</button>
             </div>
 
             <div class="card-actions">
               <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">افتح العربة!</button>
-              <button id="startBoostAdBtn" class="secondary-btn ad-reward-btn" type="button" data-i18n="ads.startBoostBtn">📺 إعلان: ابدأ ببونص (+100 ج.م) 🚀</button>
-              <button id="startRushBtn" class="secondary-btn rush-start-btn" type="button" data-i18n="rushMode.btn">⚡ تحدي 3 دقائق</button>
+              <button id="startBoostAdBtn" class="secondary-btn ad-reward-btn" type="button"
+                data-i18n="ads.startBoostBtn">📺 إعلان: ابدأ ببونص (+100 ج.م) 🚀</button>
+              <button id="startRushBtn" class="secondary-btn rush-start-btn" type="button" data-i18n="rushMode.btn">⚡
+                تحدي 3 دقائق</button>
               <button id="startBlindBtn" class="secondary-btn" type="button">🧠 تحدي الشيف الأعمى</button>
               <button id="startEndlessBtn" class="secondary-btn" type="button">♾️ وضع إنفنتي</button>
               <button id="startGoldenBtn" class="secondary-btn" type="button">🏆 الساعة الذهبية</button>
               <button id="startChaosBtn" class="secondary-btn" type="button">🎲 يوم المجانين</button>
               <button id="startVersusBtn" class="secondary-btn" type="button">⚔️ تحدي 1 ضد 1</button>
-              <button id="startCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
+              <button id="startCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝
+                العب مع صديقك</button>
               <button id="startLangBtn" class="secondary-btn" type="button" data-i18n="langToggleBtn">English</button>
               <button id="startResetBtn" class="danger-btn" type="button" data-i18n="resetBtn" hidden>إعادة ضبط
                 التقدم</button>
@@ -239,12 +256,16 @@
             <div class="card-tag">💳 ماكينة الدفع بالفيزا</div>
             <h2 id="visaPosTitle">الزبون هيدفع بالفيزا!</h2>
             <p id="visaPosSub" class="subtitle"></p>
-            <button id="visaCardBtn" type="button" style="width:100%;padding:14px;border-radius:14px;border:2px solid #fbbf24;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;font-weight:900;font-size:15px;cursor:pointer;margin:8px 0;">
+            <button id="visaCardBtn" type="button"
+              style="width:100%;padding:14px;border-radius:14px;border:2px solid #fbbf24;background:linear-gradient(135deg,#1e3a8a,#3b82f6);color:#fff;font-weight:900;font-size:15px;cursor:pointer;margin:8px 0;">
               💳 امسك الفيزا واضغط لوضعها في الماكينة
             </button>
             <div id="visaKeypadBox" hidden style="margin-top:8px;">
-              <label for="visaAmountInput" id="visaInputLabel" style="display:block;font-weight:800;margin-bottom:6px;">اكتب المبلغ المراد خصمه (نفس المبلغ أو أقل):</label>
-              <input id="visaAmountInput" type="number" min="1" step="1" style="width:100%;padding:10px;border-radius:10px;border:2px solid #1a110d;font-size:18px;font-weight:900;text-align:center;" />
+              <label for="visaAmountInput" id="visaInputLabel"
+                style="display:block;font-weight:800;margin-bottom:6px;">اكتب المبلغ المراد خصمه (نفس المبلغ أو
+                أقل):</label>
+              <input id="visaAmountInput" type="number" min="1" step="1"
+                style="width:100%;padding:10px;border-radius:10px;border:2px solid #1a110d;font-size:18px;font-weight:900;text-align:center;" />
               <p id="visaErrorMsg" hidden style="color:#ef4444;font-weight:800;margin:6px 0 0;"></p>
               <div class="card-actions" style="margin-top:10px;">
                 <button id="visaChargeBtn" class="primary-btn" type="button">✅ خصم المبلغ</button>
@@ -259,7 +280,8 @@
             <div class="card-tag">📅 مكافأة الدخول اليومي</div>
             <h2>أهلاً بيك يا أسطى!</h2>
             <p id="dailyLoginSub" class="subtitle"></p>
-            <div id="dailyLoginGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;"></div>
+            <div id="dailyLoginGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;">
+            </div>
             <div class="card-actions">
               <button id="dailyLoginClaimBtn" class="primary-btn" type="button">استلم المكافأة! 🎁</button>
               <button id="dailyLoginCloseBtn" class="ui-btn close-btn" type="button">إغلاق</button>
@@ -288,18 +310,26 @@
               <h2 style="margin:0;">📜 إدارة المحل والوصفات</h2>
               <button id="expansionCloseBtn" class="ui-btn close-btn" type="button">إغلاق</button>
             </div>
-            <div id="expansionBranchInfo" style="padding:8px 12px;border-radius:10px;background:rgba(255,202,58,0.16);margin-bottom:10px;font-weight:800;"></div>
-            <div id="expansionRankCompare" style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.16);margin-bottom:10px;font-weight:800;"></div>
-            <div id="expansionRivalInfo" style="padding:8px 12px;border-radius:10px;background:rgba(239,68,68,0.14);margin-bottom:10px;font-weight:700;"></div>
+            <div id="expansionBranchInfo"
+              style="padding:8px 12px;border-radius:10px;background:rgba(255,202,58,0.16);margin-bottom:10px;font-weight:800;">
+            </div>
+            <div id="expansionRankCompare"
+              style="padding:8px 12px;border-radius:10px;background:rgba(56,189,248,0.16);margin-bottom:10px;font-weight:800;">
+            </div>
+            <div id="expansionRivalInfo"
+              style="padding:8px 12px;border-radius:10px;background:rgba(239,68,68,0.14);margin-bottom:10px;font-weight:700;">
+            </div>
             <div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.06);margin-bottom:12px;">
               <label for="menuPriceSlider" style="font-weight:800;display:flex;justify-content:space-between;">
                 <span>💰 تسعير المنيو:</span>
                 <span id="menuPriceVal">1.0× (عادي)</span>
               </label>
-              <input id="menuPriceSlider" type="range" min="0.8" max="1.3" step="0.05" value="1.0" style="width:100%;margin-top:6px;">
+              <input id="menuPriceSlider" type="range" min="0.8" max="1.3" step="0.05" value="1.0"
+                style="width:100%;margin-top:6px;">
             </div>
             <h3 style="margin:8px 0 6px;">🍳 ألبوم الوصفات السرية</h3>
-            <div id="secretRecipesList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;"></div>
+            <div id="secretRecipesList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
+            </div>
             <h3 style="margin:8px 0 6px;">🏆 لوحة الشرف (أعلى 5)</h3>
             <div id="leaderboardList" style="display:flex;flex-direction:column;gap:4px;"></div>
           </div>
@@ -327,10 +357,12 @@
             <p class="subtitle" data-i18n="pauseDesc">لا تدع الصلصة تبرد — الزبائن الجائعون في انتظارك!</p>
             <div class="card-actions">
               <button id="resumeBtn" class="primary-btn" type="button" data-i18n="resumeBtn">استئناف العمل</button>
-              <button id="pauseFeverAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
+              <button id="pauseFeverAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden
+                data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
               <button id="pauseUpgradesBtn" class="secondary-btn" type="button"
                 data-i18n="sidePanelBtn">التطويرات</button>
-              <button id="pauseCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝 العب مع صديقك</button>
+              <button id="pauseCoopBtn" class="secondary-btn coop-start-btn" type="button" data-i18n="coopMenuBtn">🤝
+                العب مع صديقك</button>
               <button id="pauseDeviceBtn" class="secondary-btn" type="button">💻 لابتوب</button>
               <button id="restartPauseBtn" class="danger-btn" type="button" data-i18n="resetBtn">إعادة ضبط
                 التقدم</button>
@@ -373,17 +405,26 @@
             <div class="card-actions">
               <button id="quickNextDayBtn" class="primary-btn" type="button" data-i18n="quickNextDayBtn">اليوم التالي
                 ←</button>
-              <button id="doubleDayEarningsBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.doubleDayBtn">📺 ضاعف أرباح اليوم (×2)</button>
-              <button id="rentRefundAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.rentRefundBtn">📺 استرداد إيجار اليوم</button>
-              <button id="luckyWheelBtn" class="secondary-btn" type="button" data-i18n="gameplayPlus.wheelBtn">🎡 لف عجلة الحظ!</button>
-              <button id="wheelExtraAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.wheelExtraBtn">📺 إعلان: لفة حظ إضافية!</button>
-              <button id="charityBtn" class="secondary-btn" type="button" data-i18n="rent.charityBtn">🍲 وجبات الخير (150 ج.م)</button>
+              <button id="doubleDayEarningsBtn" class="secondary-btn ad-reward-btn" type="button" hidden
+                data-i18n="ads.doubleDayBtn">📺 ضاعف أرباح اليوم (×2)</button>
+              <button id="rentRefundAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden
+                data-i18n="ads.rentRefundBtn">📺 استرداد إيجار اليوم</button>
+              <button id="luckyWheelBtn" class="secondary-btn" type="button" data-i18n="gameplayPlus.wheelBtn">🎡 لف
+                عجلة الحظ!</button>
+              <button id="wheelExtraAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden
+                data-i18n="ads.wheelExtraBtn">📺 إعلان: لفة حظ إضافية!</button>
+              <button id="charityBtn" class="secondary-btn" type="button" data-i18n="rent.charityBtn">🍲 وجبات الخير
+                (150 ج.م)</button>
               <button id="dayReportBtn" class="secondary-btn" type="button">📊 كشف حساب اليوم</button>
               <button id="openShopBtn" class="secondary-btn" type="button" data-i18n="openShopBtn">متجر
                 التطويرات</button>
             </div>
-            <div id="highlightCardBox" hidden style="margin-top:10px;background:linear-gradient(135deg,rgba(251,191,36,0.22),rgba(249,115,22,0.2));border:1px solid #fbbf24;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6;text-align:right;"></div>
-            <div id="dayReportBox" hidden style="margin-top:10px;background:#f5e6cc;color:#1a110d;border:2px solid #1a110d;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.7;text-align:right;"></div>
+            <div id="highlightCardBox" hidden
+              style="margin-top:10px;background:linear-gradient(135deg,rgba(251,191,36,0.22),rgba(249,115,22,0.2));border:1px solid #fbbf24;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.6;text-align:right;">
+            </div>
+            <div id="dayReportBox" hidden
+              style="margin-top:10px;background:#f5e6cc;color:#1a110d;border:2px solid #1a110d;border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.7;text-align:right;">
+            </div>
           </div>
         </section>
 
@@ -401,7 +442,8 @@
             </div>
             <div id="shopGrid" class="shop-grid"></div>
             <div class="card-actions">
-              <button id="shopBonusAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden data-i18n="ads.shopBonusBtn">📺 إعلان: مكافأة كاش (+75 ج.م)</button>
+              <button id="shopBonusAdBtn" class="secondary-btn ad-reward-btn" type="button" hidden
+                data-i18n="ads.shopBonusBtn">📺 إعلان: مكافأة كاش (+75 ج.م)</button>
               <button id="nextDayBtn" class="primary-btn" type="button" data-i18n="nextDayBtn">ابدأ اليوم التالي
                 ←</button>
             </div>
@@ -432,7 +474,8 @@
               <div class="coop-profile-strip">
                 <label class="coop-field">
                   <span data-i18n="coopNicknameLabel">اسمك في العربة:</span>
-                  <input id="coopNicknameInput" class="coop-input small-input" type="text" maxlength="18" data-i18n-placeholder="coopNicknamePlaceholder" placeholder="مثلاً: أسطى كريم" />
+                  <input id="coopNicknameInput" class="coop-input small-input" type="text" maxlength="18"
+                    data-i18n-placeholder="coopNicknamePlaceholder" placeholder="مثلاً: أسطى كريم" />
                 </label>
                 <div class="coop-field">
                   <span data-i18n="coopStationLabel">دورك المفضل:</span>
@@ -445,16 +488,21 @@
               </div>
 
               <div class="coop-hub-actions">
-                <button id="hubHostBtn" class="primary-btn" type="button" data-i18n="coopHostBtn">استضافة عربة جديدة</button>
-                <button id="hubJoinBtn" class="secondary-btn" type="button" data-i18n="coopGoJoinBtn">انضمام لعربة صديق</button>
-                <button id="hubQuickCopyBtn" class="ui-btn" type="button" hidden data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+                <button id="hubHostBtn" class="primary-btn" type="button" data-i18n="coopHostBtn">استضافة عربة
+                  جديدة</button>
+                <button id="hubJoinBtn" class="secondary-btn" type="button" data-i18n="coopGoJoinBtn">انضمام لعربة
+                  صديق</button>
+                <button id="hubQuickCopyBtn" class="ui-btn" type="button" hidden data-i18n="coopCopyLink">نسخ رابط
+                  الدعوة</button>
               </div>
 
               <div class="saved-friends-box">
                 <h4 data-i18n="coopSavedFriendsTitle">الأصدقاء المحفوظون</h4>
                 <div class="hub-add-friend-row">
-                  <input id="hubFriendNameInput" class="coop-input small-input" type="text" maxlength="20" data-i18n-placeholder="coopFriendNamePlaceholder" placeholder="اسم الصديق" />
-                  <input id="hubFriendCodeInput" class="coop-input small-input" type="text" maxlength="160" data-i18n-placeholder="coopCodePlaceholder" placeholder="كود الغرفة أو رابط ?room=..." />
+                  <input id="hubFriendNameInput" class="coop-input small-input" type="text" maxlength="20"
+                    data-i18n-placeholder="coopFriendNamePlaceholder" placeholder="اسم الصديق" />
+                  <input id="hubFriendCodeInput" class="coop-input small-input" type="text" maxlength="160"
+                    data-i18n-placeholder="coopCodePlaceholder" placeholder="كود الغرفة أو رابط ?room=..." />
                   <button id="hubAddFriendBtn" class="ui-btn" type="button" data-i18n="coopAddFriendBtn">إضافة</button>
                 </div>
                 <div id="savedFriendsList" class="saved-friends-list"></div>
@@ -463,20 +511,25 @@
 
             <!-- VIEW 2: HOST ROOM MENU -->
             <div id="coopViewHost" class="coop-view">
-              <p class="subtitle compact-sub" data-i18n="coopHostDesc">أنشئ غرفة وشارك الكود أو رابط الدعوة مع صديقك لتعملا معاً مباشرة.</p>
+              <p class="subtitle compact-sub" data-i18n="coopHostDesc">أنشئ غرفة وشارك الكود أو رابط الدعوة مع صديقك
+                لتعملا معاً مباشرة.</p>
               <div class="coop-box">
                 <div id="hostCodeArea" class="host-code-area" hidden>
                   <span data-i18n="coopRoomLabel">كود الغرفة:</span>
                   <strong id="coopRoomCodeText" class="room-code-badge">------</strong>
                   <div class="coop-copy-row">
                     <button id="copyCodeBtn" class="ui-btn" type="button" data-i18n="coopCopyCode">نسخ الكود</button>
-                    <button id="copyInviteBtn" class="ui-btn" type="button" data-i18n="coopCopyLink">نسخ رابط الدعوة</button>
+                    <button id="copyInviteBtn" class="ui-btn" type="button" data-i18n="coopCopyLink">نسخ رابط
+                      الدعوة</button>
                   </div>
                 </div>
                 <div class="card-actions">
-                  <button id="hostRoomBtn" class="secondary-btn" type="button" data-i18n="coopNewCodeBtn">توليد كود جديد</button>
-                  <button id="coopNewCartBtn" class="ui-btn" type="button" hidden data-i18n="carts.coopNewBtn">عربية تعاوني جديدة (اليوم 1)</button>
-                  <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ الوردية معاً!</button>
+                  <button id="hostRoomBtn" class="secondary-btn" type="button" data-i18n="coopNewCodeBtn">توليد كود
+                    جديد</button>
+                  <button id="coopNewCartBtn" class="ui-btn" type="button" hidden data-i18n="carts.coopNewBtn">عربية
+                    تعاوني جديدة (اليوم 1)</button>
+                  <button id="coopStartShiftBtn" class="primary-btn" type="button" hidden data-i18n="coopStartGame">ابدأ
+                    الوردية معاً!</button>
                 </div>
               </div>
               <div id="hostRosterPreview" class="roster-list"></div>
@@ -487,12 +540,16 @@
               <div class="coop-box">
                 <span class="coop-join-label" data-i18n="coopJoinTitle">أدخل كود الغرفة أو الصق رابط الدعوة:</span>
                 <div class="coop-join-row">
-                  <input id="joinCodeInput" class="coop-input" type="text" maxlength="160" autocomplete="off" data-i18n-placeholder="coopCodePlaceholder" placeholder="كود الغرفة أو رابط ?room=..." />
-                  <button id="joinRoomBtn" class="primary-btn" type="button" data-i18n="coopJoinBtn">انضمام للعربة</button>
+                  <input id="joinCodeInput" class="coop-input" type="text" maxlength="160" autocomplete="off"
+                    data-i18n-placeholder="coopCodePlaceholder" placeholder="كود الغرفة أو رابط ?room=..." />
+                  <button id="joinRoomBtn" class="primary-btn" type="button" data-i18n="coopJoinBtn">انضمام
+                    للعربة</button>
                 </div>
                 <div class="coop-save-friend-row">
-                  <input id="saveFriendNameInput" class="coop-input small-input" type="text" maxlength="20" data-i18n-placeholder="coopFriendNamePlaceholder" placeholder="اسم الصديق" />
-                  <button id="saveFriendBtn" class="ui-btn" type="button" data-i18n="coopSaveFriendBtn">حفظ الصديق</button>
+                  <input id="saveFriendNameInput" class="coop-input small-input" type="text" maxlength="20"
+                    data-i18n-placeholder="coopFriendNamePlaceholder" placeholder="اسم الصديق" />
+                  <button id="saveFriendBtn" class="ui-btn" type="button" data-i18n="coopSaveFriendBtn">حفظ
+                    الصديق</button>
                 </div>
               </div>
             </div>
@@ -503,9 +560,12 @@
               <div class="station-switch-row">
                 <span data-i18n="coopStationLabel">دورك المفضل:</span>
                 <div class="station-pills">
-                  <button type="button" class="ui-btn station-pill" data-station-choice="all" data-i18n="stationAll">⭐ الكل معاً</button>
-                  <button type="button" class="ui-btn station-pill" data-station-choice="prep" data-i18n="stationPrep">🍲 تجهيز الأطباق</button>
-                  <button type="button" class="ui-btn station-pill" data-station-choice="serve" data-i18n="stationServe">💰 تقديم وكاشير</button>
+                  <button type="button" class="ui-btn station-pill" data-station-choice="all" data-i18n="stationAll">⭐
+                    الكل معاً</button>
+                  <button type="button" class="ui-btn station-pill" data-station-choice="prep"
+                    data-i18n="stationPrep">🍲 تجهيز الأطباق</button>
+                  <button type="button" class="ui-btn station-pill" data-station-choice="serve"
+                    data-i18n="stationServe">💰 تقديم وكاشير</button>
                 </div>
               </div>
               <h4 class="roster-heading" data-i18n="coopRosterTitle">الفريق المتصل وحالة المزامنة</h4>
@@ -513,9 +573,12 @@
             </div>
 
             <div class="card-actions coop-footer-actions">
-              <button id="coopResumeBtn" class="primary-btn" type="button" hidden data-i18n="coopResumeShift">متابعة اللعب</button>
-              <button id="coopReconnectBtn" class="secondary-btn" type="button" hidden data-i18n="coopReconnectBtn">إعادة الاتصال</button>
-              <button id="coopLeaveBtn" class="danger-btn" type="button" hidden data-i18n="coopLeaveBtn">مغادرة الغرفة</button>
+              <button id="coopResumeBtn" class="primary-btn" type="button" hidden data-i18n="coopResumeShift">متابعة
+                اللعب</button>
+              <button id="coopReconnectBtn" class="secondary-btn" type="button" hidden
+                data-i18n="coopReconnectBtn">إعادة الاتصال</button>
+              <button id="coopLeaveBtn" class="danger-btn" type="button" hidden data-i18n="coopLeaveBtn">مغادرة
+                الغرفة</button>
               <button id="coopBackBtn" class="secondary-btn" type="button" data-i18n="coopBackBtn">إغلاق</button>
             </div>
           </div>
@@ -558,7 +621,8 @@
               </div>
               <div class="ad-rewards-meta">
                 <span id="adRewardsDailyPill" class="ad-rewards-daily-pill">المتبقي اليوم: 10/10</span>
-                <button id="adRewardsCloseBtn" class="ui-btn close-btn" type="button" data-i18n="supply.closeBtn">إغلاق</button>
+                <button id="adRewardsCloseBtn" class="ui-btn close-btn" type="button"
+                  data-i18n="supply.closeBtn">إغلاق</button>
               </div>
             </div>
             <div id="adRewardsGuestNotice" class="heart-prompt-coop" hidden data-i18n="ads.hubGuestNotice">
@@ -580,12 +644,14 @@
             </p>
             <div class="saved-friends-box">
               <div class="hub-add-friend-row">
-                <input id="newCartNameInput" class="coop-input small-input" type="text" maxlength="22" data-i18n-placeholder="carts.namePlaceholder" placeholder="اسم العربية الجديدة (اختياري)" />
+                <input id="newCartNameInput" class="coop-input small-input" type="text" maxlength="22"
+                  data-i18n-placeholder="carts.namePlaceholder" placeholder="اسم العربية الجديدة (اختياري)" />
                 <select id="newCartModeSelect" class="coop-select">
                   <option value="solo" data-i18n="carts.modeSolo">👤 لوحدك</option>
                   <option value="coop" data-i18n="carts.modeCoop">🤝 مع أصدقاء</option>
                 </select>
-                <button id="createNewCartBtn" class="primary-btn" type="button" data-i18n="carts.createBtn">➕ عربية جديدة (اليوم 1)</button>
+                <button id="createNewCartBtn" class="primary-btn" type="button" data-i18n="carts.createBtn">➕ عربية
+                  جديدة (اليوم 1)</button>
               </div>
               <div id="cartsListEl" class="saved-friends-list"></div>
             </div>
@@ -615,10 +681,14 @@
         <div id="sideAdBoostsBox" class="side-ad-boosts" hidden>
           <div class="side-ad-boosts-title" data-i18n="ads.boostsTitle">📺 مكافآت اختيارية (إعلان)</div>
           <div class="side-ad-boosts-grid">
-            <button id="sidePatienceFreezeAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.patienceFreezeBtn">📺 تجميد صبر الزبائن (25ث)</button>
-            <button id="sideTipBoostAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.tipBoostBtn">📺 بقشيش مضاعف ×2 (30ث)</button>
-            <button id="sideFeverAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
-            <button id="sideVipWaveAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden data-i18n="ads.vipWaveBtn">📺 استدعاء زبائن VIP 👑</button>
+            <button id="sidePatienceFreezeAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden
+              data-i18n="ads.patienceFreezeBtn">📺 تجميد صبر الزبائن (25ث)</button>
+            <button id="sideTipBoostAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden
+              data-i18n="ads.tipBoostBtn">📺 بقشيش مضاعف ×2 (30ث)</button>
+            <button id="sideFeverAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden
+              data-i18n="ads.pauseFeverBtn">📺 إعلان: حمّى الزبائن مجاناً (20ث)</button>
+            <button id="sideVipWaveAdBtn" class="ad-reward-btn side-ad-btn" type="button" hidden
+              data-i18n="ads.vipWaveBtn">📺 استدعاء زبائن VIP 👑</button>
           </div>
         </div>
 
@@ -655,10 +725,10 @@
   <script defer src="./config.js?v=20261221r"></script>
   <script defer src="./audio.js?v=20261221i"></script>
   <script defer src="./particles.js?v=20261220i"></script>
-  <script defer src="./counter.js?v=20261221t"></script>
+  <script defer src="./counter.js?v=20261221u"></script>
   <script defer src="./customers.js?v=20261220i"></script>
   <script defer src="./helpers.js?v=20261221f"></script>
-  <script defer src="./supply.js?v=20261221t"></script>
+  <script defer src="./supply.js?v=20261221u"></script>
   <script defer src="./events.js?v=20261221t"></script>
   <script defer src="./features.js?v=20261221t"></script>
   <script defer src="./expansion.js?v=20261220j"></script>

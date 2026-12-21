@@ -575,6 +575,9 @@ window.KosharyShop.CounterStation = class CounterStation {
     for (const d of cfg.DESSERTS || []) {
       if (this.isLowStock(d.id, upgrades)) count++;
     }
+    for (const s of cfg.SIDES || []) {
+      if (this.isLowStock(s.id, upgrades)) count++;
+    }
     return count;
   }
 
