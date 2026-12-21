@@ -101,6 +101,7 @@ window.KosharyShop.ShopFeatures = class ShopFeatures {
 
     if (game.wallet < skin.cost) return false;
     game.wallet -= skin.cost;
+    game.daySpent = (game.daySpent || 0) + skin.cost;
     this.ownedSkins.push(skinId);
     this.activeSkin = skinId;
     if (soundFX && typeof soundFX.playUpgrade === "function") soundFX.playUpgrade();

@@ -589,6 +589,7 @@ window.KosharyShop = window.KosharyShop || {};
     day: 1,
     dayTimeLeft: CONFIG.DAY_DURATION,
     dayCash: 0,
+    daySpent: 0,
     dayGoal: CONFIG.getDayGoal(1),
     dayBowls: 0,
     wallet: 0,
@@ -827,6 +828,7 @@ window.KosharyShop = window.KosharyShop || {};
     return {
       playerId: PLAYER_ID,
       day: game.day,
+      daySpent: game.daySpent || 0,
       wallet: game.wallet,
       totalCash: game.totalCash,
       bestCash: game.bestCash,
@@ -846,6 +848,7 @@ window.KosharyShop = window.KosharyShop || {};
 
   function applySavePayload(data) {
     game.day = Math.max(1, Number(data.day) || 1);
+    game.daySpent = Math.max(0, Number(data.daySpent) || 0);
     game.wallet = Math.max(0, Number(data.wallet) || 0);
     game.totalCash = Math.max(0, Number(data.totalCash) || 0);
     game.bestCash = Math.max(game.bestCash, Number(data.bestCash) || 0);
@@ -1163,6 +1166,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.daySpent = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1203,6 +1207,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = 1;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.daySpent = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1275,6 +1280,7 @@ window.KosharyShop = window.KosharyShop || {};
     if (stayInMenu) {
       game.dayGoal = CONFIG.getDayGoal(1);
       game.dayCash = 0;
+    game.daySpent = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -1506,6 +1512,10 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.wallet < actualCost) return false;
 
     game.wallet -= actualCost;
+    game.daySpent = (game.daySpent || 0) + actualCost;
+    if (game.state === STATE.DAY_COMPLETE && typeof renderDayCompleteText === "function") {
+      setTimeout(() => renderDayCompleteText(), 0);
+    }
     game.upgrades[upgradeId] = lvl + 1;
     counter.syncUpgradeLevels(game.upgrades);
 
@@ -2043,6 +2053,7 @@ window.KosharyShop = window.KosharyShop || {};
         features.teaBoyCameo.active = false;
         features.teaBoyCameo.cooldown = 32;
         game.wallet -= 10;
+        game.daySpent = (game.daySpent || 0) + 10;
         game.teaBoostTimer = 20;
         particles.addReaction(features.teaBoyCameo.x, features.teaBoyCameo.y - 35, I18n.t("gameplayPlus.teaBoostActive"), "#38d399", 1.05);
         soundFX.playCheckout();
@@ -2150,6 +2161,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.feverAdUsedToday = false;
     game.dayTimeLeft = (CONFIG.RUSH_MODE && CONFIG.RUSH_MODE.DURATION) || 180;
     game.dayCash = 0;
+    game.daySpent = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -2196,6 +2208,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.day = dayNum;
     game.dayTimeLeft = CONFIG.DAY_DURATION;
     game.dayCash = 0;
+    game.daySpent = 0;
     game.dayStartWallet = game.wallet;
     const reportBox = document.getElementById("dayReportBox");
     if (reportBox) reportBox.hidden = true;
@@ -2480,6 +2493,7 @@ window.KosharyShop = window.KosharyShop || {};
     const fee = Math.min(maxFee, game.wallet);
     if (fee > 0) {
       game.wallet -= fee;
+      game.daySpent = (game.daySpent || 0) + fee;
       particles.addReaction(fx, fy, I18n.t("mistakeFee", { fee }), "#ff9f1c", 0.92);
     } else {
       particles.addReaction(fx, fy, I18n.t("mistakeNotice"), "#ff9f1c", 0.92);
@@ -2521,8 +2535,7 @@ window.KosharyShop = window.KosharyShop || {};
     dayEarnedVal.textContent = `${game.dayCash} ${curr}`;
     dayBowlsVal.textContent = String(game.dayBowls);
     dayWalletVal.textContent = `${game.wallet} ${curr}`;
-    const startW = game.dayStartWallet ?? game.wallet;
-    const daySpent = Math.max(0, startW + game.dayCash - game.wallet);
+    const daySpent = Math.max(0, Math.round(game.daySpent || 0));
     const dayNet = game.dayCash - daySpent;
     const dayBranchValEl = document.getElementById("dayBranchVal");
     const daySpentValEl = document.getElementById("daySpentVal");
@@ -2612,6 +2625,7 @@ window.KosharyShop = window.KosharyShop || {};
           : (rCfg[tierKey] || 35) + (rCfg.utilitiesPerDay || 10);
       const actualRent = Math.min(game.wallet, rentCost);
       game.wallet -= actualRent;
+      game.daySpent = (game.daySpent || 0) + actualRent;
       game.lastRentPaid = actualRent;
 
       // 2nd Branch & All-Egypt Franchise Passive Income (capped at 1,000 EGP/day)
@@ -4453,6 +4467,7 @@ window.KosharyShop = window.KosharyShop || {};
       const cCost = cCfg.cost || 150;
       if (game.charityDonatedToday || game.wallet < cCost) return;
       game.wallet -= cCost;
+      game.daySpent = (game.daySpent || 0) + cCost;
       game.charityDonatedToday = true;
       game.charityBlessingNextDay = true;
       adjustRating(cCfg.ratingGain || 0.45);
@@ -4498,8 +4513,7 @@ window.KosharyShop = window.KosharyShop || {};
     dayReportBtn.addEventListener("click", () => {
       dayReportBox.hidden = !dayReportBox.hidden;
       if (!dayReportBox.hidden) {
-        const startW = game.dayStartWallet ?? game.wallet;
-        const spent = Math.max(0, startW + game.dayCash - game.wallet);
+        const spent = Math.max(0, Math.round(game.daySpent || 0));
         const branchInc = game.lastBranchIncome || 0;
         const ordersEarned = Math.max(0, game.dayCash - branchInc);
         const net = game.dayCash - spent;

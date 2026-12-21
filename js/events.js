@@ -148,6 +148,7 @@ window.KosharyShop.StreetEventManager = class StreetEventManager {
           }
           const fee = Math.min(expired.fine, game.wallet);
           game.wallet -= fee;
+          game.daySpent = (game.daySpent || 0) + fee;
           if (particles) {
             particles.addReaction(
               cx,

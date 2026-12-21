@@ -786,6 +786,7 @@ window.KosharyShop.CounterStation = class CounterStation {
       particles.emitSplash(pan.x, pan.y - 10, "#4b5563", 10);
       if (game && game.wallet >= 5) {
         game.wallet -= 5;
+        game.daySpent = (game.daySpent || 0) + 5;
       }
       return { ok: true, state: "cleared" };
     }
