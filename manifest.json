@@ -1,0 +1,28 @@
+{
+  "name": "أسطى كشري! — Osta Koshary",
+  "short_name": "أسطى كشري!",
+  "description": "محاكي عربة الكشري المصري — جهّز الكشري، اطلب البضاعة، طوّر مطعمك، ونافس في شارع القاهرة!",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1a110d",
+  "theme_color": "#ffca3a",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["games", "simulation"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
