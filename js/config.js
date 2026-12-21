@@ -1029,7 +1029,7 @@ window.KosharyShop.CONFIG = {
   // Optional Rewarded Ads & Compact Banner limits
   ADS: {
     // "auto" | "crazygames" | "adsense" | "mock"
-    PROVIDER: "crazygames",
+    PROVIDER: "auto",
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
     DAILY_REWARDED_CAP: 10,
