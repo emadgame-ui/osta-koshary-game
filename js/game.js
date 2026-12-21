@@ -4611,8 +4611,6 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (accDisplayUsername) accDisplayUsername.textContent = `👤 ${u.username}`;
     if (accFriendIdText) accFriendIdText.textContent = u.friendId;
-    const accRecoveryCodeText = document.getElementById("accRecoveryCodeText");
-    if (accRecoveryCodeText) accRecoveryCodeText.textContent = u.recoveryCode || "—";
     const accLinkEmailInputEl = document.getElementById("accLinkEmailInput");
     if (accLinkEmailInputEl) accLinkEmailInputEl.value = u.email || "";
     setAccountStatus(
@@ -4879,7 +4877,6 @@ window.KosharyShop = window.KosharyShop || {};
       const accResetOtpInput = document.getElementById("accResetOtpInput");
       try {
         await cloudAccounts.resetPassword(
-          accResetUsernameInput ? accResetUsernameInput.value : "",
           accResetFriendIdInput ? accResetFriendIdInput.value : "",
           accResetOtpInput ? accResetOtpInput.value : "",
           accResetNewPassInput ? accResetNewPassInput.value : ""
@@ -4889,7 +4886,8 @@ window.KosharyShop = window.KosharyShop || {};
           accResetBox.hidden = true;
           accResetBox.style.display = "none";
         }
-        if (accUsernameInput && accResetUsernameInput) accUsernameInput.value = accResetUsernameInput.value;
+        const accEmailInput = document.getElementById("accEmailInput");
+        if (accEmailInput && accResetFriendIdInput) accEmailInput.value = accResetFriendIdInput.value;
         if (accPasswordInput) accPasswordInput.value = "";
         setAccountStatus("✅ تم تغيير كلمة السر بنجاح! سجل دخولك الآن.", false);
       } catch (err) {
