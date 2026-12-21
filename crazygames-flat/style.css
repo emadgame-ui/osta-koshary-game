@@ -1616,15 +1616,20 @@ body {
   display: none;
 }
 
-:root[data-device="mobile"] .supply-phone-overlay,
-:root[data-device="mobile"] #visaPosOverlay,
-:root[data-device="mobile"] #adRewardsOverlay,
-:root[data-device="mobile"] #accountOverlay,
-:root[data-device="mobile"] #chestOverlay {
+:root[data-device="mobile"] .overlay.active {
   position: fixed;
   inset: 0;
   z-index: 65;
   padding: 10px;
+}
+
+@media (max-width: 900px) {
+  .overlay.active {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    padding: 10px;
+  }
 }
 
 :root[data-device="mobile"] .phone-device-card {
