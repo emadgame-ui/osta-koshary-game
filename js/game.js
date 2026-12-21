@@ -3642,7 +3642,7 @@ window.KosharyShop = window.KosharyShop || {};
     startEndlessBtn.addEventListener("click", () => {
       startRushMode();
       expansion.resetForShift(game.day, "endless");
-      particles.addReaction(512, 140, I18n.isRTL() ? "♾️ وضع اللا نهاية!" : "♾️ Endless Mode!", "#38d399", 1.15);
+      particles.addReaction(512, 140, I18n.isRTL() ? "♾️ وضع إنفنتي!" : "♾️ Infinity Mode!", "#38d399", 1.15);
     });
   }
 
@@ -4031,7 +4031,7 @@ window.KosharyShop = window.KosharyShop || {};
     setTxt("dailyLoginCloseBtn", "إغلاق", "Close");
     setTxt("expansionHubBtn", "📜 الوصفات والإدارة", "📜 Recipes & Shop");
     setTxt("startBlindBtn", "🧠 تحدي الشيف الأعمى", "🧠 Blind Chef");
-    setTxt("startEndlessBtn", "♾️ وضع اللا نهاية", "♾️ Endless Mode");
+    setTxt("startEndlessBtn", "♾️ وضع إنفنتي", "♾️ Infinity Mode");
     setTxt("startGoldenBtn", "🏆 الساعة الذهبية", "🏆 Golden Rush");
     setTxt("startChaosBtn", "🎲 يوم المجانين", "🎲 Chaos Mode");
     setTxt("startVersusBtn", "⚔️ تحدي 1 ضد 1", "⚔️ 1v1 Battle");
