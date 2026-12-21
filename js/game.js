@@ -4758,6 +4758,49 @@ window.KosharyShop = window.KosharyShop || {};
       renderAccountModal();
     });
   }
+  const accForgotToggleBtn = document.getElementById("accForgotToggleBtn");
+  const accResetBox = document.getElementById("accResetBox");
+  const accResetUsernameInput = document.getElementById("accResetUsernameInput");
+  const accResetFriendIdInput = document.getElementById("accResetFriendIdInput");
+  const accResetNewPassInput = document.getElementById("accResetNewPassInput");
+  const accResetSubmitBtn = document.getElementById("accResetSubmitBtn");
+  const accResetCancelBtn = document.getElementById("accResetCancelBtn");
+  if (accResetBox) accResetBox.style.display = "none";
+  if (accForgotToggleBtn && accResetBox) {
+    accForgotToggleBtn.addEventListener("click", () => {
+      const show = accResetBox.hidden;
+      accResetBox.hidden = !show;
+      accResetBox.style.display = show ? "flex" : "none";
+    });
+  }
+  if (accResetCancelBtn && accResetBox) {
+    accResetCancelBtn.addEventListener("click", () => {
+      accResetBox.hidden = true;
+      accResetBox.style.display = "none";
+    });
+  }
+  if (accResetSubmitBtn) {
+    accResetSubmitBtn.addEventListener("click", async () => {
+      if (!cloudAccounts) return;
+      try {
+        await cloudAccounts.resetPassword(
+          accResetUsernameInput ? accResetUsernameInput.value : "",
+          accResetFriendIdInput ? accResetFriendIdInput.value : "",
+          accResetNewPassInput ? accResetNewPassInput.value : ""
+        );
+        soundFX.playUpgrade();
+        if (accResetBox) {
+          accResetBox.hidden = true;
+          accResetBox.style.display = "none";
+        }
+        if (accUsernameInput && accResetUsernameInput) accUsernameInput.value = accResetUsernameInput.value;
+        if (accPasswordInput) accPasswordInput.value = "";
+        setAccountStatus("✅ تم تغيير كلمة السر بنجاح! سجل دخولك الآن.", false);
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
   renderAccountModal();
   if (cloudAccounts && cloudAccounts.user) {
     cloudAccounts.loadFromCloud().then((data) => {

@@ -193,6 +193,43 @@ window.KosharyShop.CloudAccounts = (function () {
       this._saveSession();
     }
 
+    async resetPassword(username, friendIdInput, newPassword) {
+      const cleanName = String(username || "").trim();
+      const targetId = String(friendIdInput || "").trim().toUpperCase();
+      const pass = String(newPassword || "");
+      if (cleanName.length < 3 || !/^OK-\d{6}$/.test(targetId) || pass.length < 4) {
+        throw new Error("تأكد من اسم المستخدم، صيغة الـ ID (OK-123456)، وكلمة سر جديدة (4 أحرف على الأقل).");
+      }
+      const passHash = simpleHash(pass);
+
+      if (this.isCloudConfigured()) {
+        const rows = await this._sbFetch(
+          `osta_accounts?username=eq.${encodeURIComponent(cleanName)}&friend_id=eq.${encodeURIComponent(targetId)}&select=id`
+        );
+        const row = Array.isArray(rows) ? rows[0] : null;
+        if (!row) {
+          throw new Error("اسم المستخدم أو الـ Friend ID غير متطابقين.");
+        }
+        await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(row.id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            password_hash: passHash,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+        return true;
+      }
+
+      const users = this._loadLocalUsers();
+      const rec = users[cleanName.toLowerCase()];
+      if (!rec || rec.friendId !== targetId) {
+        throw new Error("اسم المستخدم أو الـ Friend ID غير متطابقين.");
+      }
+      rec.passwordHash = passHash;
+      this._saveLocalUsers(users);
+      return true;
+    }
+
     async saveToCloud(saveData, force = false) {
       if (!this.user) return false;
       const now = Date.now();
