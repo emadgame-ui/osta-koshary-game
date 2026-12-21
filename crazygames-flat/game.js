@@ -3718,7 +3718,45 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
 
-  startBtn.addEventListener("click", startOrContinueRun);
+  if (startBtn) startBtn.addEventListener("click", startOrContinueRun);
+  const topAdRewardBtn = document.getElementById("topAdRewardBtn");
+  if (topAdRewardBtn) {
+    topAdRewardBtn.addEventListener("click", () => {
+      if (!Ads) return;
+      if (Ads.canWatchRewarded && !Ads.canWatchRewarded("top_bonus")) {
+        particles.addReaction(512, 140, I18n.isRTL() ? "⏳ وصلت للحد اليومي للإعلانات!" : "⏳ Daily ad limit reached!", "#fbbf24", 1.0);
+        return;
+      }
+      topAdRewardBtn.disabled = true;
+      runRewardedWithAudioMute("top_bonus", { day: game.day })
+        .then((res) => {
+          topAdRewardBtn.disabled = false;
+          if (res && res.rewarded) {
+            game.wallet += 75;
+            game.totalCash += 75;
+            if (superFx) superFx.keys = Math.min(99, (superFx.keys || 0) + 1);
+            soundFX.playCash();
+            updateSummaryChip();
+            renderSidePanel();
+            if (typeof syncChestBtn === "function") syncChestBtn();
+            saveProgress();
+            particles.addReaction(
+              512,
+              140,
+              I18n.isRTL() ? "📺 +75 ج.م + 1 🔑 مفتاح!" : "📺 +75 EGP + 1 🔑 Key!",
+              "#34d399",
+              1.15
+            );
+          } else {
+            const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
+            particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
+          }
+        })
+        .catch(() => {
+          topAdRewardBtn.disabled = false;
+        });
+    });
+  }
   if (startRushBtn) startRushBtn.addEventListener("click", startRushMode);
 
   const startBlindBtn = document.getElementById("startBlindBtn");
