@@ -4641,19 +4641,6 @@ window.KosharyShop = window.KosharyShop || {};
   function openAccountModal() {
     if (!accountOverlay) return;
     renderAccountModal();
-  if (cloudAccounts && cloudAccounts.user) {
-    cloudAccounts.loadFromCloud().then((data) => {
-      if (data && Object.keys(data).length > 0) {
-        applySavePayload(data);
-        updateSummaryChip();
-        renderSidePanel();
-        syncRankBadge();
-        syncXpPill();
-        syncChestBtn();
-        syncStartButtonLabel();
-      }
-    }).catch(() => {});
-  }
     showOverlay(accountOverlay);
   }
   if (accountBtn && accountOverlay) {
@@ -4679,19 +4666,6 @@ window.KosharyShop = window.KosharyShop || {};
         );
         soundFX.playUpgrade();
         renderAccountModal();
-  if (cloudAccounts && cloudAccounts.user) {
-    cloudAccounts.loadFromCloud().then((data) => {
-      if (data && Object.keys(data).length > 0) {
-        applySavePayload(data);
-        updateSummaryChip();
-        renderSidePanel();
-        syncRankBadge();
-        syncXpPill();
-        syncChestBtn();
-        syncStartButtonLabel();
-      }
-    }).catch(() => {});
-  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4716,19 +4690,6 @@ window.KosharyShop = window.KosharyShop || {};
         }
         soundFX.playUpgrade();
         renderAccountModal();
-  if (cloudAccounts && cloudAccounts.user) {
-    cloudAccounts.loadFromCloud().then((data) => {
-      if (data && Object.keys(data).length > 0) {
-        applySavePayload(data);
-        updateSummaryChip();
-        renderSidePanel();
-        syncRankBadge();
-        syncXpPill();
-        syncChestBtn();
-        syncStartButtonLabel();
-      }
-    }).catch(() => {});
-  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4785,19 +4746,6 @@ window.KosharyShop = window.KosharyShop || {};
         if (accAddFriendInput) accAddFriendInput.value = "";
         soundFX.playUpgrade();
         renderAccountModal();
-  if (cloudAccounts && cloudAccounts.user) {
-    cloudAccounts.loadFromCloud().then((data) => {
-      if (data && Object.keys(data).length > 0) {
-        applySavePayload(data);
-        updateSummaryChip();
-        renderSidePanel();
-        syncRankBadge();
-        syncXpPill();
-        syncChestBtn();
-        syncStartButtonLabel();
-      }
-    }).catch(() => {});
-  }
       } catch (err) {
         setAccountStatus(`❌ ${err.message}`, true);
       }
@@ -4808,19 +4756,6 @@ window.KosharyShop = window.KosharyShop || {};
       if (!cloudAccounts) return;
       cloudAccounts.logout();
       renderAccountModal();
-  if (cloudAccounts && cloudAccounts.user) {
-    cloudAccounts.loadFromCloud().then((data) => {
-      if (data && Object.keys(data).length > 0) {
-        applySavePayload(data);
-        updateSummaryChip();
-        renderSidePanel();
-        syncRankBadge();
-        syncXpPill();
-        syncChestBtn();
-        syncStartButtonLabel();
-      }
-    }).catch(() => {});
-  }
     });
   }
   renderAccountModal();
@@ -4833,7 +4768,6 @@ window.KosharyShop = window.KosharyShop || {};
         syncRankBadge();
         syncXpPill();
         syncChestBtn();
-        syncStartButtonLabel();
       }
     }).catch(() => {});
   }
