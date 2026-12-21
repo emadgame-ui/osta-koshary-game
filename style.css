@@ -1612,7 +1612,9 @@ body {
   display: none;
 }
 
-:root[data-device="mobile"] .supply-phone-overlay {
+:root[data-device="mobile"] .supply-phone-overlay,
+:root[data-device="mobile"] #visaPosOverlay,
+:root[data-device="mobile"] #adRewardsOverlay {
   position: fixed;
   inset: 0;
   z-index: 65;

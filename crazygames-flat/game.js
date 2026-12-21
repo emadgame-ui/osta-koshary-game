@@ -3764,13 +3764,14 @@ window.KosharyShop = window.KosharyShop || {};
     showOverlay(visaPosOverlay);
   }
 
-  function activateVisaCard() {
+  function activateVisaCard(e) {
+    if (e && e.type === "touchend") e.preventDefault();
     if (!pendingVisa || pendingVisa.cardInserted) return;
     pendingVisa.cardInserted = true;
     soundFX.playClick();
     const rtl = I18n.isRTL();
     if (visaCardBtn) {
-      visaCardBtn.textContent = rtl ? "✅ الفيزا اتقرأت! اكتب المبلغ تحت" : "✅ Card Read! Enter amount below";
+      visaCardBtn.textContent = rtl ? "✅ الفيزا اتقرأت! اضغط خصم المبلغ" : "✅ Card Read! Tap Charge below";
       visaCardBtn.disabled = true;
     }
     if (visaKeypadBox) {
@@ -3779,12 +3780,24 @@ window.KosharyShop = window.KosharyShop || {};
     }
     if (visaAmountInput) {
       visaAmountInput.placeholder = String(pendingVisa.due);
-      visaAmountInput.focus();
+      if (!visaAmountInput.value) {
+        visaAmountInput.value = String(pendingVisa.due);
+      }
+      setTimeout(() => {
+        try {
+          visaAmountInput.focus();
+          visaAmountInput.select();
+        } catch (_) {}
+      }, 40);
     }
   }
 
+  function normalizeDigits(str) {
+    return String(str || "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  }
+
   if (visaCardBtn) {
-    visaCardBtn.addEventListener("pointerdown", activateVisaCard);
+    visaCardBtn.style.touchAction = "manipulation";
     visaCardBtn.addEventListener("click", activateVisaCard);
   }
   if (visaAmountInput) {
@@ -3794,10 +3807,12 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   if (visaChargeBtn) {
+    visaChargeBtn.style.touchAction = "manipulation";
     visaChargeBtn.addEventListener("click", () => {
       if (!pendingVisa || !pendingVisa.cardInserted) return;
       const rtl = I18n.isRTL();
-      const val = Math.round(Number(visaAmountInput ? visaAmountInput.value : 0));
+      const rawVal = normalizeDigits(visaAmountInput ? visaAmountInput.value : "");
+      const val = Math.round(Number(rawVal || pendingVisa.due));
       if (!Number.isFinite(val) || val <= 0 || val > pendingVisa.due) {
         if (visaErrorMsg) {
           visaErrorMsg.hidden = false;
