@@ -14,7 +14,7 @@ window.KosharyShop.Ads = (function () {
   const DEFAULTS = {
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
-    DAILY_REWARDED_CAP: 10,
+    DAILY_REWARDED_CAP: 6,
     MOCK_REWARDED_DURATION_SEC: 3,
   };
 
@@ -295,14 +295,36 @@ window.KosharyShop.Ads = (function () {
 
     function ensureScript(pubId, testMode) {
       if (sdkLoaded) return Promise.resolve(true);
-      if (sdkFailed || !pubId) return Promise.resolve(false);
+      if (sdkFailed || !pubId || isLocalTestingEnvironment()) return Promise.resolve(false);
       if (loadPromise) return loadPromise;
 
       loadPromise = new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(loadTimer);
+          resolve(ok);
+        };
+        const loadTimer = setTimeout(() => {
+          sdkFailed = true;
+          done(false);
+        }, 3000);
+
         try {
           window.adsbygoogle = window.adsbygoogle || [];
           window.adBreak = window.adBreak || function (o) { window.adsbygoogle.push(o); };
           window.adConfig = window.adConfig || function (o) { window.adsbygoogle.push(o); };
+
+          const existing = document.querySelector('script[src*="adsbygoogle.js"]');
+          if (existing) {
+            sdkLoaded = true;
+            try {
+              window.adConfig({ preloadAdBreaks: "on", sound: "on" });
+            } catch (_) {}
+            done(true);
+            return;
+          }
 
           const script = document.createElement("script");
           script.async = true;
@@ -316,16 +338,16 @@ window.KosharyShop.Ads = (function () {
             try {
               window.adConfig({ preloadAdBreaks: "on", sound: "on" });
             } catch (_) {}
-            resolve(true);
+            done(true);
           };
           script.onerror = () => {
             sdkFailed = true;
-            resolve(false);
+            done(false);
           };
           document.head.appendChild(script);
         } catch (_) {
           sdkFailed = true;
-          resolve(false);
+          done(false);
         }
       });
       return loadPromise;
@@ -367,21 +389,27 @@ window.KosharyShop.Ads = (function () {
       },
       showRewarded(reason) {
         const { PUBLISHER_ID, TEST_MODE } = getAdSenseConfig();
-        if (!PUBLISHER_ID || detectLikelyAdBlocker()) {
+        if (!PUBLISHER_ID || detectLikelyAdBlocker() || isLocalTestingEnvironment()) {
           return MockAdProvider.showRewarded(reason);
         }
         return ensureScript(PUBLISHER_ID, TEST_MODE).then((ok) => {
           if (!ok || typeof window.adBreak !== "function") {
-            return Promise.resolve({ ok: false, rewarded: false, reason: "blocked" });
+            return MockAdProvider.showRewarded(reason);
           }
           return new Promise((resolve) => {
             let settled = false;
+            let guardTimer = null;
             const finish = (rewarded, outReason) => {
               if (settled) return;
               settled = true;
+              clearTimeout(guardTimer);
+              if (!rewarded && TEST_MODE && outReason !== "cancelled") {
+                MockAdProvider.showRewarded(reason).then(resolve);
+                return;
+              }
               resolve({ ok: rewarded, rewarded, reason: outReason });
             };
-            const guardTimer = setTimeout(() => finish(false, "timeout"), 8000);
+            guardTimer = setTimeout(() => finish(false, "timeout"), 1500);
             try {
               window.adBreak({
                 type: "reward",
@@ -389,21 +417,19 @@ window.KosharyShop.Ads = (function () {
                 beforeReward(showAdFn) {
                   clearTimeout(guardTimer);
                   if (typeof showAdFn === "function") {
+                    guardTimer = setTimeout(() => finish(false, "timeout"), 35000);
                     showAdFn();
                   } else {
                     finish(false, "unavailable");
                   }
                 },
                 adDismissed() {
-                  clearTimeout(guardTimer);
                   finish(false, "cancelled");
                 },
                 adViewed() {
-                  clearTimeout(guardTimer);
                   finish(true, reason);
                 },
                 adBreakDone(info) {
-                  clearTimeout(guardTimer);
                   if (!settled) {
                     const status = info && info.breakStatus;
                     const viewed = status === "viewed";
@@ -412,7 +438,6 @@ window.KosharyShop.Ads = (function () {
                 },
               });
             } catch (_) {
-              clearTimeout(guardTimer);
               finish(false, "failed");
             }
           });
@@ -754,11 +779,6 @@ window.KosharyShop.Ads = (function () {
     return state.cooldowns.dailyRewardedCount < getDailyRewardedCap();
   }
 
-  function getRemainingDailyRewarded() {
-    normalizeDailyCounter();
-    return Math.max(0, getDailyRewardedCap() - state.cooldowns.dailyRewardedCount);
-  }
-
   function canOfferHeartRecovery(opts = {}) {
     if (!opts.rushMode) return false;
     if ((opts.rushStrikes || 0) <= 0) return false;
@@ -771,6 +791,20 @@ window.KosharyShop.Ads = (function () {
     if (state.cooldowns.dailyRewardedCount >= getDailyRewardedCap()) return false;
     if (getHeartRecoveryCooldownRemaining() > 0) return false;
 
+    return true;
+  }
+
+  function canOfferPerk(perkId, opts = {}) {
+    if (!canWatchRewarded()) return false;
+    if (perkId === "day_bonus") {
+      return !opts.rushMode && !opts.dayAdBonusClaimed && (opts.dayCash || 0) > 0;
+    }
+    if (perkId === "supply_refill") {
+      return !opts.supplyAdUsedToday;
+    }
+    if (perkId === "fever_boost") {
+      return !opts.feverAdUsedToday;
+    }
     return true;
   }
 
@@ -824,9 +858,8 @@ window.KosharyShop.Ads = (function () {
     hideBanner,
     showRewarded,
     canWatchRewarded,
-    getDailyRewardedCap,
-    getRemainingDailyRewarded,
     canOfferHeartRecovery,
+    canOfferPerk,
     getHeartRecoveryCooldownRemaining,
     getChallengeRecoveryLimit,
     recordHeartRecoveryOffer,

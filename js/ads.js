@@ -309,12 +309,22 @@ window.KosharyShop.Ads = (function () {
         const loadTimer = setTimeout(() => {
           sdkFailed = true;
           done(false);
-        }, 5000);
+        }, 3000);
 
         try {
           window.adsbygoogle = window.adsbygoogle || [];
           window.adBreak = window.adBreak || function (o) { window.adsbygoogle.push(o); };
           window.adConfig = window.adConfig || function (o) { window.adsbygoogle.push(o); };
+
+          const existing = document.querySelector('script[src*="adsbygoogle.js"]');
+          if (existing) {
+            sdkLoaded = true;
+            try {
+              window.adConfig({ preloadAdBreaks: "on", sound: "on" });
+            } catch (_) {}
+            done(true);
+            return;
+          }
 
           const script = document.createElement("script");
           script.async = true;
@@ -399,7 +409,7 @@ window.KosharyShop.Ads = (function () {
               }
               resolve({ ok: rewarded, rewarded, reason: outReason });
             };
-            guardTimer = setTimeout(() => finish(false, "timeout"), 5000);
+            guardTimer = setTimeout(() => finish(false, "timeout"), 1500);
             try {
               window.adBreak({
                 type: "reward",
