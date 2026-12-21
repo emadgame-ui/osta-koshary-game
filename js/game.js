@@ -4864,7 +4864,33 @@ window.KosharyShop = window.KosharyShop || {};
       }
     });
   }
+  const accGoogleLoginBtn = document.getElementById("accGoogleLoginBtn");
+  if (accGoogleLoginBtn) {
+    accGoogleLoginBtn.addEventListener("click", () => {
+      if (!cloudAccounts) return;
+      try {
+        cloudAccounts.loginWithGoogle();
+      } catch (err) {
+        setAccountStatus(`❌ ${err.message}`, true);
+      }
+    });
+  }
   renderAccountModal();
+  if (cloudAccounts) {
+    cloudAccounts.handleGoogleCallback(buildSavePayload()).then((res) => {
+      if (res && res.user) {
+        if (res.saveData && Object.keys(res.saveData).length > 0) {
+          applySavePayload(res.saveData);
+          updateSummaryChip();
+          renderSidePanel();
+          syncRankBadge();
+          syncXpPill();
+          syncChestBtn();
+        }
+        renderAccountModal();
+      }
+    }).catch(() => {});
+  }
   if (cloudAccounts && cloudAccounts.user) {
     cloudAccounts.loadFromCloud().then((data) => {
       if (data && Object.keys(data).length > 0) {

@@ -215,6 +215,92 @@ window.KosharyShop.CloudAccounts = (function () {
       this._saveSession();
     }
 
+    loginWithGoogle() {
+      if (!this.isCloudConfigured()) {
+        throw new Error("تسجيل جوجل يتطلب ربط Supabase.");
+      }
+      const { url } = this._getCloudConfig();
+      const redirectTo = `${window.location.origin}${window.location.pathname}`;
+      window.location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`;
+    }
+
+    async handleGoogleCallback(initialSave = null) {
+      if (!this.isCloudConfigured()) return null;
+      const hash = window.location.hash || "";
+      if (!hash.includes("access_token=")) return null;
+      const params = new URLSearchParams(hash.replace(/^#/, ""));
+      const token = params.get("access_token");
+      if (!token) return null;
+
+      try {
+        history.replaceState(null, "", window.location.pathname + window.location.search);
+      } catch (_) {}
+
+      const { url, key } = this._getCloudConfig();
+      const uRes = await fetch(`${url}/auth/v1/user`, {
+        headers: { apikey: key, Authorization: `Bearer ${token}` },
+      });
+      if (!uRes.ok) return null;
+      const gUser = await uRes.json();
+      const email = String((gUser && gUser.email) || "").trim().toLowerCase();
+      if (!email) return null;
+
+      const baseName = String(
+        (gUser.user_metadata && (gUser.user_metadata.full_name || gUser.user_metadata.name)) ||
+          email.split("@")[0] ||
+          "osta_google"
+      )
+        .replace(/[^\w\u0600-\u06FF]/g, "_")
+        .slice(0, 20);
+
+      // Look up existing account by _email inside save_data, or create one
+      const allRows = await this._sbFetch(`osta_accounts?select=*`);
+      const existing = Array.isArray(allRows)
+        ? allRows.find((r) => r.save_data && String(r.save_data._email || "").toLowerCase() === email)
+        : null;
+
+      if (existing) {
+        const recCode = (existing.save_data && existing.save_data._recoveryCode) || generateRecoveryCode();
+        this.user = {
+          id: existing.id,
+          username: existing.username,
+          friendId: existing.friend_id,
+          recoveryCode: recCode,
+          email,
+          friends: Array.isArray(existing.friends) ? existing.friends : [],
+        };
+        this._saveSession();
+        return { user: this.user, saveData: existing.save_data || null };
+      }
+
+      const friendId = generateFriendId();
+      const recoveryCode = generateRecoveryCode();
+      const uniqueName = `${baseName}_${friendId.slice(-3)}`;
+      const savePayload = { ...(initialSave || {}), _recoveryCode: recoveryCode, _email: email };
+      const created = await this._sbFetch("osta_accounts", {
+        method: "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({
+          username: uniqueName,
+          password_hash: simpleHash(`google_${token.slice(0, 16)}`),
+          friend_id: friendId,
+          save_data: savePayload,
+          friends: [],
+        }),
+      });
+      const row = Array.isArray(created) ? created[0] : created;
+      this.user = {
+        id: row.id,
+        username: row.username,
+        friendId: row.friend_id,
+        recoveryCode,
+        email,
+        friends: [],
+      };
+      this._saveSession();
+      return { user: this.user, saveData: savePayload };
+    }
+
     async linkEmail(emailInput, currentSave = null) {
       if (!this.user) throw new Error("سجّل دخول الأول.");
       const cleanEmail = String(emailInput || "").trim().toLowerCase();
