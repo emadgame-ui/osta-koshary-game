@@ -2979,7 +2979,8 @@ window.KosharyShop = window.KosharyShop || {};
         if (servedIngs.includes("asab")) sideExtra += 15;
         if (servedIngs.includes("tagen")) sideExtra += 30;
       }
-      const totalExtra = dessertExtra + sideExtra;
+      const totalExtra = (game.doubleCashTimer > 0 ? (dessertExtra + sideExtra) * 2 : dessertExtra + sideExtra);
+      if (game.doubleCashTimer > 0) adjustedEarned *= 2;
 
       let earned = 0;
       if (servedCust && servedCust.isVisa && (!servedCust.isBlessing)) {
@@ -3869,6 +3870,12 @@ window.KosharyShop = window.KosharyShop || {};
         desc: rtl ? "اتفرج على إعلانين وخد 500 ج.م دفعة واحدة!" : "Watch 2 ads to claim 500 EGP at once!",
       },
       {
+        id: "doubleCash60",
+        icon: "💸",
+        title: rtl ? "مضاعفة الفلوس ×2 لمدة 60 ثانية" : "2× Double Money for 60s",
+        desc: rtl ? "كل طبق تبيعه يكسبك ضعف الفلوس فوراً!" : "Earn double cash on every bowl for 60s!",
+      },
+      {
         id: "cash150",
         icon: "💰",
         title: rtl ? "كاش فوري +150 ج.م" : "Instant +150 EGP",
@@ -3951,7 +3958,10 @@ window.KosharyShop = window.KosharyShop || {};
               particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
               return;
             }
-            if (rewardId === "cash150") {
+            if (rewardId === "doubleCash60") {
+              game.doubleCashTimer = Math.max(game.doubleCashTimer || 0, 60);
+              particles.addReaction(512, 140, rtl ? "💸 الفلوس ×2 لمدة 60ث!" : "💸 2× Money for 60s!", "#34d399", 1.2);
+            } else if (rewardId === "cash150") {
               game.wallet += 150;
               game.totalCash += 150;
               particles.addReaction(512, 140, rtl ? "💰 +150 ج.م!" : "💰 +150 EGP!", "#34d399", 1.15);
@@ -5564,6 +5574,9 @@ window.KosharyShop = window.KosharyShop || {};
     if (game.feverTimer > 0) {
       game.feverTimer = Math.max(0, game.feverTimer - dt);
     }
+    if (game.doubleCashTimer > 0) {
+      game.doubleCashTimer = Math.max(0, game.doubleCashTimer - dt);
+    }
     if (game.teaBoostTimer > 0) {
       game.teaBoostTimer = Math.max(0, game.teaBoostTimer - dt);
     }
@@ -6566,7 +6579,9 @@ window.KosharyShop = window.KosharyShop || {};
     const newsList = I18n.t("newsTicker");
     const newsLine = Array.isArray(newsList) ? newsList[features.newsIndex % newsList.length] : "";
     const statusPillText =
-      (game.feverTimer || 0) > 0
+      (game.doubleCashTimer || 0) > 0
+        ? `💸 ×2 (${Math.ceil(game.doubleCashTimer)}s)`
+        : (game.feverTimer || 0) > 0
         ? `${I18n.t("gameplayPlus.feverMode")} (${Math.ceil(game.feverTimer)}s)`
         : customers.blessingTimer > 0
           ? `${I18n.t("rent.blessingBadge")} (${Math.ceil(customers.blessingTimer)}s)`
