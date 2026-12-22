@@ -5312,9 +5312,24 @@ window.KosharyShop = window.KosharyShop || {};
     });
   }
   if (cloudAccounts && cloudAccounts.user) {
-    window.addEventListener("pagehide", () => {
-      if (cloudAccounts && cloudAccounts.user) {
+    const flushCloudSave = () => {
+      if (cloudAccounts && cloudAccounts.user && (!coop || coop.role !== "guest")) {
         cloudAccounts.saveToCloud(buildSavePayload(), true).catch(() => {});
+      }
+    };
+    window.addEventListener("pagehide", flushCloudSave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushCloudSave();
+    });
+    setInterval(() => {
+      if (game.state === STATE.PLAYING) {
+        saveProgress();
+      }
+    }, 15000);
+    window.addEventListener("osta:cloudSaved", () => {
+      const chip = document.getElementById("saveStatusChip");
+      if (chip) {
+        chip.textContent = I18n.isRTL() ? "☁️ محفوظ سحابياً ✓" : "☁️ Cloud Saved ✓";
       }
     });
     cloudAccounts.loadFromCloud().then((data) => {

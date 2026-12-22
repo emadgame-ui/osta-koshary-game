@@ -453,7 +453,11 @@ window.KosharyShop.CloudAccounts = (function () {
         await this._sbFetch(`osta_accounts?id=eq.${encodeURIComponent(this.user.id)}`, {
           method: "PATCH",
           body: JSON.stringify(body),
+          keepalive: true,
         });
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent("osta:cloudSaved"));
+        }
         return true;
       }
 
