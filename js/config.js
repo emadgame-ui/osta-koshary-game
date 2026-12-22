@@ -1029,7 +1029,7 @@ window.KosharyShop.CONFIG = {
   // Optional Rewarded Ads & Compact Banner limits
   ADS: {
     // "auto" | "crazygames" | "adsense" | "mock"
-    PROVIDER: "auto",
+    PROVIDER: "mock",
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
     DAILY_REWARDED_CAP: 20,
@@ -1041,16 +1041,16 @@ window.KosharyShop.CONFIG = {
     ADSENSE: {
       // Set PUBLISHER_ID (e.g. "ca-pub-1234567890123456") and BANNER_SLOT_ID from your Google AdSense account.
       // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.
-      PUBLISHER_ID: "ca-pub-1709614080678027",
+      PUBLISHER_ID: "",
       BANNER_SLOT_ID: "",
-      TEST_MODE: false,
+      TEST_MODE: true,
     },
     ADSTERRA: {
-      BANNER_KEY: "c10839911c473656d4f37e7eb190ac8c",
-      BANNER_SCRIPT: "https://bauval.org/22/c10839911c473656d4f37e7eb190ac8c",
+      BANNER_KEY: "",
+      BANNER_SCRIPT: "",
       BANNER_WIDTH: 728,
       BANNER_HEIGHT: 90,
-      SMARTLINK_URL: "https://araplhn.org/4/5f03a2cb232f2e1bc4888e41768aaaf3",
+      SMARTLINK_URL: "",
     },
   },
 
