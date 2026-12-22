@@ -1854,6 +1854,12 @@ body {
   flex-shrink: 0;
 }
 
+.ad-banner-slot.is-adsterra {
+  height: 94px;
+  min-height: 94px;
+  padding: 2px;
+}
+
 .ad-banner-slot[hidden],
 .ad-banner-slot[data-ad-state="hidden"],
 .ad-banner-slot[data-ad-state="blocked"] {

@@ -577,6 +577,58 @@ window.KosharyShop.Ads = (function () {
     };
   })();
 
+  function getAdsterraConfig() {
+    const cfg = window.KosharyShop && window.KosharyShop.CONFIG && window.KosharyShop.CONFIG.ADS;
+    return (cfg && cfg.ADSTERRA) || { BANNER_KEY: "", BANNER_SCRIPT: "", BANNER_WIDTH: 728, BANNER_HEIGHT: 90, SMARTLINK_URL: "" };
+  }
+
+  const AdsterraProvider = {
+    name: "adsterra",
+    init() {
+      return Promise.resolve(true);
+    },
+    showBanner(container) {
+      const cfg = getAdsterraConfig();
+      if (!container || !cfg.BANNER_KEY || !cfg.BANNER_SCRIPT || detectLikelyAdBlocker()) {
+        return Promise.resolve(false);
+      }
+      try {
+        container.classList.add("is-adsterra");
+        container.innerHTML = "";
+        const iframe = document.createElement("iframe");
+        const w = Number(cfg.BANNER_WIDTH) || 728;
+        const h = Number(cfg.BANNER_HEIGHT) || 90;
+        iframe.style.width = `${w}px`;
+        iframe.style.maxWidth = "100%";
+        iframe.style.height = `${h}px`;
+        iframe.style.border = "0";
+        iframe.style.overflow = "hidden";
+        iframe.setAttribute("scrolling", "no");
+        iframe.setAttribute("title", "Advertisement");
+        iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${cfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${cfg.BANNER_SCRIPT}"><\/script></body></html>`;
+        container.appendChild(iframe);
+        return Promise.resolve(true);
+      } catch (_) {
+        return Promise.resolve(false);
+      }
+    },
+    hideBanner(container) {
+      if (container) {
+        container.classList.remove("is-adsterra");
+        container.innerHTML = "";
+      }
+    },
+    showRewarded(reason) {
+      const cfg = getAdsterraConfig();
+      if (cfg.SMARTLINK_URL && !detectLikelyAdBlocker()) {
+        try {
+          window.open(cfg.SMARTLINK_URL, "_blank", "noopener");
+        } catch (_) {}
+      }
+      return MockAdProvider.showRewarded(reason);
+    },
+  };
+
   function isCrazyGamesHost() {
     try {
       const host = (window.location && window.location.hostname) || "";
@@ -593,8 +645,13 @@ window.KosharyShop.Ads = (function () {
     if (mode === "mock") return MockAdProvider;
     if (mode === "crazygames") return CrazyGamesProvider;
     if (mode === "adsense") return AdSenseH5Provider;
+    if (mode === "adsterra") return AdsterraProvider;
 
     if (isCrazyGamesHost()) return CrazyGamesProvider;
+    const adsterraCfg = getAdsterraConfig();
+    if (adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT) {
+      return AdsterraProvider;
+    }
     const adSenseCfg = getAdSenseConfig();
     if (adSenseCfg && adSenseCfg.PUBLISHER_ID && adSenseCfg.PUBLISHER_ID.trim()) {
       return AdSenseH5Provider;

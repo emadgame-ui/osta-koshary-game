@@ -1045,6 +1045,13 @@ window.KosharyShop.CONFIG = {
       BANNER_SLOT_ID: "",
       TEST_MODE: false,
     },
+    ADSTERRA: {
+      BANNER_KEY: "c10839911c473656d4f37e7eb190ac8c",
+      BANNER_SCRIPT: "https://bauval.org/22/c10839911c473656d4f37e7eb190ac8c",
+      BANNER_WIDTH: 728,
+      BANNER_HEIGHT: 90,
+      SMARTLINK_URL: "",
+    },
   },
 
   getShopTier(totalCash = 0) {
