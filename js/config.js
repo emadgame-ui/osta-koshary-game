@@ -1050,7 +1050,7 @@ window.KosharyShop.CONFIG = {
       BANNER_SCRIPT: "https://bauval.org/22/c10839911c473656d4f37e7eb190ac8c",
       BANNER_WIDTH: 728,
       BANNER_HEIGHT: 90,
-      SMARTLINK_URL: "",
+      SMARTLINK_URL: "https://araplhn.org/4/5f03a2cb232f2e1bc4888e41768aaaf3",
     },
   },
 
