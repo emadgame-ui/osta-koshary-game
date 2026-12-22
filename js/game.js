@@ -4333,11 +4333,23 @@ window.KosharyShop = window.KosharyShop || {};
       if (res) {
         soundFX.playUpgrade();
         saveProgress();
+        if (cloudAccounts && cloudAccounts.user) {
+          cloudAccounts.saveToCloud(buildSavePayload(), true).catch(() => {});
+        }
         updateSummaryChip();
         renderSidePanel();
         syncChestBtn();
         syncRankBadge();
         renderDailyLoginModal();
+        const rtl = I18n.isRTL();
+        const label = res.reward ? (rtl ? res.reward.ar : res.reward.en) : "";
+        particles.addReaction(
+          view.isPortrait ? 270 : 512,
+          view.isPortrait ? 190 : 150,
+          rtl ? `🎁 تم استلام مكافأة يوم ${res.streak}: ${label}` : `🎁 Claimed Day ${res.streak}: ${label}`,
+          "#34d399",
+          1.15
+        );
       }
     });
   }
