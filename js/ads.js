@@ -170,11 +170,18 @@ window.KosharyShop.Ads = (function () {
       const claimText = t(isHeart ? "ads.mockRewardedClaimBtn" : "ads.mockRewardedClaimGeneric");
       const readyText = t(isHeart ? "ads.mockRewardedReady" : "ads.mockRewardedReadyGeneric");
 
+      const adsterraCfg = getAdsterraConfig();
+      const hasAdsterraBanner = Boolean(adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT && !detectLikelyAdBlocker());
+      const adSlotHtml = hasAdsterraBanner
+        ? `<div id="inModalAdFrameHost" style="width:100%;max-width:100%;min-height:90px;margin:8px 0;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.2);"></div>`
+        : "";
+
       mockOverlayEl.innerHTML = `
         <div class="card mock-ad-card" role="dialog" aria-modal="true">
           <div class="card-tag">${t("ads.mockRewardedTag")}</div>
           <h3>${t("ads.mockRewardedTitle")}</h3>
           <p class="subtitle">${t("ads.mockRewardedDesc")}</p>
+          ${adSlotHtml}
           <div class="mock-ad-progress-track">
             <div id="mockAdProgressBar" class="mock-ad-progress-bar" style="width: 0%"></div>
           </div>
@@ -186,6 +193,23 @@ window.KosharyShop.Ads = (function () {
         </div>
       `;
       mockOverlayEl.classList.add("active");
+      if (hasAdsterraBanner) {
+        const host = mockOverlayEl.querySelector("#inModalAdFrameHost");
+        if (host) {
+          const iframe = document.createElement("iframe");
+          const w = Number(adsterraCfg.BANNER_WIDTH) || 728;
+          const h = Number(adsterraCfg.BANNER_HEIGHT) || 90;
+          iframe.style.width = `${w}px`;
+          iframe.style.maxWidth = "100%";
+          iframe.style.height = `${h}px`;
+          iframe.style.border = "0";
+          iframe.style.overflow = "hidden";
+          iframe.setAttribute("scrolling", "no");
+          iframe.setAttribute("title", "Sponsored Ad");
+          iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${adsterraCfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${adsterraCfg.BANNER_SCRIPT}"><\/script></body></html>`;
+          host.appendChild(iframe);
+        }
+      }
 
       const barEl = mockOverlayEl.querySelector("#mockAdProgressBar");
       const statusEl = mockOverlayEl.querySelector("#mockAdStatusText");
@@ -619,12 +643,7 @@ window.KosharyShop.Ads = (function () {
       }
     },
     showRewarded(reason) {
-      const cfg = getAdsterraConfig();
-      if (cfg.SMARTLINK_URL && !detectLikelyAdBlocker()) {
-        try {
-          window.open(cfg.SMARTLINK_URL, "_blank", "noopener");
-        } catch (_) {}
-      }
+      // Keep the ad experience inside the site (in-modal Adsterra banner + countdown)
       return MockAdProvider.showRewarded(reason);
     },
   };

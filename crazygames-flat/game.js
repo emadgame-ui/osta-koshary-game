@@ -1644,6 +1644,26 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderSidePanel() {
     window.KosharyShop._currentDay = game.day;
+    if (game.state === STATE.PLAYING) {
+      if (vipAdDeal.visible) {
+        vipAdDeal.hideTimer -= dt;
+        if (vipAdDeal.hideTimer <= 0) {
+          vipAdDeal.visible = false;
+          vipAdDeal.cooldown = 60;
+          syncVipAdOfferBtn();
+        }
+      } else {
+        vipAdDeal.cooldown -= dt;
+        if (vipAdDeal.cooldown <= 0) {
+          vipAdDeal.visible = true;
+          vipAdDeal.hideTimer = 28;
+          syncVipAdOfferBtn();
+        }
+      }
+    } else if (vipAdDeal.visible) {
+      vipAdDeal.visible = false;
+      syncVipAdOfferBtn();
+    }
     updateAffordableBadge();
     if (sideUpgradesPanel && sideUpgradesPanel.classList.contains("collapsed")) return;
     shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade, game.day);
@@ -2244,6 +2264,26 @@ window.KosharyShop = window.KosharyShop || {};
     expansion.resetForShift(game.day, "rush");
     superFx.resetForShift("none");
     window.KosharyShop._currentDay = game.day;
+    if (game.state === STATE.PLAYING) {
+      if (vipAdDeal.visible) {
+        vipAdDeal.hideTimer -= dt;
+        if (vipAdDeal.hideTimer <= 0) {
+          vipAdDeal.visible = false;
+          vipAdDeal.cooldown = 60;
+          syncVipAdOfferBtn();
+        }
+      } else {
+        vipAdDeal.cooldown -= dt;
+        if (vipAdDeal.cooldown <= 0) {
+          vipAdDeal.visible = true;
+          vipAdDeal.hideTimer = 28;
+          syncVipAdOfferBtn();
+        }
+      }
+    } else if (vipAdDeal.visible) {
+      vipAdDeal.visible = false;
+      syncVipAdOfferBtn();
+    }
     particles.clear();
     customers.spawnCustomer(Math.max(2, game.day), game.upgrades, counter);
 
@@ -3725,6 +3765,90 @@ window.KosharyShop = window.KosharyShop || {};
   const adRewardsList = document.getElementById("adRewardsList");
   const adRewardsTitle = document.getElementById("adRewardsTitle");
   const adRewardsSub = document.getElementById("adRewardsSub");
+  const vipAdOfferBtn = document.getElementById("vipAdOfferBtn");
+
+  const vipAdDeal = {
+    progress: 0,
+    target: 2,
+    reward: 500,
+    cooldown: 45,
+    visible: false,
+    hideTimer: 0,
+  };
+
+  function syncVipAdOfferBtn() {
+    if (!vipAdOfferBtn) return;
+    const show = vipAdDeal.visible && game.state === STATE.PLAYING && !vipAdOfferBtn.dataset.busy;
+    vipAdOfferBtn.hidden = !show;
+    if (show) {
+      const rtl = I18n.isRTL();
+      vipAdOfferBtn.textContent = rtl
+        ? `🎁 عرض: شاهد إعلانين وخد +${vipAdDeal.reward} ج.م (${vipAdDeal.progress}/${vipAdDeal.target})`
+        : `🎁 Deal: Watch 2 Ads for +${vipAdDeal.reward} EGP (${vipAdDeal.progress}/${vipAdDeal.target})`;
+    }
+  }
+
+  function triggerVipAdStep(onDone) {
+    if (!Ads) return;
+    const rtl = I18n.isRTL();
+    if (Ads.canWatchRewarded && !Ads.canWatchRewarded("vip_deal")) {
+      particles.addReaction(512, 140, rtl ? "⏳ وصلت للحد اليومي للإعلانات!" : "⏳ Daily ad limit reached!", "#fbbf24", 1.0);
+      return;
+    }
+    if (vipAdOfferBtn) vipAdOfferBtn.dataset.busy = "1";
+    runRewardedWithAudioMute("vip_deal", { day: game.day, step: vipAdDeal.progress + 1 })
+      .then((res) => {
+        if (vipAdOfferBtn) delete vipAdOfferBtn.dataset.busy;
+        if (!res || !res.rewarded) {
+          const msgKey = res && res.reason === "cancelled" ? "ads.adCancelledToast" : "ads.adFailedToast";
+          particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
+          syncVipAdOfferBtn();
+          if (onDone) onDone(false);
+          return;
+        }
+        vipAdDeal.progress += 1;
+        if (vipAdDeal.progress >= vipAdDeal.target) {
+          vipAdDeal.progress = 0;
+          vipAdDeal.visible = false;
+          vipAdDeal.cooldown = 75;
+          game.wallet += vipAdDeal.reward;
+          game.totalCash += vipAdDeal.reward;
+          soundFX.playCash();
+          updateSummaryChip();
+          renderSidePanel();
+          saveProgress();
+          particles.addReaction(
+            512,
+            140,
+            rtl ? `🎉 مبروك! +${vipAdDeal.reward} ج.م!` : `🎉 Claimed +${vipAdDeal.reward} EGP!`,
+            "#34d399",
+            1.25
+          );
+        } else {
+          soundFX.playUpgrade();
+          particles.addReaction(
+            512,
+            140,
+            rtl
+              ? `✅ إعلان ${vipAdDeal.progress}/${vipAdDeal.target}! باقي إعلان واحد على +${vipAdDeal.reward} ج.م`
+              : `✅ Ad ${vipAdDeal.progress}/${vipAdDeal.target}! 1 more for +${vipAdDeal.reward} EGP`,
+            "#fbbf24",
+            1.15
+          );
+        }
+        syncVipAdOfferBtn();
+        if (onDone) onDone(true);
+      })
+      .catch(() => {
+        if (vipAdOfferBtn) delete vipAdOfferBtn.dataset.busy;
+        syncVipAdOfferBtn();
+        if (onDone) onDone(false);
+      });
+  }
+
+  if (vipAdOfferBtn) {
+    vipAdOfferBtn.addEventListener("click", () => triggerVipAdStep());
+  }
 
   function renderAdRewardsModal() {
     if (!adRewardsList) return;
@@ -3736,6 +3860,14 @@ window.KosharyShop = window.KosharyShop || {};
         : "Watch a short ad and claim an instant reward!";
     }
     const items = [
+      {
+        id: "vip500",
+        icon: "🏆",
+        title: rtl
+          ? `عرض الـ VIP: شاهد إعلانين = +${vipAdDeal.reward} ج.م (${vipAdDeal.progress}/${vipAdDeal.target})`
+          : `VIP Deal: Watch 2 Ads = +${vipAdDeal.reward} EGP (${vipAdDeal.progress}/${vipAdDeal.target})`,
+        desc: rtl ? "اتفرج على إعلانين وخد 500 ج.م دفعة واحدة!" : "Watch 2 ads to claim 500 EGP at once!",
+      },
       {
         id: "cash150",
         icon: "💰",
@@ -3802,6 +3934,14 @@ window.KosharyShop = window.KosharyShop || {};
           return;
         }
         const rewardId = btn.getAttribute("data-ad-reward");
+        if (rewardId === "vip500") {
+          btn.disabled = true;
+          triggerVipAdStep(() => {
+            btn.disabled = false;
+            renderAdRewardsModal();
+          });
+          return;
+        }
         btn.disabled = true;
         runRewardedWithAudioMute(`reward_${rewardId}`, { day: game.day })
           .then((res) => {
@@ -5312,6 +5452,26 @@ window.KosharyShop = window.KosharyShop || {};
       }
     }
     window.KosharyShop._currentDay = game.day;
+    if (game.state === STATE.PLAYING) {
+      if (vipAdDeal.visible) {
+        vipAdDeal.hideTimer -= dt;
+        if (vipAdDeal.hideTimer <= 0) {
+          vipAdDeal.visible = false;
+          vipAdDeal.cooldown = 60;
+          syncVipAdOfferBtn();
+        }
+      } else {
+        vipAdDeal.cooldown -= dt;
+        if (vipAdDeal.cooldown <= 0) {
+          vipAdDeal.visible = true;
+          vipAdDeal.hideTimer = 28;
+          syncVipAdOfferBtn();
+        }
+      }
+    } else if (vipAdDeal.visible) {
+      vipAdDeal.visible = false;
+      syncVipAdOfferBtn();
+    }
     expansion.update(dt, game, customers, counter, particles, soundFX, I18n.isRTL());
     superFx.update(dt, game, customers, counter, expansion, I18n.isRTL(), soundFX, particles);
 
