@@ -3737,28 +3737,46 @@ window.KosharyShop = window.KosharyShop || {};
     }
     const items = [
       {
-        id: "cash100",
+        id: "cash150",
         icon: "💰",
-        title: rtl ? "كاش فوري +100 ج.م" : "Instant +100 EGP",
-        desc: rtl ? "تضاف فوراً لمحفظتك" : "Added directly to your wallet",
+        title: rtl ? "كاش فوري +150 ج.م" : "Instant +150 EGP",
+        desc: rtl ? "تضاف فوراً لمحفظتك لتطوير المحل" : "Added directly to your wallet",
       },
       {
-        id: "key1",
+        id: "keys2",
         icon: "🔑",
-        title: rtl ? "مفتاح صندوق الكنز (+1 🔑)" : "Treasure Chest Key (+1 🔑)",
-        desc: rtl ? "اجمع 3 مفاتيح وافتح الصندوق الأسطوري" : "Collect 3 keys to open the Mystery Chest",
+        title: rtl ? "مفتاحين للكنز (+2 🔑)" : "2 Treasure Keys (+2 🔑)",
+        desc: rtl ? "اقترب فوراً من فتح صندوق الكنوز الأسطوري" : "Get closer to opening the Mystery Chest",
       },
       {
-        id: "fever25",
+        id: "calmAll",
+        icon: "😌",
+        title: rtl ? "تهدئة كل الزباين (100% صبر)" : "Calm All Customers (100% Patience)",
+        desc: rtl ? "يملي صبر كل الزباين في الطابور فوراً" : "Refills every waiting customer's patience",
+      },
+      {
+        id: "xp60",
+        icon: "⭐",
+        title: rtl ? "+60 XP (رفع المستوى)" : "+60 XP (Level Up Faster)",
+        desc: rtl ? "يزوّد مستواك ويفتحلك مكافآت الليفل" : "Boosts your XP level & level rewards",
+      },
+      {
+        id: "rp15",
+        icon: "🏅",
+        title: rtl ? "+15 RP (رفع الرانك)" : "+15 Rank Points (RP)",
+        desc: rtl ? "ارفع رانكك أسرع في لوحة الشرف" : "Climb ranks faster on the leaderboard",
+      },
+      {
+        id: "fever30",
         icon: "🔥",
-        title: rtl ? "نار ذهبية لمدة 25 ثانية" : "25s Golden Fever Boost",
-        desc: rtl ? "بقشيش مضاعف ×2 أثناء اللعب" : "Double tips ×2 during your shift",
+        title: rtl ? "نار ذهبية 30 ثانية (×2 بقشيش)" : "30s Golden Fever (2× Tips)",
+        desc: rtl ? "مضاعفة البقشيش والأرباح أثناء الوردية" : "Double tips during your shift",
       },
       {
-        id: "stock8",
+        id: "stock12",
         icon: "📦",
-        title: rtl ? "تزويد كل المخزون (+8)" : "Refill All Stock (+8)",
-        desc: rtl ? "يزوّد كل المكونات 8 وحدات فوراً" : "Adds +8 units to every ingredient",
+        title: rtl ? "تزويد كل المخزون (+12)" : "Refill All Stock (+12)",
+        desc: rtl ? "يزوّد كل المكونات 12 وحدة فوراً" : "Adds +12 units to every ingredient",
       },
     ];
     adRewardsList.innerHTML = items
@@ -3793,26 +3811,43 @@ window.KosharyShop = window.KosharyShop || {};
               particles.addReaction(512, 140, I18n.t(msgKey), "#ff9f1c", 1.0);
               return;
             }
-            if (rewardId === "cash100") {
-              game.wallet += 100;
-              game.totalCash += 100;
-              particles.addReaction(512, 140, rtl ? "💰 +100 ج.م!" : "💰 +100 EGP!", "#34d399", 1.15);
-            } else if (rewardId === "key1") {
-              if (superFx) superFx.keys = Math.min(99, (superFx.keys || 0) + 1);
+            if (rewardId === "cash150") {
+              game.wallet += 150;
+              game.totalCash += 150;
+              particles.addReaction(512, 140, rtl ? "💰 +150 ج.م!" : "💰 +150 EGP!", "#34d399", 1.15);
+            } else if (rewardId === "keys2") {
+              if (superFx) superFx.keys = Math.min(99, (superFx.keys || 0) + 2);
               if (typeof syncChestBtn === "function") syncChestBtn();
-              particles.addReaction(512, 140, rtl ? "🔑 +1 مفتاح!" : "🔑 +1 Key!", "#fbbf24", 1.15);
-            } else if (rewardId === "fever25") {
-              game.feverTimer = Math.max(game.feverTimer || 0, 25);
-              particles.addReaction(512, 140, rtl ? "🔥 نار ذهبية 25ث!" : "🔥 25s Golden Fever!", "#f97316", 1.15);
-            } else if (rewardId === "stock8") {
-              if (counter && typeof counter.restockAll === "function") {
-                counter.restockAll(8);
-              } else if (counter && counter.stock) {
-                Object.keys(counter.stock).forEach((k) => {
-                  counter.stock[k] = (counter.stock[k] || 0) + 8;
+              particles.addReaction(512, 140, rtl ? "🔑 +2 مفتاح!" : "🔑 +2 Keys!", "#fbbf24", 1.15);
+            } else if (rewardId === "calmAll") {
+              if (customers && Array.isArray(customers.slots)) {
+                customers.slots.forEach((c) => {
+                  if (c && c.mood === "waiting") c.patience = c.maxPatience;
                 });
               }
-              particles.addReaction(512, 140, rtl ? "📦 تم تزويد كل المخزون +8!" : "📦 All Stock +8!", "#38bdf8", 1.15);
+              particles.addReaction(512, 140, rtl ? "😌 كل الزباين رايقين!" : "😌 All Customers Calmed!", "#38bdf8", 1.15);
+            } else if (rewardId === "xp60") {
+              if (superFx && typeof superFx.addXP === "function") {
+                superFx.addXP(60, game, particles, soundFX, rtl);
+              }
+              if (typeof syncXpPill === "function") syncXpPill();
+              particles.addReaction(512, 140, "⭐ +60 XP!", "#38bdf8", 1.15);
+            } else if (rewardId === "rp15") {
+              if (superFx) superFx.rankRP = (superFx.rankRP || 0) + 15;
+              if (typeof syncRankBadge === "function") syncRankBadge();
+              particles.addReaction(512, 140, "🏅 +15 RP!", "#fbbf24", 1.15);
+            } else if (rewardId === "fever30") {
+              game.feverTimer = Math.max(game.feverTimer || 0, 30);
+              particles.addReaction(512, 140, rtl ? "🔥 نار ذهبية 30ث!" : "🔥 30s Golden Fever!", "#f97316", 1.15);
+            } else if (rewardId === "stock12") {
+              if (counter && typeof counter.restockAll === "function") {
+                counter.restockAll(12);
+              } else if (counter && counter.stock) {
+                Object.keys(counter.stock).forEach((k) => {
+                  counter.stock[k] = (counter.stock[k] || 0) + 12;
+                });
+              }
+              particles.addReaction(512, 140, rtl ? "📦 تم تزويد كل المخزون +12!" : "📦 All Stock +12!", "#38bdf8", 1.15);
             }
             soundFX.playCash();
             updateSummaryChip();
