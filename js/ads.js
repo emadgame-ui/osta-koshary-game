@@ -643,7 +643,12 @@ window.KosharyShop.Ads = (function () {
       }
     },
     showRewarded(reason) {
-      // Keep the ad experience inside the site (in-modal Adsterra banner + countdown)
+      const cfg = getAdsterraConfig();
+      if (cfg.SMARTLINK_URL && !detectLikelyAdBlocker()) {
+        try {
+          window.open(cfg.SMARTLINK_URL, "_blank", "noopener");
+        } catch (_) {}
+      }
       return MockAdProvider.showRewarded(reason);
     },
   };
