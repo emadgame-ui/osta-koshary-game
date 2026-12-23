@@ -3138,8 +3138,10 @@ window.KosharyShop = window.KosharyShop || {};
 
     const itemsHtml = orderIds
       .map((id) => {
-        const ingName = I18n.t(`ingredients.${id}.label`);
-        const desName = I18n.t(`desserts.${id}.label`);
+        const ingShort = I18n.t(`ingredients.${id}.short`);
+        const ingName = ingShort !== `ingredients.${id}.short` ? ingShort : I18n.t(`ingredients.${id}.label`);
+        const desShort = I18n.t(`desserts.${id}.short`);
+        const desName = desShort !== `desserts.${id}.short` ? desShort : I18n.t(`desserts.${id}.label`);
         const sideCfg = (CONFIG.SIDES || []).find((s) => s.id === id);
         const label =
           ingName !== `ingredients.${id}.label`
