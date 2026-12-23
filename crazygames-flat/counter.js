@@ -308,7 +308,7 @@ window.KosharyShop.CounterStation = class CounterStation {
     this.bigStorageLevel = 0;
     this.thermalPotsLevel = 0;
     this.quickBaseUnlocked = false;
-    this.tipJar = { x: 162, y: 410, r: 26, coins: 0, maxCoins: 5, bounce: 0 };
+    this.tipJar = { x: 162, y: 410, r: 26, coins: 0, maxCoins: 20, bounce: 0 };
     this.quickBaseBtn = { x: 330, y: 410, w: 96, h: 26 };
     this.cartBroken = false;
     this.cartFixTimer = 28;
@@ -720,20 +720,22 @@ window.KosharyShop.CounterStation = class CounterStation {
     return addedAny;
   }
 
-  /** Collects Tip Jar when full (+40 EGP). */
+  /** Collects Tip Jar anytime coins > 0 (+15 EGP per tip coin). */
   collectTipJar(game, soundFX, particles) {
-    if (this.tipJar.coins < this.tipJar.maxCoins) return false;
+    if (this.tipJar.coins <= 0) return false;
+    const payout = this.tipJar.coins * 15;
     this.tipJar.coins = 0;
     this.tipJar.bounce = 1;
     if (game) {
-      game.wallet += 40;
-      game.dayCash += 40;
-      game.totalCash += 40;
+      game.wallet += payout;
+      game.dayCash += payout;
+      game.totalCash += payout;
     }
     if (soundFX && typeof soundFX.playCashRegister === "function") soundFX.playCashRegister();
     if (particles) {
       particles.emitCoins(this.tipJar.x, this.tipJar.y - 20, 12);
-      particles.addReaction(this.tipJar.x, this.tipJar.y - 45, window.KosharyShop.I18n.t("gameplayPlus.tipJarReady"), "#ffca3a", 1.05);
+      const isAr = (window.KosharyShop.I18n && window.KosharyShop.I18n.isRTL());
+      particles.addReaction(this.tipJar.x, this.tipJar.y - 45, isAr ? `🪙 بقشيش +${payout} ج.م!` : `🪙 Tips +${payout} EGP!`, "#ffca3a", 1.05);
     }
     return true;
   }
@@ -1288,19 +1290,19 @@ window.KosharyShop.CounterStation = class CounterStation {
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.roundRect(-16, -20, 32, 36, 8);
+    ctx.roundRect(-22, -20, 44, 36, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = "#c9853b";
-    ctx.fillRect(-13, -24, 26, 6);
-    ctx.strokeRect(-13, -24, 26, 6);
+    ctx.fillRect(-17, -24, 34, 6);
+    ctx.strokeRect(-17, -24, 34, 6);
 
     ctx.fillStyle = "#1a110d";
-    ctx.font = '900 11px "Cairo", sans-serif';
+    ctx.font = '900 10.5px "Cairo", sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`🪙 ${tj.coins}/${tj.maxCoins}`, 0, -1);
+    ctx.fillText(`🪙${tj.coins}/${tj.maxCoins}`, 0, -1);
 
     this._drawLabelPill(
       ctx,

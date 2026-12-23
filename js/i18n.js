@@ -947,7 +947,7 @@ window.KosharyShop.I18n = (function () {
         tag: "💳 ماكينة الدفع بالفيزا",
         title: "الزبون هيدفع بالفيزا!",
         cardBtn: "💳 امسك الفيزا واضغط لوضعها في الماكينة",
-        inputLabel: "اكتب المبلغ المراد خصمه (نفس المبلغ أو أقل):",
+        inputLabel: "اكتب المبلغ المراد خصمه:",
         chargeBtn: "✅ خصم المبلغ",
       },
       daily: {
@@ -1926,7 +1926,7 @@ window.KosharyShop.I18n = (function () {
         tag: "💳 Visa POS Terminal",
         title: "Customer is paying by Visa!",
         cardBtn: "💳 Tap & Insert Visa Card into Terminal",
-        inputLabel: "Enter amount to charge (exact or less):",
+        inputLabel: "Enter amount to charge:",
         chargeBtn: "✅ Charge Card",
       },
       daily: {

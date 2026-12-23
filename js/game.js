@@ -4482,7 +4482,7 @@ window.KosharyShop = window.KosharyShop || {};
       const chBtn = document.getElementById("visaChargeBtn");
       if (tag) tag.textContent = rtl ? "💳 ماكينة الدفع بالفيزا" : "💳 Visa POS Terminal";
       if (h2) h2.textContent = rtl ? "الزبون هيدفع بالفيزا!" : "Customer Paying by Visa!";
-      if (lbl) lbl.textContent = rtl ? "اكتب المبلغ المراد خصمه (نفس المبلغ أو أقل):" : "Enter amount to charge (exact or less):";
+      if (lbl) lbl.textContent = rtl ? "اكتب المبلغ المراد خصمه:" : "Enter amount to charge:";
       if (chBtn) chBtn.textContent = rtl ? "✅ خصم المبلغ" : "✅ Charge Card";
     }
 
