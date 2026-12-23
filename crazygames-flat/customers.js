@@ -663,6 +663,19 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     return -1;
   }
 
+  hitTestBubble(x, y) {
+    for (let i = 0; i < this.slots.length; i++) {
+      const c = this.slots[i];
+      if (!c || c.mood !== "waiting") continue;
+      const bubbleTop = c.y - 216;
+      const bubbleBot = c.y - 102;
+      if (Math.abs(x - c.x) <= 126 && y >= bubbleTop && y <= bubbleBot) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   draw(ctx, activeBowlIngredients = []) {
     for (const c of this.slots) {
       if (!c) continue;
@@ -887,12 +900,12 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       ctx.strokeStyle = outline;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(bx + bw - vw - 8, by - 11, vw, 19, 8);
+      ctx.roundRect(bx + bw - vw - 8, by - 16, vw, 19, 8);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#fff";
       ctx.direction = I18n.isRTL() ? "rtl" : "ltr";
-      ctx.fillText(badgeLabel, bx + bw - vw / 2 - 8, by - 1);
+      ctx.fillText(badgeLabel, bx + bw - vw / 2 - 8, by - 6);
     }
 
     // Blind Chef Mode: hide order icons after 3.8s!
@@ -924,7 +937,7 @@ window.KosharyShop.CustomerManager = class CustomerManager {
       const itemsInRow = row === 0 ? Math.min(4, count) : count - 4;
       const rowStartX = c.x - ((itemsInRow - 1) * cellW) / 2;
       const ix = rowStartX + col * cellW;
-      const iy = count > 4 ? by + 35 + row * 34 : by + 48;
+      const iy = count > 4 ? by + 39 + row * 34 : by + 51;
 
       const hasIt = (gotCounts[id] || 0) >= reqCounts[id];
       if (hasIt) {

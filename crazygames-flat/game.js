@@ -3106,6 +3106,78 @@ window.KosharyShop = window.KosharyShop || {};
     };
   }
 
+  const orderZoomCard = document.getElementById("orderZoomCard");
+  let zoomedCustomerIdx = -1;
+
+  function closeOrderZoom() {
+    zoomedCustomerIdx = -1;
+    if (orderZoomCard) orderZoomCard.hidden = true;
+  }
+
+  function openOrderZoom(custIdx) {
+    if (!orderZoomCard) return;
+    const c = customers.slots[custIdx];
+    if (!c || c.mood !== "waiting") {
+      closeOrderZoom();
+      return;
+    }
+    zoomedCustomerIdx = custIdx;
+    const rtl = I18n.isRTL();
+    const sizeTxt =
+      c.size === "S" ? (rtl ? "صغير" : "Small") : c.size === "L" || c.size === "XL" ? (rtl ? "كبير" : "Large") : (rtl ? "وسط" : "Medium");
+    const activeSlot = counter.getActiveSlot ? counter.getActiveSlot() : null;
+    const activeIngs = activeSlot && activeSlot.hasBowl ? activeSlot.ingredients : [];
+    const gotCounts = {};
+    for (const id of activeIngs) gotCounts[id] = (gotCounts[id] || 0) + 1;
+    const reqCounts = {};
+    const orderIds = [];
+    for (const id of c.order) {
+      reqCounts[id] = (reqCounts[id] || 0) + 1;
+      if (!orderIds.includes(id)) orderIds.push(id);
+    }
+
+    const itemsHtml = orderIds
+      .map((id) => {
+        const ingName = I18n.t(`ingredients.${id}.label`);
+        const desName = I18n.t(`desserts.${id}.label`);
+        const sideCfg = (CONFIG.SIDES || []).find((s) => s.id === id);
+        const label =
+          ingName !== `ingredients.${id}.label`
+            ? ingName
+            : desName !== `desserts.${id}.label`
+              ? desName
+              : sideCfg
+                ? (rtl ? sideCfg.nameAr : sideCfg.nameEn)
+                : id;
+        const done = (gotCounts[id] || 0) >= reqCounts[id];
+        const qty = reqCounts[id] > 1 ? ` ×${reqCounts[id]}` : "";
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;background:${done ? "#d1fae5" : "#fde68a"};border:2px solid #1a110d;font-size:16px;font-weight:900;">
+          <span>${done ? "✅" : "🥣"} ${label}${qty}</span>
+        </div>`;
+      })
+      .join("");
+
+    const extraBadges = [];
+    if (c.isTakeaway) extraBadges.push(rtl ? "🥡 تيك أواي" : "🥡 Takeaway");
+    if (c.isVisa) extraBadges.push(rtl ? "💳 فيزا" : "💳 Visa");
+    if (c.isBlessing) extraBadges.push(rtl ? "🤲 على باب الله" : "🤲 Blessing");
+
+    orderZoomCard.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <strong style="font-size:17px;">📋 ${rtl ? `طلب #${c.orderNum} • حجم: ${sizeTxt}` : `Order #${c.orderNum} • Size: ${sizeTxt}`}</strong>
+        <span style="font-size:13px;font-weight:900;padding:3px 9px;border-radius:8px;background:#ef4444;color:#fff;">✕</span>
+      </div>
+      ${extraBadges.length ? `<div style="margin-bottom:8px;font-size:13px;font-weight:800;color:#b45309;">${extraBadges.join(" • ")}</div>` : ""}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${itemsHtml}</div>
+      <div style="margin-top:8px;font-size:12px;text-align:center;color:#5b3a22;font-weight:700;">${rtl ? "اضغط في أي مكان للإغلاق" : "Tap anywhere to close"}</div>
+    `;
+    orderZoomCard.hidden = false;
+  }
+
+  if (orderZoomCard) {
+    orderZoomCard.addEventListener("click", closeOrderZoom);
+  }
+
   canvas.addEventListener("pointerdown", (e) => {
     if (game.state !== STATE.PLAYING) return;
     soundFX.unlock();
@@ -3205,6 +3277,14 @@ window.KosharyShop = window.KosharyShop || {};
       dispatchAction({ type: "buy_tea" });
       return;
     }
+
+    const bubbleIdx = customers.hitTestBubble ? customers.hitTestBubble(x, y) : -1;
+    if (bubbleIdx !== -1) {
+      soundFX.playClick();
+      openOrderZoom(bubbleIdx);
+      return;
+    }
+    closeOrderZoom();
 
     const custIdx = customers.hitTest(x, y);
     if (custIdx !== -1) {
