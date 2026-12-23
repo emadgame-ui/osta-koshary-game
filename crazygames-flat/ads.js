@@ -969,9 +969,7 @@ window.KosharyShop.Ads = (function () {
   }
 
   function canWatchRewarded() {
-    if (rewardedInFlight) return false;
-    normalizeDailyCounter();
-    return state.cooldowns.dailyRewardedCount < getDailyRewardedCap();
+    return !rewardedInFlight;
   }
 
   function canOfferHeartRecovery(opts = {}) {
@@ -982,8 +980,6 @@ window.KosharyShop.Ads = (function () {
     const usedInChallenge = opts.rushRecoveriesUsed || 0;
     if (usedInChallenge >= getChallengeRecoveryLimit()) return false;
 
-    normalizeDailyCounter();
-    if (state.cooldowns.dailyRewardedCount >= getDailyRewardedCap()) return false;
     if (getHeartRecoveryCooldownRemaining() > 0) return false;
 
     return true;

@@ -1,4 +1,4 @@
-const CACHE_NAME = "osta-koshary-v20261223r";
+const CACHE_NAME = "osta-koshary-v20261223s";
 const ASSETS = [
   "./",
   "./index.html",
