@@ -1759,9 +1759,38 @@ body {
   display: flex;
 }
 
+:root[data-device="mobile"] .mobile-quick-bar {
+  flex-direction: column;
+  align-items: flex-start;
+  left: max(6px, env(safe-area-inset-left));
+  bottom: max(56px, calc(env(safe-area-inset-bottom) + 50px));
+  max-width: none;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+
+:root[data-device="mobile"] .mob-q-btn {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 0.74rem;
+}
+
 @media (max-width: 900px) {
   .mobile-quick-bar {
     display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    left: max(6px, env(safe-area-inset-left));
+    bottom: max(56px, calc(env(safe-area-inset-bottom) + 50px));
+    max-width: none;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .mob-q-btn {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 0.74rem;
   }
 }
 
