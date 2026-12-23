@@ -938,7 +938,7 @@ window.KosharyShop.Ads = (function () {
       return !opts.rushMode && !opts.dayAdBonusClaimed && (opts.dayCash || 0) > 0;
     }
     if (perkId === "supply_refill") {
-      return !opts.supplyAdUsedToday;
+      return true;
     }
     if (perkId === "fever_boost") {
       return !opts.feverAdUsedToday;

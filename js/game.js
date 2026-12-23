@@ -1371,13 +1371,11 @@ window.KosharyShop = window.KosharyShop || {};
       Boolean(
         Ads &&
           typeof Ads.canOfferPerk === "function" &&
-          Ads.canOfferPerk("supply_refill", { supplyAdUsedToday: game.supplyAdUsedToday })
+          Ads.canOfferPerk("supply_refill", { supplyAdUsedToday: false })
       );
-    supplyFreeAdBtn.hidden = isGuest || (!canOffer && !game.supplyAdUsedToday);
-    supplyFreeAdBtn.disabled = !canOffer || Boolean(game.supplyAdUsedToday);
-    supplyFreeAdBtn.textContent = game.supplyAdUsedToday
-      ? I18n.t("ads.supplyFreeDone")
-      : I18n.t("ads.supplyFreeBtn");
+    supplyFreeAdBtn.hidden = isGuest || !canOffer;
+    supplyFreeAdBtn.disabled = !canOffer;
+    supplyFreeAdBtn.textContent = I18n.t("ads.supplyFreeBtn");
   }
 
   function updatePauseFeverAdBtn() {
@@ -6879,7 +6877,7 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function handleWatchAdSupplyFree() {
-    if (!Ads || game.supplyAdUsedToday || (coop && coop.role === "guest")) return;
+    if (!Ads || (coop && coop.role === "guest")) return;
     if (supplyFreeAdBtn) supplyFreeAdBtn.disabled = true;
     const prevState = game.state;
     if (game.state === STATE.PLAYING) {
@@ -6891,12 +6889,11 @@ window.KosharyShop = window.KosharyShop || {};
         if (prevState === STATE.PLAYING && game.state === STATE.PAUSED) {
           game.state = STATE.PLAYING;
         }
-        if (res && res.rewarded && !game.supplyAdUsedToday) {
+        if (res && res.rewarded) {
           const qty = (CONFIG.ADS && CONFIG.ADS.SUPPLY_REFILL_AMOUNT) || 8;
           Object.keys(CONFIG.STOCK || {}).forEach((id) => {
             counter.addStock(id, qty);
           });
-          game.supplyAdUsedToday = true;
           if (typeof soundFX.playDeliveryArrived === "function") soundFX.playDeliveryArrived();
           else soundFX.playUpgrade();
           saveProgress();
@@ -6908,7 +6905,6 @@ window.KosharyShop = window.KosharyShop || {};
           const cx = view.isPortrait ? 270 : 512;
           const cy = view.isPortrait ? 190 : 150;
           particles.addReaction(cx, cy, I18n.t("ads.perkSupplyToast"), "#2ec4b6", 1.15);
-          return;
         }
         updateSupplyFreeAdBtn();
       })
