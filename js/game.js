@@ -2527,9 +2527,15 @@ window.KosharyShop = window.KosharyShop || {};
     const queueSave = Math.max(0.4, 1 - (game.upgrades.digitalQueue || 0) * 0.25);
     adjustRating(-(isImpatient ? (rCfg.IMPATIENT_LOSS ?? 0.24) : (rCfg.MISTAKE_LOSS ?? 0.18)) * queueSave);
 
-    const sobeyLvl = 0;
-    game.combo = sobeyLvl >= 3 ? Math.floor(game.combo / 2) : 0;
+    const hadCombo = (game.combo || 0) > 0;
+    game.combo = 0;
+    game.feverTimer = 0;
+    counter.feverActive = false;
     game.shakeTimer = 0.22;
+    if (hadCombo) {
+      particles.addReaction(fx, fy - 24, I18n.t("mistakeNotice"), "#ff595e", 1.0);
+    }
+    saveProgress();
 
     if (game.rushMode) {
       game.rushStrikes += 1;
