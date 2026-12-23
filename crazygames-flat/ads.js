@@ -177,7 +177,7 @@ window.KosharyShop.Ads = (function () {
       const hasAdsterraBanner = Boolean(adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT && !detectLikelyAdBlocker());
       const hasBdvBanner = Boolean(bdvCfg && bdvCfg.PID && bdvCfg.BID && !detectLikelyAdBlocker());
       const adSlotHtml = (hasHilltopBanner || hasAdsterraBanner || hasBdvBanner)
-        ? `<div id="inModalAdFrameHost" style="width:fit-content;max-width:100%;margin:8px auto;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.12);line-height:0;"></div>`
+        ? `<div id="inModalAdFrameHost" style="position:relative;width:fit-content;max-width:100%;margin:8px auto;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.12);line-height:0;"></div>`
         : "";
 
       mockOverlayEl.innerHTML = `
@@ -212,16 +212,27 @@ window.KosharyShop.Ads = (function () {
           iframe.setAttribute("scrolling", "no");
           iframe.setAttribute("title", "Sponsored Ad");
           if (hasHilltopBanner) {
-            const videoTag = hilltopCfg.VIDEO_SCRIPT_SRC
-              ? `<script>(function(gupz){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=gupz||{};s.src=${JSON.stringify(hilltopCfg.VIDEO_SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script>`
-              : "";
-            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(hilltopCfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script>${videoTag}</body></html>`;
+            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(hilltopCfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script></body></html>`;
           } else if (hasBdvBanner) {
             iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script data-cfasync="false" src="https://bdv.bidvertiser.com/BidVertiser.dbm?pid=${bdvCfg.PID}&bid=${bdvCfg.BID}" type="text/javascript"><\/script></body></html>`;
           } else {
             iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${adsterraCfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${adsterraCfg.BANNER_SCRIPT}"><\/script></body></html>`;
           }
           host.appendChild(iframe);
+          if (hasHilltopBanner && hilltopCfg.VIDEO_SCRIPT_SRC) {
+            const vFrame = document.createElement("iframe");
+            vFrame.style.position = "absolute";
+            vFrame.style.inset = "0";
+            vFrame.style.width = "100%";
+            vFrame.style.height = "100%";
+            vFrame.style.border = "0";
+            vFrame.style.background = "transparent";
+            vFrame.style.overflow = "hidden";
+            vFrame.setAttribute("scrolling", "no");
+            vFrame.setAttribute("title", "Video Ad");
+            vFrame.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;width:100vw;height:100vh;background:transparent;overflow:hidden;"><script>(function(gupz){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=gupz||{};s.src=${JSON.stringify(hilltopCfg.VIDEO_SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script></body></html>`;
+            host.appendChild(vFrame);
+          }
         }
       }
 
