@@ -1312,6 +1312,9 @@ window.KosharyShop = window.KosharyShop || {};
   }
 
   function showOverlay(target) {
+    drag.active = false;
+    drag.kind = null;
+    drag.slotIndex = -1;
     document.querySelectorAll(".overlay").forEach((ov) => ov.classList.toggle("active", ov === target));
     syncStageControls();
   }
@@ -3259,12 +3262,21 @@ window.KosharyShop = window.KosharyShop || {};
     drag.y = pos.y;
   });
 
+  function clearDragState() {
+    drag.active = false;
+    drag.kind = null;
+    drag.slotIndex = -1;
+  }
+
   function finishPointerDrag(e) {
     if (!drag.active) return;
+    const kind = drag.kind;
+    const slotIndex = drag.slotIndex;
+    clearDragState();
     const pos = getCanvasPos(e.clientX, e.clientY);
     const movedDist = Math.hypot(pos.x - drag.startX, pos.y - drag.startY);
 
-    if (drag.kind === "empty_bowl") {
+    if (kind === "empty_bowl") {
       const hit = counter.hitTest(pos.x, pos.y);
       if (movedDist < 16) {
         dispatchAction({ type: "grab_bowl" });
@@ -3273,31 +3285,24 @@ window.KosharyShop = window.KosharyShop || {};
       } else if (pos.y > counter.counterTopY - 2) {
         dispatchAction({ type: "grab_bowl" });
       }
-    } else if (drag.kind === "prep_bowl") {
+    } else if (kind === "prep_bowl") {
       const hit = counter.hitTest(pos.x, pos.y);
       if (hit && hit.type === "trash") {
-        dispatchAction({ type: "discard_slot", slotIndex: drag.slotIndex });
+        dispatchAction({ type: "discard_slot", slotIndex });
       } else {
         const custIdx = customers.hitTest(pos.x, pos.y);
         if (custIdx !== -1) {
-          dispatchAction({ type: "serve_customer", slotIndex: drag.slotIndex, customerIdx: custIdx });
+          dispatchAction({ type: "serve_customer", slotIndex, customerIdx: custIdx });
         } else if (helpers.hitTestDelivery(pos.x, pos.y)) {
-          dispatchAction({ type: "serve_delivery", slotIndex: drag.slotIndex });
+          dispatchAction({ type: "serve_delivery", slotIndex });
         }
       }
     }
-
-    drag.active = false;
-    drag.kind = null;
-    drag.slotIndex = -1;
   }
 
   window.addEventListener("pointerup", finishPointerDrag);
-  window.addEventListener("pointercancel", () => {
-    drag.active = false;
-    drag.kind = null;
-    drag.slotIndex = -1;
-  });
+  window.addEventListener("pointercancel", clearDragState);
+  window.addEventListener("blur", clearDragState);
   window.addEventListener("resize", syncCanvasResolution);
   window.addEventListener("orientationchange", () => {
     setTimeout(syncCanvasResolution, 80);
@@ -5676,13 +5681,19 @@ window.KosharyShop = window.KosharyShop || {};
       safeDraw(() => events.drawAtmosphere(ctx, bounds));
       safeDraw(() => particles.draw(ctx));
 
-      if (drag.active) {
+      if (drag.active && game.state === STATE.PLAYING) {
         safeDraw(() => {
           if (drag.kind === "empty_bowl") {
             counter.drawKosharyBowl(ctx, drag.x, drag.y, 40, []);
           } else if (drag.kind === "prep_bowl") {
             const s = counter.slots[drag.slotIndex];
-            if (s) counter.drawKosharyBowl(ctx, drag.x, drag.y, 44, s.ingredients);
+            if (s && s.hasBowl) {
+              counter.drawKosharyBowl(ctx, drag.x, drag.y, 44, s.ingredients, s.takeaway);
+            } else {
+              drag.active = false;
+              drag.kind = null;
+              drag.slotIndex = -1;
+            }
           }
         });
       }
