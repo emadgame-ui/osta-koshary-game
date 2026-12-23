@@ -789,7 +789,7 @@ window.KosharyShop = window.KosharyShop || {};
 
   // --- HiDPI / Retina + Portrait/Landscape Native Mobile Canvas Scaling ---
   function syncCanvasResolution() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const rect =
       typeof canvas.getBoundingClientRect === "function"
         ? canvas.getBoundingClientRect()
@@ -5521,36 +5521,6 @@ window.KosharyShop = window.KosharyShop || {};
       coop.send({ type: "sfx", method: "playPoliceSiren" });
     }
     features.update(dt, game, soundFX, particles, view.isPortrait);
-    syncQuickChangeBtn();
-    const appWidget = document.getElementById("mobileAppWidget");
-    if (appWidget) {
-      const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
-      appWidget.hidden = !hasApp || game.state !== "playing";
-      if (!appWidget.hidden) {
-        const statusEl = document.getElementById("mobileAppStatus");
-        const bodyEl = document.getElementById("mobileAppBody");
-        const r = helpers.riderOrder;
-        const rtl = I18n.isRTL();
-        if (r && r.mood === "waiting") {
-          if (statusEl) {
-            statusEl.textContent = rtl ? "🛵 أوردر جديد" : "🛵 New Order";
-            statusEl.classList.add("busy");
-          }
-          if (bodyEl) {
-            const items = r.order.slice(0, 4).join(rtl ? "، " : ", ") + (r.order.length > 4 ? "..." : "");
-            bodyEl.textContent = rtl
-              ? `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`
-              : `Order #${r.orderNum} (${Math.ceil(r.timer)}s): ${items}`;
-          }
-        } else if (r && r.mood === "done") {
-          if (statusEl) { statusEl.textContent = rtl ? "✅ تم التسليم" : "✅ Delivered"; statusEl.classList.remove("busy"); }
-          if (bodyEl) bodyEl.textContent = rtl ? `المندوب استلم أوردر #${r.orderNum}!` : `Rider picked up Order #${r.orderNum}!`;
-        } else {
-          if (statusEl) { statusEl.textContent = rtl ? "متاح" : "Online"; statusEl.classList.remove("busy"); }
-          if (bodyEl) bodyEl.textContent = rtl ? "في انتظار أوردرات جديدة..." : "Waiting for new orders...";
-        }
-      }
-    }
     window.KosharyShop._currentDay = game.day;
     if (game.state === STATE.PLAYING) {
       if (vipAdDeal.visible) {
@@ -5575,8 +5545,42 @@ window.KosharyShop = window.KosharyShop || {};
     expansion.update(dt, game, customers, counter, particles, soundFX, I18n.isRTL());
     superFx.update(dt, game, customers, counter, expansion, I18n.isRTL(), soundFX, particles);
 
-    // Throttle DOM HUD updates to ~4 Hz instead of 60 FPS to prevent browser/mobile lag
+    // Throttle DOM HUD updates to ~5 Hz instead of 60 FPS to prevent browser/mobile lag
     if (supplyUiTimer + dt >= 0.2) {
+      syncQuickChangeBtn();
+      const appWidget = document.getElementById("mobileAppWidget");
+      if (appWidget) {
+        const hasApp = (game.upgrades.foodApp || 0) > 0 || (game.upgrades.deliveryRider || 0) > 0;
+        const shouldHide = !hasApp || game.state !== "playing";
+        if (appWidget.hidden !== shouldHide) appWidget.hidden = shouldHide;
+        if (!shouldHide) {
+          const statusEl = document.getElementById("mobileAppStatus");
+          const bodyEl = document.getElementById("mobileAppBody");
+          const r = helpers.riderOrder;
+          const rtl = I18n.isRTL();
+          let nextStatus = rtl ? "متاح" : "Online";
+          let nextBusy = false;
+          let nextBody = rtl ? "في انتظار أوردرات جديدة..." : "Waiting for new orders...";
+          if (r && r.mood === "waiting") {
+            nextStatus = rtl ? "🛵 أوردر جديد" : "🛵 New Order";
+            nextBusy = true;
+            const items = r.order.slice(0, 4).join(rtl ? "، " : ", ") + (r.order.length > 4 ? "..." : "");
+            nextBody = rtl
+              ? `أوردر #${r.orderNum} (${Math.ceil(r.timer)}ث): ${items}`
+              : `Order #${r.orderNum} (${Math.ceil(r.timer)}s): ${items}`;
+          } else if (r && r.mood === "done") {
+            nextStatus = rtl ? "✅ تم التسليم" : "✅ Delivered";
+            nextBody = rtl ? `المندوب استلم أوردر #${r.orderNum}!` : `Rider picked up Order #${r.orderNum}!`;
+          }
+          if (statusEl) {
+            if (statusEl.textContent !== nextStatus) statusEl.textContent = nextStatus;
+            statusEl.classList.toggle("busy", nextBusy);
+          }
+          if (bodyEl && bodyEl.textContent !== nextBody) {
+            bodyEl.textContent = nextBody;
+          }
+        }
+      }
       const liveBox = document.getElementById("ostaLiveBox");
       if (liveBox) {
         const hideLive = !superFx.liveEnabled || game.state !== STATE.PLAYING;
