@@ -5352,6 +5352,9 @@ window.KosharyShop = window.KosharyShop || {};
         syncRankBadge();
         syncXpPill();
         syncChestBtn();
+        renderCartsUI();
+        renderAccountModal();
+        syncRadioLabel();
       }
     }).catch(() => {});
   }

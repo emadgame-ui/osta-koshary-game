@@ -278,7 +278,9 @@ window.KosharyShop.SuperFeatures = (function () {
         keys: this.keys || 0,
         rankRP: this.rankRP || 0,
         goldenBest: this.goldenBest || 0,
+        totalLegendary: this.totalLegendary || 0,
         claimedQuests: Array.isArray(this.claimedQuests) ? [...this.claimedQuests] : [],
+        quickMissions: this.quickMissions || null,
       };
     }
 
@@ -287,7 +289,9 @@ window.KosharyShop.SuperFeatures = (function () {
       this.keys = Math.max(0, Number(data.keys) || 0);
       this.rankRP = Math.max(0, Number(data.rankRP) || 0);
       this.goldenBest = Math.max(0, Number(data.goldenBest) || 0);
+      this.totalLegendary = Math.max(0, Number(data.totalLegendary) || 0);
       this.claimedQuests = Array.isArray(data.claimedQuests) ? [...data.claimedQuests] : [];
+      if (data.quickMissions) this.quickMissions = data.quickMissions;
     }
 
     getQuestProgress(qId, game, features, expansion) {

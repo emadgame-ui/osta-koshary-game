@@ -49,16 +49,39 @@ window.KosharyShop.CloudAccounts = (function () {
     _loadSession() {
       try {
         const raw = localStorage.getItem(SESSION_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch (_) {
-        return null;
-      }
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      try {
+        const m = document.cookie.match(/(?:^|;\s*)ostaKosharySession_v1=([^;]+)/);
+        if (m && m[1]) {
+          const parsed = JSON.parse(decodeURIComponent(m[1]));
+          try {
+            localStorage.setItem(SESSION_KEY, JSON.stringify(parsed));
+          } catch (_) {}
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
     }
 
     _saveSession() {
       try {
         if (this.user) localStorage.setItem(SESSION_KEY, JSON.stringify(this.user));
         else localStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+      try {
+        if (this.user) {
+          const slim = {
+            id: this.user.id,
+            username: this.user.username,
+            friendId: this.user.friendId,
+            email: this.user.email || "",
+            friends: Array.isArray(this.user.friends) ? this.user.friends : [],
+          };
+          document.cookie = `ostaKosharySession_v1=${encodeURIComponent(JSON.stringify(slim))}; max-age=31536000; path=/; SameSite=Lax`;
+        } else {
+          document.cookie = "ostaKosharySession_v1=; max-age=0; path=/; SameSite=Lax";
+        }
       } catch (_) {}
     }
 
