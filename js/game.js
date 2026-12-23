@@ -1647,26 +1647,6 @@ window.KosharyShop = window.KosharyShop || {};
 
   function renderSidePanel() {
     window.KosharyShop._currentDay = game.day;
-    if (game.state === STATE.PLAYING) {
-      if (vipAdDeal.visible) {
-        vipAdDeal.hideTimer -= dt;
-        if (vipAdDeal.hideTimer <= 0) {
-          vipAdDeal.visible = false;
-          vipAdDeal.cooldown = 60;
-          syncVipAdOfferBtn();
-        }
-      } else {
-        vipAdDeal.cooldown -= dt;
-        if (vipAdDeal.cooldown <= 0) {
-          vipAdDeal.visible = true;
-          vipAdDeal.hideTimer = 28;
-          syncVipAdOfferBtn();
-        }
-      }
-    } else if (vipAdDeal.visible) {
-      vipAdDeal.visible = false;
-      syncVipAdOfferBtn();
-    }
     updateAffordableBadge();
     if (sideUpgradesPanel && sideUpgradesPanel.classList.contains("collapsed")) return;
     shop.renderInto(sideShopList, sideShopWallet, game.wallet, game.upgrades, handlePurchaseUpgrade, game.day);
@@ -2267,26 +2247,6 @@ window.KosharyShop = window.KosharyShop || {};
     expansion.resetForShift(game.day, "rush");
     superFx.resetForShift("none");
     window.KosharyShop._currentDay = game.day;
-    if (game.state === STATE.PLAYING) {
-      if (vipAdDeal.visible) {
-        vipAdDeal.hideTimer -= dt;
-        if (vipAdDeal.hideTimer <= 0) {
-          vipAdDeal.visible = false;
-          vipAdDeal.cooldown = 60;
-          syncVipAdOfferBtn();
-        }
-      } else {
-        vipAdDeal.cooldown -= dt;
-        if (vipAdDeal.cooldown <= 0) {
-          vipAdDeal.visible = true;
-          vipAdDeal.hideTimer = 28;
-          syncVipAdOfferBtn();
-        }
-      }
-    } else if (vipAdDeal.visible) {
-      vipAdDeal.visible = false;
-      syncVipAdOfferBtn();
-    }
     particles.clear();
     customers.spawnCustomer(Math.max(2, game.day), game.upgrades, counter);
 
