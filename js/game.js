@@ -4043,13 +4043,9 @@ window.KosharyShop = window.KosharyShop || {};
               game.feverTimer = Math.max(game.feverTimer || 0, 30);
               particles.addReaction(512, 140, rtl ? "🔥 نار ذهبية 30ث!" : "🔥 30s Golden Fever!", "#f97316", 1.15);
             } else if (rewardId === "stock12") {
-              if (counter && typeof counter.restockAll === "function") {
-                counter.restockAll(12);
-              } else if (counter && counter.stock) {
-                Object.keys(counter.stock).forEach((k) => {
-                  counter.stock[k] = (counter.stock[k] || 0) + 12;
-                });
-              }
+              Object.keys(CONFIG.STOCK || {}).forEach((k) => {
+                counter.addStock(k, 12);
+              });
               particles.addReaction(512, 140, rtl ? "📦 تم تزويد كل المخزون +12!" : "📦 All Stock +12!", "#38bdf8", 1.15);
             }
             soundFX.playCash();
