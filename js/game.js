@@ -4178,17 +4178,30 @@ window.KosharyShop = window.KosharyShop || {};
       visaKeypadBox.style.display = "block";
     }
     if (visaAmountInput) {
-      visaAmountInput.placeholder = String(pendingVisa.due);
-      if (!visaAmountInput.value) {
-        visaAmountInput.value = String(pendingVisa.due);
-      }
-      setTimeout(() => {
-        try {
-          visaAmountInput.focus();
-          visaAmountInput.select();
-        } catch (_) {}
-      }, 40);
+      visaAmountInput.value = "";
+      visaAmountInput.placeholder = `0 / ${pendingVisa.due}`;
     }
+  }
+
+  const visaNumpadGrid = document.getElementById("visaNumpadGrid");
+  if (visaNumpadGrid && visaAmountInput) {
+    visaNumpadGrid.querySelectorAll("[data-vkey]").forEach((btn) => {
+      btn.style.touchAction = "manipulation";
+      btn.addEventListener("click", () => {
+        if (!pendingVisa || !pendingVisa.cardInserted) return;
+        soundFX.playClick();
+        const k = btn.getAttribute("data-vkey");
+        let cur = String(visaAmountInput.value || "");
+        if (k === "clear") {
+          visaAmountInput.value = "";
+        } else if (k === "back") {
+          visaAmountInput.value = cur.slice(0, -1);
+        } else if (cur.length < 5) {
+          visaAmountInput.value = cur === "0" ? k : cur + k;
+        }
+        if (visaErrorMsg) visaErrorMsg.hidden = true;
+      });
+    });
   }
 
   function normalizeDigits(str) {

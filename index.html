@@ -409,8 +409,22 @@
               <label for="visaAmountInput" id="visaInputLabel" data-i18n="visa.inputLabel"
                 style="display:block;font-weight:800;margin-bottom:6px;">اكتب المبلغ المراد خصمه (نفس المبلغ أو
                 أقل):</label>
-              <input id="visaAmountInput" type="number" min="1" step="1"
-                style="width:100%;padding:10px;border-radius:10px;border:2px solid #1a110d;font-size:18px;font-weight:900;text-align:center;" />
+              <input id="visaAmountInput" type="text" readonly inputmode="none"
+                style="width:100%;padding:10px;border-radius:10px;border:2px solid #1a110d;background:#0f172a;color:#34d399;font-size:22px;font-weight:900;text-align:center;letter-spacing:2px;" />
+              <div id="visaNumpadGrid" dir="ltr" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">
+                <button type="button" class="ui-btn" data-vkey="1" style="padding:10px;font-size:18px;font-weight:900;">1</button>
+                <button type="button" class="ui-btn" data-vkey="2" style="padding:10px;font-size:18px;font-weight:900;">2</button>
+                <button type="button" class="ui-btn" data-vkey="3" style="padding:10px;font-size:18px;font-weight:900;">3</button>
+                <button type="button" class="ui-btn" data-vkey="4" style="padding:10px;font-size:18px;font-weight:900;">4</button>
+                <button type="button" class="ui-btn" data-vkey="5" style="padding:10px;font-size:18px;font-weight:900;">5</button>
+                <button type="button" class="ui-btn" data-vkey="6" style="padding:10px;font-size:18px;font-weight:900;">6</button>
+                <button type="button" class="ui-btn" data-vkey="7" style="padding:10px;font-size:18px;font-weight:900;">7</button>
+                <button type="button" class="ui-btn" data-vkey="8" style="padding:10px;font-size:18px;font-weight:900;">8</button>
+                <button type="button" class="ui-btn" data-vkey="9" style="padding:10px;font-size:18px;font-weight:900;">9</button>
+                <button type="button" class="danger-btn" data-vkey="clear" style="padding:10px;font-size:16px;font-weight:900;">C</button>
+                <button type="button" class="ui-btn" data-vkey="0" style="padding:10px;font-size:18px;font-weight:900;">0</button>
+                <button type="button" class="secondary-btn" data-vkey="back" style="padding:10px;font-size:16px;font-weight:900;">⌫</button>
+              </div>
               <p id="visaErrorMsg" hidden style="color:#ef4444;font-weight:800;margin:6px 0 0;"></p>
               <div class="card-actions" style="margin-top:10px;">
                 <button id="visaChargeBtn" class="primary-btn" type="button" data-i18n="visa.chargeBtn">✅ خصم
@@ -864,7 +878,7 @@
   <script defer src="./js/coop.js?v=20261220i"></script>
   <script defer src="./js/ads.js?v=20261223b"></script>
   <script defer src="./js/cloud_accounts.js?v=20261223c"></script>
-  <script defer src="./js/game.js?v=20261223f"></script>
+  <script defer src="./js/game.js?v=20261223g"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {
