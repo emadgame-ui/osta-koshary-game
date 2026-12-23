@@ -494,8 +494,8 @@ window.KosharyShop.CustomerManager = class CustomerManager {
     const reqKeys = Object.keys(reqCounts);
     const gotKeys = Object.keys(gotCounts);
     const exactMatch =
-      reqKeys.length === gotKeys.length &&
-      reqKeys.every((id) => reqCounts[id] === gotCounts[id]);
+      reqKeys.every((id) => (gotCounts[id] || 0) >= reqCounts[id]) &&
+      gotKeys.every((id) => Boolean(reqCounts[id]));
 
     if (exactMatch) {
       const patienceRatio = Math.max(0, c.patience / c.maxPatience);
