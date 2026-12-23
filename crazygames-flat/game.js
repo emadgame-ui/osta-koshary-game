@@ -3021,8 +3021,10 @@ window.KosharyShop = window.KosharyShop || {};
       if (servedIngs.includes("shatta")) {
         features.recordMission("shatta1", 1, game, soundFX, particles, view.isPortrait);
       }
-      features.maybeTriggerQuickChange(earned);
-      syncQuickChangeBtn();
+      if (earned > 0) {
+        features.maybeTriggerQuickChange(earned);
+        syncQuickChangeBtn();
+      }
       helpers.recordPaidOrder(result.orderNum, earned, game.upgrades, soundFX, particles);
     } else {
       const cust = customers.slots[customerIdx];
@@ -3328,7 +3330,7 @@ window.KosharyShop = window.KosharyShop || {};
       dispatchAction({ type: "stir_all_pots" });
       return;
     }
-    if (e.code === "KeyQ") {
+    if (e.code === "KeyZ") {
       const sz = counter.toggleActiveBowlSize();
       if (sz) {
         soundFX.playClick();
@@ -3336,7 +3338,7 @@ window.KosharyShop = window.KosharyShop || {};
         const label = sz === "jumbo" ? (rtl ? "كبير" : "Large") : sz === "small" ? (rtl ? "صغير" : "Small") : (rtl ? "وسط" : "Med");
         const bBtn = document.getElementById("bowlSizeBtn");
         const mBtn = document.getElementById("mobSizeBtn");
-        if (bBtn) bBtn.textContent = rtl ? `📏 حجم: ${label} (Q)` : `📏 Size: ${label} (Q)`;
+        if (bBtn) bBtn.textContent = rtl ? `📏 حجم: ${label} (Z)` : `📏 Size: ${label} (Z)`;
         if (mBtn) mBtn.textContent = `📏 ${label}`;
       }
       return;
@@ -4433,7 +4435,7 @@ window.KosharyShop = window.KosharyShop || {};
     setTxt("versusCancelBtn", "إلغاء", "Cancel");
     setTxt("questsCloseBtn", "إغلاق", "Close");
     setTxt("expansionCloseBtn", "إغلاق", "Close");
-    setTxt("bowlSizeBtn", "📏 حجم: وسط (Q)", "📏 Size: Med (Q)");
+    setTxt("bowlSizeBtn", "📏 حجم: وسط (Z)", "📏 Size: Med (Z)");
     setTxt("mobSizeBtn", "📏 وسط", "📏 Med");
 
     const vCard = document.getElementById("versusChoiceOverlay");
@@ -4746,7 +4748,7 @@ window.KosharyShop = window.KosharyShop || {};
         soundFX.playClick();
         const rtl = I18n.isRTL();
         const label = sz === "jumbo" ? (rtl ? "كبير" : "Large") : sz === "small" ? (rtl ? "صغير" : "Small") : (rtl ? "وسط" : "Med");
-        bowlSizeBtn.textContent = rtl ? `📏 حجم: ${label} (Q)` : `📏 Size: ${label} (Q)`;
+        bowlSizeBtn.textContent = rtl ? `📏 حجم: ${label} (Z)` : `📏 Size: ${label} (Z)`;
         if (mobSizeBtn) mobSizeBtn.textContent = `📏 ${label}`;
       }
     });

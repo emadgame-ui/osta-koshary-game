@@ -984,7 +984,7 @@ window.KosharyShop.I18n = (function () {
         reportBtn: "📊 كشف حساب اليوم",
       },
       actionBar: {
-        bowlSize: "📏 حجم: وسط (Q)",
+        bowlSize: "📏 حجم: وسط (Z)",
         takeaway: "🥡 تيك أواي (E)",
         mintTea: "🍵 شاي بالنعناع",
         happyHour: "🏷️ ساعة السعادة",
@@ -1963,7 +1963,7 @@ window.KosharyShop.I18n = (function () {
         reportBtn: "📊 Daily Report",
       },
       actionBar: {
-        bowlSize: "📏 Size: Med (Q)",
+        bowlSize: "📏 Size: Med (Z)",
         takeaway: "🥡 Takeaway (E)",
         mintTea: "🍵 Mint Tea",
         happyHour: "🏷️ Happy Hour",

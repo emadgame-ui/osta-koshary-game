@@ -1806,7 +1806,8 @@ body {
 
 .quick-change-btn {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  top: 72px;
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   z-index: 28;
