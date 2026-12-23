@@ -1951,9 +1951,13 @@ body {
   }
 }
 
-.heart-recovery-card,
-.mock-ad-card {
+.heart-recovery-card {
   max-width: 440px;
+}
+
+.mock-ad-card {
+  max-width: 760px;
+  width: 94vw;
 }
 
 .heart-prompt-hearts {
