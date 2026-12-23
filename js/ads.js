@@ -172,9 +172,11 @@ window.KosharyShop.Ads = (function () {
 
       const adsterraCfg = getAdsterraConfig();
       const bdvCfg = getBidVertiserConfig();
+      const hilltopCfg = getHilltopAdsConfig();
+      const hasHilltopBanner = Boolean(hilltopCfg && hilltopCfg.SCRIPT_SRC && !detectLikelyAdBlocker());
       const hasAdsterraBanner = Boolean(adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT && !detectLikelyAdBlocker());
       const hasBdvBanner = Boolean(bdvCfg && bdvCfg.PID && bdvCfg.BID && !detectLikelyAdBlocker());
-      const adSlotHtml = (hasAdsterraBanner || hasBdvBanner)
+      const adSlotHtml = (hasHilltopBanner || hasAdsterraBanner || hasBdvBanner)
         ? `<div id="inModalAdFrameHost" style="width:fit-content;max-width:100%;margin:8px auto;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.12);line-height:0;"></div>`
         : "";
 
@@ -195,12 +197,12 @@ window.KosharyShop.Ads = (function () {
         </div>
       `;
       mockOverlayEl.classList.add("active");
-      if (hasAdsterraBanner || hasBdvBanner) {
+      if (hasHilltopBanner || hasAdsterraBanner || hasBdvBanner) {
         const host = mockOverlayEl.querySelector("#inModalAdFrameHost");
         if (host) {
           const iframe = document.createElement("iframe");
-          const w = Number(hasBdvBanner ? bdvCfg.WIDTH : adsterraCfg.BANNER_WIDTH) || 728;
-          const h = Number(hasBdvBanner ? bdvCfg.HEIGHT : adsterraCfg.BANNER_HEIGHT) || 90;
+          const w = Number(hasHilltopBanner ? hilltopCfg.WIDTH : hasBdvBanner ? bdvCfg.WIDTH : adsterraCfg.BANNER_WIDTH) || 300;
+          const h = Number(hasHilltopBanner ? hilltopCfg.HEIGHT : hasBdvBanner ? bdvCfg.HEIGHT : adsterraCfg.BANNER_HEIGHT) || 250;
           iframe.style.width = `${w}px`;
           iframe.style.maxWidth = "100%";
           iframe.style.height = `${h}px`;
@@ -209,7 +211,9 @@ window.KosharyShop.Ads = (function () {
           iframe.style.overflow = "hidden";
           iframe.setAttribute("scrolling", "no");
           iframe.setAttribute("title", "Sponsored Ad");
-          if (hasBdvBanner) {
+          if (hasHilltopBanner) {
+            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(hilltopCfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script></body></html>`;
+          } else if (hasBdvBanner) {
             iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script data-cfasync="false" src="https://bdv.bidvertiser.com/BidVertiser.dbm?pid=${bdvCfg.PID}&bid=${bdvCfg.BID}" type="text/javascript"><\/script></body></html>`;
           } else {
             iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${adsterraCfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${adsterraCfg.BANNER_SCRIPT}"><\/script></body></html>`;
@@ -706,6 +710,53 @@ window.KosharyShop.Ads = (function () {
     },
   };
 
+  function getHilltopAdsConfig() {
+    const cfg = window.KosharyShop && window.KosharyShop.CONFIG && window.KosharyShop.CONFIG.ADS;
+    return (cfg && cfg.HILLTOPADS) || { SCRIPT_SRC: "", WIDTH: 300, HEIGHT: 250 };
+  }
+
+  const HilltopAdsProvider = {
+    name: "hilltopads",
+    init() {
+      return Promise.resolve(true);
+    },
+    showBanner(container) {
+      const cfg = getHilltopAdsConfig();
+      if (!container || !cfg.SCRIPT_SRC || detectLikelyAdBlocker()) {
+        return Promise.resolve(false);
+      }
+      try {
+        container.classList.add("is-adsterra");
+        container.innerHTML = "";
+        const iframe = document.createElement("iframe");
+        const w = Number(cfg.WIDTH) || 300;
+        const h = Number(cfg.HEIGHT) || 250;
+        iframe.style.width = `${w}px`;
+        iframe.style.maxWidth = "100%";
+        iframe.style.height = `${h}px`;
+        iframe.style.display = "block";
+        iframe.style.border = "0";
+        iframe.style.overflow = "hidden";
+        iframe.setAttribute("scrolling", "no");
+        iframe.setAttribute("title", "Advertisement");
+        iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(cfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script></body></html>`;
+        container.appendChild(iframe);
+        return Promise.resolve(true);
+      } catch (_) {
+        return Promise.resolve(false);
+      }
+    },
+    hideBanner(container) {
+      if (container) {
+        container.classList.remove("is-adsterra");
+        container.innerHTML = "";
+      }
+    },
+    showRewarded(reason) {
+      return MockAdProvider.showRewarded(reason);
+    },
+  };
+
   function isCrazyGamesHost() {
     try {
       const host = (window.location && window.location.hostname) || "";
@@ -724,8 +775,13 @@ window.KosharyShop.Ads = (function () {
     if (mode === "adsense") return AdSenseH5Provider;
     if (mode === "adsterra") return AdsterraProvider;
     if (mode === "bidvertiser") return BidVertiserProvider;
+    if (mode === "hilltopads") return HilltopAdsProvider;
 
     if (isCrazyGamesHost()) return CrazyGamesProvider;
+    const hilltopCfg = getHilltopAdsConfig();
+    if (hilltopCfg && hilltopCfg.SCRIPT_SRC) {
+      return HilltopAdsProvider;
+    }
     const bdvCfg = getBidVertiserConfig();
     if (bdvCfg && bdvCfg.PID && bdvCfg.BID) {
       return BidVertiserProvider;

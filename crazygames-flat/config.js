@@ -1058,6 +1058,11 @@ window.KosharyShop.CONFIG = {
       WIDTH: 728,
       HEIGHT: 90,
     },
+    HILLTOPADS: {
+      SCRIPT_SRC: "//quarrelsomebitter.com/bXX.VMs-dmG/lq0/YoWvcl/ueymK9pu/ZSUjl-kvPMTPcg3gNNzyAOzzNzjnUgtSNRzQca3dMpD/Mb2/OPQD",
+      WIDTH: 300,
+      HEIGHT: 250,
+    },
   },
 
   getShopTier(totalCash = 0) {
