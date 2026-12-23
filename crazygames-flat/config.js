@@ -857,20 +857,20 @@ window.KosharyShop.CONFIG = {
 
   // Per-ingredient & dessert stock tuning (depletes on prep/use, restocked via Supply Phone)
   STOCK: {
-    rice:        { max: 14, start: 14, lowThreshold: 4, restockQty: 10, restockCost: 22 },
-    pasta:       { max: 14, start: 14, lowThreshold: 4, restockQty: 10, restockCost: 22 },
-    hommos:      { max: 10, start: 10, lowThreshold: 3, restockQty: 8,  restockCost: 18 },
-    salsa:       { max: 12, start: 12, lowThreshold: 3, restockQty: 9,  restockCost: 20 },
-    daa:         { max: 10, start: 10, lowThreshold: 3, restockQty: 8,  restockCost: 16 },
-    shatta:      { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 14 },
-    takleya:     { max: 6,  start: 6,  lowThreshold: 2, restockQty: 6,  restockCost: 16 },
-    rozBelLaban: { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 28 },
-    omAli:       { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 36 },
-    qashouta:    { max: 6,  start: 6,  lowThreshold: 2, restockQty: 5,  restockCost: 44 },
-    tagen:       { max: 8,  start: 8,  lowThreshold: 2, restockQty: 6,  restockCost: 30 },
-    pepsi:       { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 18 },
-    torshi:      { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 16 },
-    asab:        { max: 12, start: 12, lowThreshold: 3, restockQty: 10, restockCost: 18 },
+    rice:        { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 22 },
+    pasta:       { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 22 },
+    hommos:      { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 18 },
+    salsa:       { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 20 },
+    daa:         { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 16 },
+    shatta:      { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 14 },
+    takleya:     { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 16 },
+    rozBelLaban: { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 28 },
+    omAli:       { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 36 },
+    qashouta:    { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 44 },
+    tagen:       { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 30 },
+    pepsi:       { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 18 },
+    torshi:      { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 16 },
+    asab:        { max: 50, start: 50, lowThreshold: 8, restockQty: 25, restockCost: 18 },
   },
 
   // In-game Supply Phone ordering & delivery tuning
@@ -1029,10 +1029,10 @@ window.KosharyShop.CONFIG = {
   // Optional Rewarded Ads & Compact Banner limits
   ADS: {
     // "auto" | "crazygames" | "adsense" | "mock"
-    PROVIDER: "crazygames",
+    PROVIDER: "auto",
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
-    DAILY_REWARDED_CAP: 10,
+    DAILY_REWARDED_CAP: 20,
     DAY_BONUS_PCT: 0.5,
     DAY_BONUS_MIN: 40,
     DAY_BONUS_MAX: 150,
@@ -1041,9 +1041,22 @@ window.KosharyShop.CONFIG = {
     ADSENSE: {
       // Set PUBLISHER_ID (e.g. "ca-pub-1234567890123456") and BANNER_SLOT_ID from your Google AdSense account.
       // Leave empty ("") to use the built-in MockAdProvider for local/GitHub Pages testing.
-      PUBLISHER_ID: "ca-pub-1709614080678027",
+      PUBLISHER_ID: "",
       BANNER_SLOT_ID: "",
       TEST_MODE: true,
+    },
+    ADSTERRA: {
+      BANNER_KEY: "",
+      BANNER_SCRIPT: "",
+      BANNER_WIDTH: 728,
+      BANNER_HEIGHT: 90,
+      SMARTLINK_URL: "",
+    },
+    BIDVERTISER: {
+      PID: "947346",
+      BID: "2109546",
+      WIDTH: 728,
+      HEIGHT: 90,
     },
   },
 
