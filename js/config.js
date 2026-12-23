@@ -1029,7 +1029,7 @@ window.KosharyShop.CONFIG = {
   // Optional Rewarded Ads & Compact Banner limits
   ADS: {
     // "auto" | "crazygames" | "adsense" | "mock"
-    PROVIDER: "mock",
+    PROVIDER: "auto",
     MAX_HEART_RECOVERIES_PER_CHALLENGE: 2,
     HEART_RECOVERY_COOLDOWN_MS: 35000,
     DAILY_REWARDED_CAP: 20,
@@ -1051,6 +1051,12 @@ window.KosharyShop.CONFIG = {
       BANNER_WIDTH: 728,
       BANNER_HEIGHT: 90,
       SMARTLINK_URL: "",
+    },
+    BIDVERTISER: {
+      PID: "947346",
+      BID: "2109546",
+      WIDTH: 728,
+      HEIGHT: 90,
     },
   },
 

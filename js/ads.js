@@ -171,8 +171,10 @@ window.KosharyShop.Ads = (function () {
       const readyText = t(isHeart ? "ads.mockRewardedReady" : "ads.mockRewardedReadyGeneric");
 
       const adsterraCfg = getAdsterraConfig();
+      const bdvCfg = getBidVertiserConfig();
       const hasAdsterraBanner = Boolean(adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT && !detectLikelyAdBlocker());
-      const adSlotHtml = hasAdsterraBanner
+      const hasBdvBanner = Boolean(bdvCfg && bdvCfg.PID && bdvCfg.BID && !detectLikelyAdBlocker());
+      const adSlotHtml = (hasAdsterraBanner || hasBdvBanner)
         ? `<div id="inModalAdFrameHost" style="width:100%;max-width:100%;min-height:90px;margin:8px 0;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.2);"></div>`
         : "";
 
@@ -193,12 +195,12 @@ window.KosharyShop.Ads = (function () {
         </div>
       `;
       mockOverlayEl.classList.add("active");
-      if (hasAdsterraBanner) {
+      if (hasAdsterraBanner || hasBdvBanner) {
         const host = mockOverlayEl.querySelector("#inModalAdFrameHost");
         if (host) {
           const iframe = document.createElement("iframe");
-          const w = Number(adsterraCfg.BANNER_WIDTH) || 728;
-          const h = Number(adsterraCfg.BANNER_HEIGHT) || 90;
+          const w = Number(hasBdvBanner ? bdvCfg.WIDTH : adsterraCfg.BANNER_WIDTH) || 728;
+          const h = Number(hasBdvBanner ? bdvCfg.HEIGHT : adsterraCfg.BANNER_HEIGHT) || 90;
           iframe.style.width = `${w}px`;
           iframe.style.maxWidth = "100%";
           iframe.style.height = `${h}px`;
@@ -206,7 +208,11 @@ window.KosharyShop.Ads = (function () {
           iframe.style.overflow = "hidden";
           iframe.setAttribute("scrolling", "no");
           iframe.setAttribute("title", "Sponsored Ad");
-          iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${adsterraCfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${adsterraCfg.BANNER_SCRIPT}"><\/script></body></html>`;
+          if (hasBdvBanner) {
+            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script data-cfasync="false" src="https://bdv.bidvertiser.com/BidVertiser.dbm?pid=${bdvCfg.PID}&bid=${bdvCfg.BID}" type="text/javascript"><\/script></body></html>`;
+          } else {
+            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>atOptions={'key':'${adsterraCfg.BANNER_KEY}','format':'iframe','height':${h},'width':${w},'params':{}};<\/script><script data-cfasync="false" src="${adsterraCfg.BANNER_SCRIPT}"><\/script></body></html>`;
+          }
           host.appendChild(iframe);
         }
       }
@@ -653,6 +659,52 @@ window.KosharyShop.Ads = (function () {
     },
   };
 
+  function getBidVertiserConfig() {
+    const cfg = window.KosharyShop && window.KosharyShop.CONFIG && window.KosharyShop.CONFIG.ADS;
+    return (cfg && cfg.BIDVERTISER) || { PID: "", BID: "", WIDTH: 728, HEIGHT: 90 };
+  }
+
+  const BidVertiserProvider = {
+    name: "bidvertiser",
+    init() {
+      return Promise.resolve(true);
+    },
+    showBanner(container) {
+      const cfg = getBidVertiserConfig();
+      if (!container || !cfg.PID || !cfg.BID || detectLikelyAdBlocker()) {
+        return Promise.resolve(false);
+      }
+      try {
+        container.classList.add("is-adsterra");
+        container.innerHTML = "";
+        const iframe = document.createElement("iframe");
+        const w = Number(cfg.WIDTH) || 728;
+        const h = Number(cfg.HEIGHT) || 90;
+        iframe.style.width = `${w}px`;
+        iframe.style.maxWidth = "100%";
+        iframe.style.height = `${h}px`;
+        iframe.style.border = "0";
+        iframe.style.overflow = "hidden";
+        iframe.setAttribute("scrolling", "no");
+        iframe.setAttribute("title", "Advertisement");
+        iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script data-cfasync="false" src="https://bdv.bidvertiser.com/BidVertiser.dbm?pid=${cfg.PID}&bid=${cfg.BID}" type="text/javascript"><\/script></body></html>`;
+        container.appendChild(iframe);
+        return Promise.resolve(true);
+      } catch (_) {
+        return Promise.resolve(false);
+      }
+    },
+    hideBanner(container) {
+      if (container) {
+        container.classList.remove("is-adsterra");
+        container.innerHTML = "";
+      }
+    },
+    showRewarded(reason) {
+      return MockAdProvider.showRewarded(reason);
+    },
+  };
+
   function isCrazyGamesHost() {
     try {
       const host = (window.location && window.location.hostname) || "";
@@ -670,8 +722,13 @@ window.KosharyShop.Ads = (function () {
     if (mode === "crazygames") return CrazyGamesProvider;
     if (mode === "adsense") return AdSenseH5Provider;
     if (mode === "adsterra") return AdsterraProvider;
+    if (mode === "bidvertiser") return BidVertiserProvider;
 
     if (isCrazyGamesHost()) return CrazyGamesProvider;
+    const bdvCfg = getBidVertiserConfig();
+    if (bdvCfg && bdvCfg.PID && bdvCfg.BID) {
+      return BidVertiserProvider;
+    }
     const adsterraCfg = getAdsterraConfig();
     if (adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT) {
       return AdsterraProvider;
