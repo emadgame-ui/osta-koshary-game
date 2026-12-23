@@ -1060,6 +1060,7 @@ window.KosharyShop.CONFIG = {
     },
     HILLTOPADS: {
       SCRIPT_SRC: "//quarrelsomebitter.com/bXX.VMs-dmG/lq0/YoWvcl/ueymK9pu/ZSUjl-kvPMTPcg3gNNzyAOzzNzjnUgtSNRzQca3dMpD/Mb2/OPQD",
+      VIDEO_SCRIPT_SRC: "//quarrelsomebitter.com/b/XrV/shd.Gqls0kYGWvca/Zeim/9/uhZmU/l/kgPLTvce3LNqzCA/4zMBjdkEtINTz_cY3HMADhgizpMswE",
       WIDTH: 300,
       HEIGHT: 250,
     },

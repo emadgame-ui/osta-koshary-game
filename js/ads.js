@@ -212,7 +212,10 @@ window.KosharyShop.Ads = (function () {
           iframe.setAttribute("scrolling", "no");
           iframe.setAttribute("title", "Sponsored Ad");
           if (hasHilltopBanner) {
-            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(hilltopCfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script></body></html>`;
+            const videoTag = hilltopCfg.VIDEO_SCRIPT_SRC
+              ? `<script>(function(gupz){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=gupz||{};s.src=${JSON.stringify(hilltopCfg.VIDEO_SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script>`
+              : "";
+            iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script>(function(dqhpbu){var d=document,s=d.createElement('script'),l=d.currentScript||d.scripts[d.scripts.length-1];s.settings=dqhpbu||{};s.src=${JSON.stringify(hilltopCfg.SCRIPT_SRC)};s.async=true;s.referrerPolicy='no-referrer-when-downgrade';l.parentNode.insertBefore(s,l);})({});<\/script>${videoTag}</body></html>`;
           } else if (hasBdvBanner) {
             iframe.srcdoc = `<!doctype html><html><body style="margin:0;padding:0;display:flex;justify-content:center;align-items:center;background:transparent;overflow:hidden;"><script data-cfasync="false" src="https://bdv.bidvertiser.com/BidVertiser.dbm?pid=${bdvCfg.PID}&bid=${bdvCfg.BID}" type="text/javascript"><\/script></body></html>`;
           } else {
