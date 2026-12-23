@@ -175,7 +175,7 @@ window.KosharyShop.Ads = (function () {
       const hasAdsterraBanner = Boolean(adsterraCfg && adsterraCfg.BANNER_KEY && adsterraCfg.BANNER_SCRIPT && !detectLikelyAdBlocker());
       const hasBdvBanner = Boolean(bdvCfg && bdvCfg.PID && bdvCfg.BID && !detectLikelyAdBlocker());
       const adSlotHtml = (hasAdsterraBanner || hasBdvBanner)
-        ? `<div id="inModalAdFrameHost" style="width:100%;max-width:100%;min-height:90px;margin:8px 0;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.2);"></div>`
+        ? `<div id="inModalAdFrameHost" style="width:fit-content;max-width:100%;margin:8px auto;display:flex;justify-content:center;align-items:center;overflow:hidden;border-radius:10px;background:rgba(0,0,0,0.12);line-height:0;"></div>`
         : "";
 
       mockOverlayEl.innerHTML = `
@@ -204,6 +204,7 @@ window.KosharyShop.Ads = (function () {
           iframe.style.width = `${w}px`;
           iframe.style.maxWidth = "100%";
           iframe.style.height = `${h}px`;
+          iframe.style.display = "block";
           iframe.style.border = "0";
           iframe.style.overflow = "hidden";
           iframe.setAttribute("scrolling", "no");
