@@ -710,15 +710,6 @@ window.KosharyShop.CONFIG = {
       costs: [3800, 7400],
     },
     {
-      id: "masterKitchen",
-      category: "helpers",
-      icon: "🤖",
-      name: "Automated Central Kitchen",
-      desc: "Supercharges Sobey speed +60% & adds +35 EGP kitchen bonus per order!",
-      maxLevel: 2,
-      costs: [3500, 6800],
-    },
-    {
       id: "vipSecurity",
       category: "helpers",
       icon: "🕶️",

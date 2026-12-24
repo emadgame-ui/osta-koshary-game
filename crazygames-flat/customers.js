@@ -585,7 +585,6 @@ window.KosharyShop.CustomerManager = class CustomerManager {
         (upgrades.teaMaker || 0) * 25 +
         (upgrades.crispyLentils || 0) * 22 +
         (upgrades.heatLamps || 0) * 25 +
-        (upgrades.masterKitchen || 0) * 35 +
         (reqCounts.shatta ? (upgrades.secretChili || 0) * 40 : 0);
 
       c.mood = "happy";
