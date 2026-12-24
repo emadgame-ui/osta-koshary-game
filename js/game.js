@@ -2804,6 +2804,7 @@ window.KosharyShop = window.KosharyShop || {};
     game.wallet += total;
     game.totalCash += total;
     if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+    checkActiveChallengeProgress();
     game.dayBowls += 1;
     checkShopEvolution();
     saveProgress();
@@ -2967,6 +2968,7 @@ window.KosharyShop = window.KosharyShop || {};
           game.dayCash += totalExtra;
           game.totalCash += totalExtra;
           if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+    checkActiveChallengeProgress();
           updateSummaryChip();
         }
       }
@@ -4325,6 +4327,7 @@ window.KosharyShop = window.KosharyShop || {};
       game.dayCash += totalCredited;
       game.totalCash += totalCredited;
       if (game.totalCash > game.bestCash) game.bestCash = game.totalCash;
+    checkActiveChallengeProgress();
       soundFX.playCashRegister();
       if (pendingVisa.cust) {
         particles.addReaction(
@@ -4713,6 +4716,38 @@ window.KosharyShop = window.KosharyShop || {};
   const expansionCloseBtn = document.getElementById("expansionCloseBtn");
   const menuPriceSlider = document.getElementById("menuPriceSlider");
   const menuPriceVal = document.getElementById("menuPriceVal");
+  const copyChallengeLinkBtn = document.getElementById("copyChallengeLinkBtn");
+  const challengeStatusLine = document.getElementById("challengeStatusLine");
+
+  let activeChallenge = null;
+  try {
+    const qp = new URLSearchParams(window.location.search);
+    const chFrom = qp.get("challenge");
+    const chTarget = Number(qp.get("target") || 0);
+    if (chFrom && chTarget > 0) {
+      activeChallenge = { from: chFrom.slice(0, 24), target: Math.round(chTarget), beaten: false };
+    }
+  } catch (_) {}
+
+  function checkActiveChallengeProgress() {
+    if (!activeChallenge || activeChallenge.beaten) return;
+    const myScore = Math.max(game.totalCash || 0, game.bestCash || 0);
+    if (myScore >= activeChallenge.target) {
+      activeChallenge.beaten = true;
+      if (superFx) superFx.rankRP = (superFx.rankRP || 0) + 50;
+      if (typeof syncRankBadge === "function") syncRankBadge();
+      const rtl = I18n.isRTL();
+      particles.addReaction(
+        512,
+        140,
+        rtl ? `🏆 كسرت رقم ${activeChallenge.from}! (+50 RP)` : `🏆 Beat ${activeChallenge.from}'s score! (+50 RP)`,
+        "#fbbf24",
+        1.3
+      );
+      soundFX.playUpgrade();
+      saveProgress();
+    }
+  }
 
   function renderExpansionHub() {
     const rtl = I18n.isRTL();
@@ -4765,21 +4800,78 @@ window.KosharyShop = window.KosharyShop || {};
         })
         .join("");
     }
-    if (lbEl) {
-      const top = expansion.getTopLeaderboard(5);
-      lbEl.innerHTML =
-        top.length === 0
-          ? `<small style="opacity:0.7;">${rtl ? "لا توجد نتائج مسجلة بعد" : "No scores recorded yet"}</small>`
-          : top
-              .map(
-                (e, i) =>
-                  `<div style="display:flex;justify-content:space-between;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.05);font-size:12px;">
-                    <span>#${i + 1} (${e.mode})</span>
-                    <strong>${e.cash} ${rtl ? "ج.م" : "EGP"} • ${e.bowls} 🥣</strong>
-                  </div>`
-              )
-              .join("");
+    if (challengeStatusLine) {
+      if (activeChallenge) {
+        challengeStatusLine.hidden = false;
+        const myScore = Math.max(game.totalCash || 0, game.bestCash || 0);
+        challengeStatusLine.textContent = activeChallenge.beaten
+          ? (rtl ? `🏆 مبروك! كسرت تحدي ${activeChallenge.from} (${activeChallenge.target} ج.م)!` : `🏆 Beat ${activeChallenge.from}'s ${activeChallenge.target} EGP challenge!`)
+          : (rtl ? `⚔️ تحدي ${activeChallenge.from}: اجمع ${activeChallenge.target} ج.م (رصيدك: ${myScore} ج.م)` : `⚔️ ${activeChallenge.from}'s Challenge: Reach ${activeChallenge.target} EGP (You: ${myScore})`);
+      } else {
+        challengeStatusLine.hidden = true;
+      }
     }
+    if (lbEl) {
+      const renderLbRows = (rows, isOnline) => {
+        if (!rows || rows.length === 0) {
+          lbEl.innerHTML = `<small style="opacity:0.7;">${rtl ? "لا توجد نتائج مسجلة بعد — سجّل حسابك لتظهر هنا!" : "No scores recorded yet — sign in to appear here!"}</small>`;
+          return;
+        }
+        const myName = cloudAccounts && cloudAccounts.user ? cloudAccounts.user.username : "";
+        lbEl.innerHTML = rows
+          .map((e, i) => {
+            const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
+            const isMe = myName && e.username === myName;
+            const bg = isMe ? "rgba(251,191,36,0.22)" : "rgba(255,255,255,0.06)";
+            const nameTxt = isOnline ? e.username : `(${e.mode})`;
+            const metaTxt = isOnline
+              ? `${e.cash} ${rtl ? "ج.م" : "EGP"} • ${rtl ? "يوم" : "Day"} ${e.day} • 🔥×${e.combo}`
+              : `${e.cash} ${rtl ? "ج.م" : "EGP"} • ${e.bowls} 🥣`;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:8px;background:${bg};font-size:12px;${isMe ? "border:1px solid #fbbf24;" : ""}">
+              <span><strong>${medal}</strong> ${nameTxt}${isMe ? (rtl ? " (أنت)" : " (You)") : ""}</span>
+              <strong>${metaTxt}</strong>
+            </div>`;
+          })
+          .join("");
+      };
+
+      if (cloudAccounts && typeof cloudAccounts.fetchGlobalLeaderboard === "function") {
+        lbEl.innerHTML = `<small style="opacity:0.75;">⏳ ${rtl ? "جاري تحميل لوحة الشرف الأونلاين..." : "Loading online leaderboard..."}</small>`;
+        cloudAccounts
+          .fetchGlobalLeaderboard(10)
+          .then((onlineTop) => {
+            if (onlineTop && onlineTop.length > 0) {
+              renderLbRows(onlineTop, true);
+            } else {
+              renderLbRows(expansion.getTopLeaderboard(5), false);
+            }
+          })
+          .catch(() => renderLbRows(expansion.getTopLeaderboard(5), false));
+      } else {
+        renderLbRows(expansion.getTopLeaderboard(5), false);
+      }
+    }
+  }
+
+  if (copyChallengeLinkBtn) {
+    copyChallengeLinkBtn.addEventListener("click", async () => {
+      const rtl = I18n.isRTL();
+      const myName =
+        (cloudAccounts && cloudAccounts.user && cloudAccounts.user.username) ||
+        features.cartName ||
+        (rtl ? "أسطى كشري" : "Osta");
+      const target = Math.max(100, Math.round(Math.max(game.bestCash || 0, game.totalCash || 0, game.dayCash || 0)));
+      const url = `${window.location.origin}${window.location.pathname}?challenge=${encodeURIComponent(myName)}&target=${target}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        copyChallengeLinkBtn.textContent = rtl ? "✅ تم نسخ رابط التحدي!" : "✅ Challenge Link Copied!";
+        setTimeout(() => {
+          copyChallengeLinkBtn.textContent = rtl ? "⚔️ تحدّي صديقك (نسخ الرابط)" : "⚔️ Challenge Friend (Copy Link)";
+        }, 2500);
+      } catch (_) {
+        window.prompt(rtl ? "انسخ رابط التحدي وابعته لصاحبك:" : "Copy challenge link:", url);
+      }
+    });
   }
 
   if (expansionHubBtn && expansionOverlay) {

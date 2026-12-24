@@ -523,7 +523,11 @@
             <h3 style="margin:8px 0 6px;" data-i18n="expansion.recipesTitle">ðŸ³ Ø£Ù„Ø¨ÙˆÙ… Ø§Ù„ÙˆØµÙØ§Øª Ø§Ù„Ø³Ø±ÙŠØ©</h3>
             <div id="secretRecipesList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
             </div>
-            <h3 style="margin:8px 0 6px;" data-i18n="expansion.leaderboardTitle">ðŸ† Ù„ÙˆØ­Ø© Ø§Ù„Ø´Ø±Ù (Ø£Ø¹Ù„Ù‰ 5)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px;flex-wrap:wrap;">
+              <h3 style="margin:0;" data-i18n="expansion.leaderboardTitle">ðŸ† Ù„ÙˆØ­Ø© Ø§Ù„Ø´Ø±Ù Ø§Ù„Ø£ÙˆÙ†Ù„Ø§ÙŠÙ† (Ø£Ø¹Ù„Ù‰ 10)</h3>
+              <button id="copyChallengeLinkBtn" class="ui-btn" type="button" style="font-size:12px;padding:5px 10px;">âš”ï¸ ØªØ­Ø¯Ù‘ÙŠ ØµØ¯ÙŠÙ‚Ùƒ (Ù†Ø³Ø® Ø§Ù„Ø±Ø§Ø¨Ø·)</button>
+            </div>
+            <div id="challengeStatusLine" hidden style="padding:6px 10px;border-radius:8px;background:rgba(251,191,36,0.18);border:1px solid #fbbf24;font-size:12px;font-weight:800;margin-bottom:6px;"></div>
             <div id="leaderboardList" style="display:flex;flex-direction:column;gap:4px;"></div>
           </div>
         </section>
@@ -893,8 +897,8 @@
   <script defer src="./shop.js?v=20261220i"></script>
   <script defer src="./coop.js?v=20261220i"></script>
   <script defer src="./ads.js?v=20261223b"></script>
-  <script defer src="./cloud_accounts.js?v=20261223c"></script>
-  <script defer src="./game.js?v=20261223x"></script>
+  <script defer src="./cloud_accounts.js?v=20261224a"></script>
+  <script defer src="./game.js?v=20261224a"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {

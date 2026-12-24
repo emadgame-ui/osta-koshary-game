@@ -523,7 +523,11 @@
             <h3 style="margin:8px 0 6px;" data-i18n="expansion.recipesTitle">🍳 ألبوم الوصفات السرية</h3>
             <div id="secretRecipesList" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px;">
             </div>
-            <h3 style="margin:8px 0 6px;" data-i18n="expansion.leaderboardTitle">🏆 لوحة الشرف (أعلى 5)</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px;flex-wrap:wrap;">
+              <h3 style="margin:0;" data-i18n="expansion.leaderboardTitle">🏆 لوحة الشرف الأونلاين (أعلى 10)</h3>
+              <button id="copyChallengeLinkBtn" class="ui-btn" type="button" style="font-size:12px;padding:5px 10px;">⚔️ تحدّي صديقك (نسخ الرابط)</button>
+            </div>
+            <div id="challengeStatusLine" hidden style="padding:6px 10px;border-radius:8px;background:rgba(251,191,36,0.18);border:1px solid #fbbf24;font-size:12px;font-weight:800;margin-bottom:6px;"></div>
             <div id="leaderboardList" style="display:flex;flex-direction:column;gap:4px;"></div>
           </div>
         </section>
@@ -893,8 +897,8 @@
   <script defer src="./js/shop.js?v=20261220i"></script>
   <script defer src="./js/coop.js?v=20261220i"></script>
   <script defer src="./js/ads.js?v=20261223b"></script>
-  <script defer src="./js/cloud_accounts.js?v=20261223c"></script>
-  <script defer src="./js/game.js?v=20261223x"></script>
+  <script defer src="./js/cloud_accounts.js?v=20261224a"></script>
+  <script defer src="./js/game.js?v=20261224a"></script>
   <script>
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {

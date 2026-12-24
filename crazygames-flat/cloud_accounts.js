@@ -627,6 +627,42 @@ window.KosharyShop.CloudAccounts = (function () {
       }
       return list;
     }
+
+    async fetchGlobalLeaderboard(limit = 10) {
+      const normalizeRow = (r) => {
+        const sd = (r && (r.save_data || r.saveData)) || {};
+        const cash = Math.max(0, Math.round(Number(sd.bestCash || sd.totalCash || sd.wallet || 0)));
+        const day = Math.max(1, Math.round(Number(sd.day || 1)));
+        const combo = Math.max(0, Math.round(Number((sd.stats && sd.stats.bestCombo) || sd.bestCombo || 0)));
+        const rp = Math.max(0, Math.round(Number((sd.superFx && sd.superFx.rankRP) || sd.rankRP || 0)));
+        return {
+          username: String(r.username || "Player"),
+          friendId: String(r.friend_id || r.friendId || ""),
+          cash,
+          day,
+          combo,
+          rp,
+        };
+      };
+
+      let entries = [];
+      if (this.isCloudConfigured()) {
+        try {
+          const rows = await this._sbFetch(`osta_accounts?select=username,friend_id,save_data&limit=100`);
+          if (Array.isArray(rows)) {
+            entries = rows.map(normalizeRow);
+          }
+        } catch (_) {}
+      }
+      if (entries.length === 0) {
+        const localUsers = this._loadLocalUsers();
+        entries = Object.values(localUsers).map((u) =>
+          normalizeRow({ username: u.username, friend_id: u.friendId, save_data: u.saveData })
+        );
+      }
+      entries.sort((a, b) => b.cash - a.cash || b.combo - a.combo || b.day - a.day);
+      return entries.slice(0, limit);
+    }
   }
 
   return CloudAccountManager;
