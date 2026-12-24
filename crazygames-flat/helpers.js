@@ -182,7 +182,14 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     if (targets.length === 0) return false;
 
     const unlocked = counter.getUnlockedSlots();
-    const slotsToCheck = unlocked.length > 1 ? [unlocked[0]] : [counter.getActiveSlot()];
+    const slotsToCheck = unlocked.length > 0 ? unlocked : [counter.getActiveSlot()];
+
+    // Auto-wash dirty bowls if clean bowls run out
+    if (prepLvl >= 2 && counter.cleanBowls <= 0 && counter.dirtyBowls > 0 && typeof counter.washDirtyBowl === "function") {
+      counter.washDirtyBowl(soundFX, particles);
+      this.prepActionAnim = 1;
+      return true;
+    }
 
     // At Lv2+, if any finished bowl exactly matches a waiting customer, Sobey serves it!
     if (prepLvl >= 2 && typeof onAutoServe === "function") {
@@ -436,6 +443,9 @@ window.KosharyShop.HelperCrew = class HelperCrew {
 
   draw(ctx, upgrades, activeBowlIngredients = [], options = {}) {
     const isChallenge = Boolean(options && options.isChallenge);
+    if ((upgrades.masterKitchen || 0) > 0 || (upgrades.aiRoboChef || 0) > 0 || (upgrades.quantumKitchen || 0) > 0) {
+      this._drawPrepAssistant(ctx);
+    }
     if ((upgrades.cashierHelper || 0) > 0) {
       this._drawCashier(ctx);
     }
