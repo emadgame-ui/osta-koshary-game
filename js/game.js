@@ -2650,6 +2650,24 @@ window.KosharyShop = window.KosharyShop || {};
     // Commit any paid in-flight supply deliveries so players never lose shipments at shift end
     supply.completeAllNow(counter);
 
+    if (activeChallenge && !activeChallenge.beaten && !activeChallenge.failed) {
+      checkActiveChallengeProgress();
+      if (!activeChallenge.beaten) {
+        activeChallenge.failed = true;
+        if (superFx && typeof superFx.addRankRP === "function") superFx.addRankRP(-15);
+        else if (superFx) superFx.rankRP = Math.max(0, (superFx.rankRP || 0) - 15);
+        if (typeof syncRankBadge === "function") syncRankBadge();
+        const rtlCh = I18n.isRTL();
+        particles.addReaction(
+          512,
+          140,
+          rtlCh ? `💔 خسرت تحدي ${activeChallenge.from}! (-15 RP)` : `💔 Lost ${activeChallenge.from}'s challenge! (-15 RP)`,
+          "#ff595e",
+          1.2
+        );
+      }
+    }
+
     if (game.rushMode) {
       if (game.dayCash > game.bestRushScore) {
         game.bestRushScore = game.dayCash;
@@ -4725,7 +4743,7 @@ window.KosharyShop = window.KosharyShop || {};
     const chFrom = qp.get("challenge");
     const chTarget = Number(qp.get("target") || 0);
     if (chFrom && chTarget > 0) {
-      activeChallenge = { from: chFrom.slice(0, 24), target: Math.round(chTarget), beaten: false };
+      activeChallenge = { from: chFrom.slice(0, 24), target: Math.round(chTarget), beaten: false, failed: false };
     }
   } catch (_) {}
 
@@ -4806,7 +4824,9 @@ window.KosharyShop = window.KosharyShop || {};
         const myScore = Math.max(game.totalCash || 0, game.bestCash || 0);
         challengeStatusLine.textContent = activeChallenge.beaten
           ? (rtl ? `🏆 مبروك! كسرت تحدي ${activeChallenge.from} (${activeChallenge.target} ج.م)!` : `🏆 Beat ${activeChallenge.from}'s ${activeChallenge.target} EGP challenge!`)
-          : (rtl ? `⚔️ تحدي ${activeChallenge.from}: اجمع ${activeChallenge.target} ج.م (رصيدك: ${myScore} ج.م)` : `⚔️ ${activeChallenge.from}'s Challenge: Reach ${activeChallenge.target} EGP (You: ${myScore})`);
+          : activeChallenge.failed
+            ? (rtl ? `💔 خسرت تحدي ${activeChallenge.from} (-15 RP)` : `💔 Lost ${activeChallenge.from}'s challenge (-15 RP)`)
+            : (rtl ? `⚔️ تحدي ${activeChallenge.from}: اجمع ${activeChallenge.target} ج.م (رصيدك: ${myScore} ج.م)` : `⚔️ ${activeChallenge.from}'s Challenge: Reach ${activeChallenge.target} EGP (You: ${myScore})`);
       } else {
         challengeStatusLine.hidden = true;
       }
