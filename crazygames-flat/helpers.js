@@ -557,61 +557,104 @@ window.KosharyShop.HelperCrew = class HelperCrew {
     const y = this.isPortrait ? this.portraitCounterY - 22 : 286;
     const jump = Math.sin(this.prepActionAnim * Math.PI) * 10;
     const sway = Math.sin(this.time * 4.8) * 2.5;
+    const pulse = 0.65 + Math.sin(this.time * 6) * 0.35;
 
     ctx.save();
     ctx.translate(x + sway, y - jump);
     ctx.strokeStyle = outline;
     ctx.lineWidth = 3;
 
-    ctx.fillStyle = "#1b9aaa";
+    // Robot metallic torso
+    ctx.fillStyle = "#cbd5e1";
     ctx.beginPath();
-    ctx.roundRect(-27, -28, 54, 48, 16);
+    ctx.roundRect(-27, -28, 54, 48, 12);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#fff6e5";
-    ctx.fillRect(-16, -22, 32, 38);
-    ctx.strokeRect(-16, -22, 32, 38);
+    // Chest screen & glowing power core
+    ctx.fillStyle = "#1e293b";
+    ctx.beginPath();
+    ctx.roundRect(-17, -20, 34, 30, 7);
+    ctx.fill();
+    ctx.stroke();
 
-    const stir = Math.sin(this.time * 8) * 0.25 - this.prepActionAnim * 0.6;
+    ctx.fillStyle = `rgba(56, 189, 248, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(0, -5, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Robotic arm holding ladle / spoon (مغرفة)
+    const stir = Math.sin(this.time * 8) * 0.28 - this.prepActionAnim * 0.65;
     ctx.save();
-    ctx.translate(-24, -12);
+    ctx.translate(-27, -12);
     ctx.rotate(stir);
-    ctx.strokeStyle = "#8d98ab";
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#64748b";
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.lineTo(-12, -18);
+    ctx.lineTo(-10, -10);
     ctx.stroke();
-    ctx.fillStyle = "#c87d4b";
+    // Ladle handle + bowl
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(-10, -10);
+    ctx.lineTo(-18, -24);
+    ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
     ctx.strokeStyle = outline;
     ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(-14, -20, 6, 0, Math.PI * 2);
+    ctx.arc(-20, -26, 6.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
-    ctx.fillStyle = "#dfa57c";
+    // Antenna on top
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, -50, 21, 0, Math.PI * 2);
+    ctx.moveTo(0, -72);
+    ctx.lineTo(0, -83);
+    ctx.stroke();
+    ctx.fillStyle = this.prepActionAnim > 0.1 ? "#34d399" : "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(0, -86, 4.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#ffffff";
+    // Ear bolts
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillRect(-26, -59, 6, 14);
+    ctx.strokeRect(-26, -59, 6, 14);
+    ctx.fillRect(20, -59, 6, 14);
+    ctx.strokeRect(20, -59, 6, 14);
+
+    // Robot head
+    ctx.fillStyle = "#e2e8f0";
     ctx.beginPath();
-    ctx.roundRect(-18, -77, 36, 17, 7);
+    ctx.roundRect(-21, -72, 42, 38, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = outline;
+    // Dark LED visor
+    ctx.fillStyle = "#0f172a";
     ctx.beginPath();
-    ctx.arc(-7, -51, 2.8, 0, Math.PI * 2);
-    ctx.arc(7, -51, 2.8, 0, Math.PI * 2);
+    ctx.roundRect(-16, -65, 32, 23, 6);
     ctx.fill();
 
+    // Glowing cyan LED eyes + smile
+    ctx.fillStyle = "#38bdf8";
     ctx.beginPath();
-    ctx.arc(0, -44, 6, 0.1, Math.PI - 0.1);
+    ctx.arc(-7, -56, 3.3, 0, Math.PI * 2);
+    ctx.arc(7, -56, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -50, 5.5, 0.15, Math.PI - 0.15);
     ctx.stroke();
 
     ctx.restore();
