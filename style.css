@@ -455,9 +455,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(24, 14, 10, 0.72);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: rgba(24, 14, 10, 0.78);
 }
 
 .overlay.active {

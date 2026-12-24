@@ -789,7 +789,7 @@ window.KosharyShop = window.KosharyShop || {};
 
   // --- HiDPI / Retina + Portrait/Landscape Native Mobile Canvas Scaling ---
   function syncCanvasResolution() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.15);
     const rect =
       typeof canvas.getBoundingClientRect === "function"
         ? canvas.getBoundingClientRect()
@@ -7121,18 +7121,27 @@ window.KosharyShop = window.KosharyShop || {};
   };
 
   let last = performance.now();
+  let lastIdleRender = 0;
   function loop(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
+    if (document.hidden) {
+      requestAnimationFrame(loop);
+      return;
+    }
     try {
       update(dt);
     } catch (err) {
       console.error("Update error:", err);
     }
-    try {
-      render();
-    } catch (err) {
-      console.error("Render error:", err);
+    const isIdle = game.state !== STATE.PLAYING;
+    if (!isIdle || now - lastIdleRender >= 250) {
+      lastIdleRender = now;
+      try {
+        render();
+      } catch (err) {
+        console.error("Render error:", err);
+      }
     }
     requestAnimationFrame(loop);
   }
