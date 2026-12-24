@@ -293,17 +293,18 @@ window.KosharyShop.HelperCrew = class HelperCrew {
       }
     }
 
-    // 1. Auto-prep & auto-serve for AI Robo-Chef / Quantum Kitchen
+    // 1. Auto-prep & auto-serve for Master Kitchen / AI Robo-Chef / Quantum Kitchen
     const hasRobo = (upgrades.aiRoboChef || 0) > 0;
     const hasQuantum = (upgrades.quantumKitchen || 0) > 0;
     const chefLvl = upgrades.masterKitchen || 0;
-    const effectivePrep = hasRobo || hasQuantum ? 3 : 0;
+    const effectivePrep = hasRobo || hasQuantum ? 3 : chefLvl > 0 ? Math.min(3, chefLvl + 1) : 0;
     if (effectivePrep > 0) {
       if (this.prepActionAnim > 0) this.prepActionAnim = Math.max(0, this.prepActionAnim - dt * 2.4);
 
       this.prepAssistTimer -= dt;
       if (this.prepAssistTimer <= 0) {
-        const interval = hasQuantum ? 0.2 : 0.35;
+        const baseInterval = hasQuantum ? 0.2 : hasRobo ? 0.35 : 0.75;
+        const interval = Math.max(0.15, baseInterval / (1 + chefLvl * 0.6));
         const assisted = this._runSobeyAssist(
           effectivePrep,
           upgrades,
