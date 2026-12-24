@@ -7135,7 +7135,8 @@ window.KosharyShop = window.KosharyShop || {};
       console.error("Update error:", err);
     }
     const isIdle = game.state !== STATE.PLAYING;
-    if (!isIdle || now - lastIdleRender >= 250) {
+    const minInterval = isIdle ? 250 : 32;
+    if (now - lastIdleRender >= minInterval) {
       lastIdleRender = now;
       try {
         render();
